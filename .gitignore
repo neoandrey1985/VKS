@@ -1,0 +1,16 @@
+.DS_Store
+Thumbs.db
+*.tmp
+~$*
+node_modules/
+*.db
+server/data.db
+backend-java/target/
+**/__pycache__/
+*.pyc
+
+# local secrets (copy from .env.example)
+.env
+
+# deliverable build intermediates
+build/
