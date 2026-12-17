@@ -66,9 +66,8 @@ function Assert-Tool([string]$Name) {
   }
 }
 
-function Get-EnvValue([string]$EnvPath, [string]$Key) {
-  if (-not (Test-Path -LiteralPath $EnvPath)) { return $null }
-  foreach ($line in Get-Content -LiteralPath $EnvPath -Encoding UTF8) {
+function Get-EnvValueFromText([string]$Raw, [string]$Key) {
+  foreach ($line in ($Raw -split "`r?`n")) {
     if ($line -match ('^\s*' + [regex]::Escape($Key) + '\s*=\s*(.*)$')) {
       return $Matches[1].Trim().Trim('"').Trim("'")
     }
@@ -76,31 +75,63 @@ function Get-EnvValue([string]$EnvPath, [string]$Key) {
   return $null
 }
 
+function Get-EnvValue([string]$EnvPath, [string]$Key) {
+  if (-not (Test-Path -LiteralPath $EnvPath)) { return $null }
+  return Get-EnvValueFromText (Get-Content -LiteralPath $EnvPath -Raw -Encoding UTF8) $Key
+}
+
+# Dropbox often locks .env right after create/sync. Write to %TEMP% then copy with retries.
+function Write-TextFileRetry([string]$Path, [string]$Content) {
+  $tmp = Join-Path $env:TEMP ('vks-env-' + [guid]::NewGuid().ToString('N') + '.tmp')
+  [System.IO.File]::WriteAllText($tmp, $Content, [System.Text.UTF8Encoding]::new($false))
+  $last = $null
+  for ($i = 1; $i -le 12; $i++) {
+    try {
+      Copy-Item -LiteralPath $tmp -Destination $Path -Force
+      Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+      return
+    } catch {
+      $last = $_
+      Start-Sleep -Milliseconds (300 * $i)
+    }
+  }
+  Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+  Fail "Cannot write $Path (file locked, often by Dropbox). Close editors using .env, wait for Dropbox sync, then retry. Last error: $last"
+}
+
 function Ensure-EnvFile([string]$RepoRoot) {
   $envPath = Join-Path $RepoRoot '.env'
   $example = Join-Path $RepoRoot '.env.example'
-  if (-not (Test-Path -LiteralPath $envPath)) {
+  $created = $false
+  if (Test-Path -LiteralPath $envPath) {
+    $raw = Get-Content -LiteralPath $envPath -Raw -Encoding UTF8
+  } else {
     if (-not (Test-Path -LiteralPath $example)) {
       Fail '.env.example is missing; cannot create .env'
     }
-    Copy-Item -LiteralPath $example -Destination $envPath
-    Say "Created .env from .env.example"
+    $raw = Get-Content -LiteralPath $example -Raw -Encoding UTF8
+    $created = $true
   }
-  $pw = Get-EnvValue $envPath 'APP_ADMIN_PASSWORD'
+  $pw = Get-EnvValueFromText $raw 'APP_ADMIN_PASSWORD'
   $placeholders = @('', 'change-this-strong-admin-password')
+  $needWrite = $created
   if ($placeholders -contains [string]$pw) {
-    $raw = Get-Content -LiteralPath $envPath -Raw -Encoding UTF8
     if ($raw -match '(?m)^\s*APP_ADMIN_PASSWORD\s*=') {
       $raw = [regex]::Replace($raw, '(?m)^\s*APP_ADMIN_PASSWORD\s*=.*$', "APP_ADMIN_PASSWORD=$DefaultLocalAdminPassword")
     } else {
       $raw = $raw.TrimEnd() + "`r`nAPP_ADMIN_PASSWORD=$DefaultLocalAdminPassword`r`n"
     }
-    Set-Content -LiteralPath $envPath -Value $raw -Encoding UTF8 -NoNewline
+    $needWrite = $true
     Say "Set APP_ADMIN_PASSWORD in .env for local login (admin / $DefaultLocalAdminPassword)"
   } else {
     Say "Using APP_ADMIN_PASSWORD from .env (admin)"
   }
-  return (Get-EnvValue $envPath 'APP_ADMIN_PASSWORD')
+  if ($needWrite) {
+    if (-not ($raw.EndsWith("`n"))) { $raw = $raw + "`r`n" }
+    Write-TextFileRetry $envPath $raw
+    if ($created) { Say 'Created .env from .env.example' }
+  }
+  return (Get-EnvValueFromText $raw 'APP_ADMIN_PASSWORD')
 }
 
 function Invoke-Compose([string[]]$ComposeArgs) {
