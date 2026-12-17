@@ -1,11 +1,11 @@
-﻿# Update the Windows Dropbox clone of Upravlenie-streamami to origin/main
+﻿# Update the Windows Dropbox clone of VKS (Конференции ВКС) to origin/main
 # and rebuild the stack so a browser can open http://127.0.0.1:8092/
 #
 # Run from any folder:
-#   powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Dropbox\Upravlenie-streamami\scripts\update_windows.ps1"
+#   powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Dropbox\VKS\scripts\update_windows.ps1"
 #
 # Steps:
-#   1. Find %USERPROFILE%\Dropbox\Upravlenie-streamami
+#   1. Find %USERPROFILE%\Dropbox\VKS
 #   2. Make that clone identical to origin/main (docs, video, frontend)
 #   3. Stop a stack previously started WITH docker-compose.host.yml
 #   4. Build and start ONLY docker-compose.yml, which publishes port 8092
@@ -38,8 +38,9 @@ function Fail([string]$Message) {
 
 function Find-Repo {
   $candidates = @()
+  if ($env:VKS_ROOT) { $candidates += $env:VKS_ROOT }
   if ($env:STREAMAMI_ROOT) { $candidates += $env:STREAMAMI_ROOT }
-  $candidates += (Join-Path $env:USERPROFILE 'Dropbox\Upravlenie-streamami')
+  $candidates += (Join-Path $env:USERPROFILE 'Dropbox\VKS')
   foreach ($path in $candidates) {
     if (-not $path) { continue }
     $compose = Join-Path $path 'docker-compose.yml'
@@ -48,7 +49,7 @@ function Find-Repo {
       return (Resolve-Path -LiteralPath $path).Path
     }
   }
-  Fail "Clone not found. Expected $env:USERPROFILE\Dropbox\Upravlenie-streamami with docker-compose.yml. Set STREAMAMI_ROOT to the folder and run again."
+  Fail "Clone not found. Expected $env:USERPROFILE\Dropbox\VKS with docker-compose.yml. Set VKS_ROOT to the folder and run again."
 }
 
 function Assert-Tool([string]$Name) {
@@ -93,7 +94,7 @@ function Invoke-CurlQuiet([string[]]$CurlArgs) {
 }
 
 function Get-ServedPage {
-  $tmp = Join-Path $env:TEMP 'streamami-index.html'
+  $tmp = Join-Path $env:TEMP 'vks-index.html'
   if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
   Invoke-CurlQuiet @('-fsS', '--max-time', '8', '-o', $tmp, 'http://127.0.0.1:8092/') | Out-Null
   if ($script:CurlExit -ne 0) { return $null }
@@ -101,7 +102,7 @@ function Get-ServedPage {
   return (Get-Content -LiteralPath $tmp -Raw -Encoding UTF8)
 }
 
-Say '=== Update Upravlenie-streamami on Windows ==='
+Say '=== Update VKS (Konferentsii VKS) on Windows ==='
 Say 'The stack is started WITHOUT docker-compose.host.yml.'
 Say 'On Docker Desktop that override does not publish port 8092 to the browser.'
 Say ''
