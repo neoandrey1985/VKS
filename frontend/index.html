@@ -2516,7 +2516,15 @@ function cpm(tasks){const dur={},pred={},ids=tasks.map(t=>t.id),idset=new Set(id
  const LF={},LS={};ids.forEach(i=>{LF[i]=proj;LS[i]=proj-dur[i];});
  for(let k=0;k<ids.length+2;k++)ids.forEach(i=>{const ss=succ[i];LF[i]=ss.length?Math.min.apply(null,ss.map(s=>LS[s])):proj;LS[i]=LF[i]-dur[i];});
  const crit=new Set();ids.forEach(i=>{if(Math.abs(LS[i]-ES[i])<1e-9&&dur[i]>0)crit.add(i);});return crit;}
-function save(){if(typeof PERM!=='undefined'&&!PERM.canEdit)return;localStorage.setItem(stKey(),JSON.stringify(ST));if(typeof syncSchedule==='function')syncSchedule();}
+function saveMeetPrefsOnly(){
+ /* Личный фон/камера/звук — без права правки командных данных и без создания нового ключа storage. */
+ try{const key=stKey();const raw=localStorage.getItem(key);if(!raw)return;
+  let d;try{d=JSON.parse(raw);}catch(e){return;}
+  if(!d||typeof d!=='object'||Array.isArray(d))return;
+  d.meetPrefs=ST.meetPrefs;localStorage.setItem(key,JSON.stringify(d));}catch(e){}}
+function save(){
+ if(typeof PERM!=='undefined'&&!PERM.canEdit){saveMeetPrefsOnly();return;}
+ localStorage.setItem(stKey(),JSON.stringify(ST));if(typeof syncSchedule==='function')syncSchedule();}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1600);}
 let toastT=null;
 function toastAction(text,label,cb){const e=document.getElementById('toast');e.innerHTML=esc(text)+' <a id="toastact">'+esc(label)+'</a>';e.classList.add('show');
@@ -7139,7 +7147,8 @@ function mlBgGridClick(e){const del=e.target.closest('[data-bg-del]');if(del){e.
 function mlSetBg(kind){if(!mlKnownBg(kind))return;meetPrefs().bg=kind;save();
  const sel=document.getElementById('ml_pref_bg');if(sel){mlFillBgSelect(sel,kind);sel.value=kind;}
  mlRepaintBgs();
- if(kind!=='none')mlEnsureSeg().catch(()=>{});
+ if(kind==='none')LIVE.lookMask=null;
+ else{LIVE.segTold=false;mlEnsureSeg().catch(()=>{});}
  if(LIVE.room)mlApplyLookTrack();
 }
 async function mlApplySink(){const id=meetPrefs().spkId;if(!id)return;
@@ -7181,6 +7190,15 @@ function mlDrawPlate(ctx,W,H,video,kind){
 function mlLookSize(vw,vh){
  /* Публикуем не ниже 1280 по длинной стороне — иначе плитка в галерее мылит кадр. */
  const long=Math.max(vw,vh)||1;const sc=1280/long;return {W:Math.max(2,Math.round(vw*sc)),H:Math.max(2,Math.round(vh*sc))};}
+function mlSoftMask(){
+ /* Пока MediaPipe не дал маску — овальный силуэт, иначе пластина фона полностью закрыта кадром камеры. */
+ if(LIVE.softMask)return LIVE.softMask;
+ const mw=80,mh=45,data=new Float32Array(mw*mh);
+ const cx=mw/2,cy=mh*0.42,rx=mw*0.28,ry=mh*0.42;
+ for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){
+  const nx=(x+0.5-cx)/rx,ny=(y+0.5-cy)/ry,d=nx*nx+ny*ny;
+  data[y*mw+x]=d<=0.85?1:d>=1.25?0:Math.max(0,1-(d-0.85)/0.4);}
+ return LIVE.softMask={w:mw,h:mh,data:data,invert:false};}
 function mlPaintLook(video,canvas){
  const vw=video.videoWidth|0,vh=video.videoHeight|0;if(!vw||!vh)return;
  const sz=mlLookSize(vw,vh);const W=sz.W,H=sz.H;
@@ -7188,8 +7206,8 @@ function mlPaintLook(video,canvas){
  const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;if(ctx.imageSmoothingQuality)ctx.imageSmoothingQuality='high';
  const pref=meetPrefs();const zoom=pref.zoom/100;
  const fit=Math.min(W/vw,H/vh)*zoom;const dw=vw*fit,dh=vh*fit,dx=(W-dw)/2,dy=(H-dh)/2;
- const mask=pref.bg!=='none'?LIVE.lookMask:null;
- if(pref.bg==='none'||!mask){ctx.fillStyle='#111';ctx.fillRect(0,0,W,H);ctx.drawImage(video,dx,dy,dw,dh);return;}
+ if(pref.bg==='none'){ctx.fillStyle='#111';ctx.fillRect(0,0,W,H);ctx.drawImage(video,dx,dy,dw,dh);return;}
+ const mask=LIVE.lookMask||mlSoftMask();
  mlDrawPlate(ctx,W,H,video,pref.bg);
  const person=mlTmpCanvas();if(person.width!==W)person.width=W;if(person.height!==H)person.height=H;
  const pctx=person.getContext('2d');pctx.imageSmoothingEnabled=true;if(pctx.imageSmoothingQuality)pctx.imageSmoothingQuality='high';
@@ -7241,9 +7259,10 @@ async function mlApplyLookTrack(){
  const stop=async()=>{if(pub.track.getProcessor&&pub.track.getProcessor())await pub.track.stopProcessor();};
  try{
   if(pref.bg==='none'&&pref.zoom===100){LIVE.lookMask=null;await stop();return;}
-  if(pref.bg!=='none'){try{await mlEnsureSeg();}catch(e){if(pref.zoom===100){await stop();return;}}}
+  /* Сегментация желательна, но без неё оставляем процессор — soft-mask всё равно покажет пластину. */
+  if(pref.bg!=='none'){try{await mlEnsureSeg();}catch(e){}}
   await pub.track.setProcessor(mlLookProcessor(),true);
- }catch(e){}
+ }catch(e){if(!LIVE.lookTold){LIVE.lookTold=true;toast('Не удалось включить замену фона на камере',4000);}}
 }
 function confRooms(){if(!Array.isArray(ST.rooms))ST.rooms=[];const now=Date.now();
  ST.rooms=ST.rooms.filter(r=>r&&r.id&&(r.mode!=='instant'||!r.exp||r.exp>now));return ST.rooms;}
@@ -8849,13 +8868,16 @@ const NAV=[
  {g:'Аккаунт',items:[['profile','Мой профиль','👤']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.1.0';const APP_DATE='2026-12-17';
+const APP_VERSION='1.1.1';const APP_DATE='2026-12-17';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — комнаты видеосвязи: свои встречи и ритуалы команды. Вход в приложение и профиль задают, кто вы в комнате.';
 const CHANGELOG=[
+{v:'1.1.1',date:'2026-12-17',items:[
+   'Конференции: при выборе фона пластина сразу видна на предпросмотре и в комнате — до прихода маски MediaPipe используется мягкий силуэт, а не «пустой» кадр камеры.',
+   'Личные настройки встречи (фон, камера, звук) сохраняются и у роли «Просмотр»; повторный выбор фона снова пробует сегментацию.']},
 {v:'1.1.0',date:'2026-12-17',items:[
    'Меню только «ВКС» и «Мой профиль»: убраны «Стримы и команды» и блок «Данные» (экспорт/импорт) из шапки и меню пользователя.',
    'Конференции: перенесены исправления из «Управления стримами» 2.30.2–2.30.4 — фон на предпросмотре, эргономика лобби, живое видео без чёрного кадра, чётче виртуальный фон.',
