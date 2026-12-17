@@ -189,33 +189,36 @@ def main():
         s.left_margin = s.right_margin = Inches(1.0)
     doc.styles["Normal"].font.name = "Calibri"; doc.styles["Normal"].font.size = Pt(11)
     doc.add_heading("Архитектура приложения", level=0)
-    doc.add_paragraph().add_run("Управление стримами и командами · v" + VER).italic = True
+    doc.add_paragraph().add_run("Конференции ВКС · v" + VER).italic = True
     doc.add_paragraph("Все диаграммы и зависимости архитектуры: общая архитектура, микросервисы и база данных. "
-                      "Стек — полиглот (веб-SPA + Java + Python + PostgreSQL), разворачивается через docker-compose.")
+                      "Стек — полиглот (веб-SPA + Java + Python + PostgreSQL + LiveKit), разворачивается через docker-compose.")
 
     doc.add_heading("1. Общая архитектура", level=1)
-    doc.add_paragraph("Единственная публичная точка входа — nginx (:8090): раздаёт SPA и проксирует к сервисам. "
-                      "Бизнес-логика и данные — Java (Spring Boot), метрики — Python (FastAPI); общая PostgreSQL, в которой у каждой команды своя схема.")
+    doc.add_paragraph("Единственная публичная HTTP-точка входа — nginx (:8092): раздаёт SPA и проксирует к сервисам. "
+                      "Бизнес-логика и данные — Java (Spring Boot), видео — LiveKit, метрики — Python (FastAPI); "
+                      "общая PostgreSQL (БД vks), в которой у каждой команды своя схема.")
     img(doc, BUILD / "architecture.jpg")
     doc.add_heading("Компоненты", level=2)
     tbl(doc, ["Компонент", "Технология", "Роль", "Доступ"], [
-        ["Веб-интерфейс (SPA)", "Vanilla JS, один index.html", "UI, офлайн, экспорт", "через nginx :8090"],
-        ["nginx (web)", "nginx", "reverse proxy, статика, /docs, сигналинг /rtc", ":8090 — публичный"],
-        ["API (api)", "Java 17, Spring Boot", "REST /api/state, авторизация, Flyway, WS, токены комнат и записи ритуалов", "внутренний"],
-        ["LiveKit", "livekit-server", "видеокомнаты ритуалов (сигналинг через /rtc)", "7891/tcp, 7892/udp"],
+        ["Веб-интерфейс (SPA)", "Vanilla JS, один index.html", "UI конференций, лобби, фон", "через nginx :8092"],
+        ["nginx (web)", "nginx", "reverse proxy, статика, /docs, сигналинг /rtc", ":8092 — публичный"],
+        ["API (api)", "Java 17, Spring Boot", "REST /api/state, авторизация, Flyway, токены комнат и записи", "внутренний"],
+        ["LiveKit", "livekit-server", "видеокомнаты (сигналинг через /rtc)", "7893/tcp, 7894/udp"],
         ["Analytics", "Python, FastAPI", "движок метрик (/analytics)", "внутренний"],
-        ["БД (db)", "PostgreSQL 16", "хранение + журнал/аудит", "внутренний, pgdata"]])
+        ["БД (db)", "PostgreSQL 16 · vks", "хранение + журнал/аудит", "внутренний, pgdata"]])
 
     doc.add_heading("2. Архитектура микросервисов", level=1)
-    doc.add_paragraph("Сервисы docker-compose в одной внутренней сети. Наружу открыты web (:8090) и медиапорты LiveKit (7891/tcp, 7892/udp; 7881/7882 занимает «Планирование»); сигналинг идёт через nginx по пути /rtc.")
+    doc.add_paragraph("Сервисы docker-compose в одной внутренней сети. Наружу открыты web (:8092) и медиапорты LiveKit "
+                      "(7893/tcp, 7894/udp; 7891/7892 занимает «Управление стримами», 7881/7882 — «Планирование»); "
+                      "сигналинг идёт через nginx по пути /rtc.")
     img(doc, BUILD / "micro.jpg")
     doc.add_heading("Сервисы", level=2)
     tbl(doc, ["Сервис", "Образ / стек", "Зависит от", "Порт", "Назначение"], [
-        ["web", "./frontend (nginx)", "api, analytics, livekit", "8090:80", "SPA, /docs, /rtc, reverse-proxy"],
-        ["api", "./backend-java (Spring Boot)", "db (healthy)", "внутр.", "REST, авторизация, Flyway, WS, комнаты ритуалов"],
-        ["livekit", "livekit/livekit-server", "—", "7891/tcp, 7892/udp", "Видеокомнаты; ключ совпадает с LIVEKIT_API_KEY"],
+        ["web", "./frontend (nginx)", "api, analytics, livekit", "8092:80", "SPA, /docs, /rtc, reverse-proxy"],
+        ["api", "./backend-java (Spring Boot)", "db (healthy)", "внутр.", "REST, авторизация, Flyway, токены комнат"],
+        ["livekit", "livekit/livekit-server", "—", "7893/tcp, 7894/udp", "Видеокомнаты; ключ совпадает с LIVEKIT_API_KEY"],
         ["analytics", "./analytics-python (FastAPI)", "db (healthy)", "внутр.", "метрики (read-only к БД)"],
-        ["db", "postgres:16", "—", "внутр.", "PostgreSQL, pgdata, healthcheck"]])
+        ["db", "postgres:16", "—", "внутр.", "PostgreSQL БД vks, pgdata, healthcheck"]])
 
     doc.add_heading("3. Архитектура базы данных", level=1)
     doc.add_paragraph("PostgreSQL хранит %d таблиц команды по доменам и %d таблицы платформы. Всё состояние — единый снимок GET/PUT /api/state с "
@@ -252,17 +255,16 @@ def main():
     tbl(doc, ["Таблица", "Домен", "Колонок", "Ключевые поля", "Назначение"], rows)
 
     doc.add_heading("4. Зависимости и потоки данных", level=1)
-    for line in ["Браузер → nginx (:8090) → SPA и проксирование API/Analytics.",
+    for line in ["Браузер → nginx (:8092) → SPA и проксирование API / LiveKit (/rtc).",
                  "SPA ↔ API: GET/PUT /api/state (полный снимок команды из заголовка X-Team-Id, блокировка версии).",
-                 "SPA ↔ API: /api/org — стримы, команды, роли; /api/org/streams/{id}/doc — документ стрима.",
-                 "SPA ↔ API: WebSocket /ws/board?team=<id> — доска в реальном времени, отдельная комната у каждой команды.",
-                 "SPA ↔ LiveKit: браузер получает JWT у /api/meetings/token и подключается к ws(s)://<хост> (nginx проксирует /rtc). Запись ритуала хранится отдельно для команды или стрима.",
-                 "SPA → Analytics: /analytics — метрики выбранной команды (тот же токен и X-Team-Id).",
-                 "API → PostgreSQL (CRUD + Flyway); Analytics → PostgreSQL (чтение).",
-                 "API → внешние (исходящие): Atlassian (Jira, Confluence, Opsgenie, Bitbucket, Trello, JSM, Bamboo, Statuspage), Slack."]:
+                 "SPA ↔ API: /api/org — стримы и команды для изоляции данных комнат.",
+                 "SPA ↔ LiveKit: JWT у /api/meetings/token, сигналинг через nginx /rtc, медиа 7893/tcp и 7894/udp.",
+                 "Запись ритуала хранится в томе api отдельно для команды или стрима.",
+                 "SPA → Analytics: /analytics (в UI конференций почти не задействован).",
+                 "API → PostgreSQL БД vks (CRUD + Flyway); Analytics → PostgreSQL (чтение)."]:
         doc.add_paragraph(line, style="List Bullet")
-    doc.add_paragraph("Внешние интеграции опциональны (включаются переменными окружения); приложение работает и офлайн.")
-    doc.add_paragraph().add_run("Сгенерировано для приложения «Управление стримами и командами» v" + VER + ".").italic = True
+    doc.add_paragraph("Приложение работает рядом с «Управлением стримами» (:8090) без пересечения портов и БД.")
+    doc.add_paragraph().add_run("Сгенерировано для приложения «Конференции ВКС» v" + VER + ".").italic = True
     doc.save(str(OUT))
     print("saved", OUT, OUT.stat().st_size, "bytes; tables:", len(order))
 

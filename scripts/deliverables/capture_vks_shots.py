@@ -1,0 +1,119 @@
+# -*- coding: utf-8 -*-
+"""Снимки «Конференции ВКС» → build/shots/*.jpg (2160×1215).
+
+Снимает только экраны текущего меню: конференции, профиль, вход, лобби, фон.
+Демо-стримы не нужны — UI VKS без планирования.
+
+Usage: python3 scripts/deliverables/capture_vks_shots.py [имя ...]
+Deps: playwright, pillow
+"""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+OUT = ROOT / "build" / "shots"
+APP = (ROOT / "frontend" / "index.html").as_uri()
+OUT.mkdir(parents=True, exist_ok=True)
+
+RESET = (
+    "()=>{['loginmodal','accmodal','usersmodal','meetlive'].forEach(id=>{"
+    "const m=document.getElementById(id);if(m)m.classList.remove('open');});"
+    "const lobby=document.getElementById('ml_lobby');if(lobby)lobby.hidden=true;"
+    "const sheet=document.getElementById('ml_settings_panel');if(sheet)sheet.hidden=true;"
+    "const t=document.getElementById('toast');if(t)t.classList.remove('show');"
+    "if(typeof mlStopPreview==='function')try{mlStopPreview();}catch(e){}"
+    "if(typeof mlStopSetPreview==='function')try{mlStopSetPreview();}catch(e){}}"
+)
+
+SHOTS = {
+    "conferences": [
+        "()=>{setPerm('editor');applyPerms();updateRoleBtn();views();activate('conferences');window.scrollTo(0,0);}"
+    ],
+    "profile": [
+        "()=>{AUTH.mode='server';AUTH.token='demo';AUTH.username='admin';AUTH.user='Администратор';"
+        "AUTH.role='ADMIN';AUTH.member='Администратор';setPerm('admin');applyPerms();updateRoleBtn();"
+        "views();activate('profile');window.scrollTo(0,0);}"
+    ],
+    "login": [
+        "()=>{activate('conferences');window.scrollTo(0,0);openLogin();}"
+    ],
+    "lobby": [
+        "()=>{setPerm('editor');applyPerms();updateRoleBtn();activate('conferences');"
+        "const m=document.getElementById('meetlive');"
+        "document.getElementById('ml_title').textContent='Планёрка команды';"
+        "mlStatus('Проверьте камеру и микрофон');"
+        "meetPrefs().bg='lake';meetPrefs().camOn=true;meetPrefs().micOn=true;meetPrefs().mirror=true;"
+        "document.getElementById('ml_pref_mic').checked=true;document.getElementById('ml_pref_cam').checked=true;"
+        "document.getElementById('ml_pref_mirror').checked=true;"
+        "const grow=document.getElementById('ml_guest_row');if(grow)grow.hidden=true;"
+        "const prow=document.getElementById('ml_pass_row');if(prow)prow.hidden=true;"
+        "const er=document.getElementById('ml_e2ee_row');if(er)er.hidden=true;"
+        "mlSyncLookControls();mlLobby(true);m.classList.add('open');"
+        "mlPaintBgGrid(document.getElementById('ml_lobby_bg'), meetPrefs().bg);}"
+    ],
+    "conf_bg": [
+        "async()=>{setPerm('editor');applyPerms();updateRoleBtn();activate('conferences');"
+        "const tab=document.querySelector('#v_conferences [data-conf-set=\"bg\"]');"
+        "if(tab)tab.click();window.scrollTo(0,0);"
+        "await new Promise(r=>setTimeout(r,400));"
+        "const body=document.querySelector('#v_conferences .conf-set-body');"
+        "if(body){body.scrollIntoView({block:'start'});window.scrollBy(0,-80);}}"
+    ],
+    "conf_rights": [
+        "async()=>{setPerm('editor');applyPerms();updateRoleBtn();activate('conferences');"
+        "const tab=document.querySelector('#v_conferences [data-conf-set=\"rights\"]');"
+        "if(tab)tab.click();window.scrollTo(0,0);"
+        "await new Promise(r=>setTimeout(r,300));"
+        "const body=document.querySelector('#v_conferences .conf-set-body');"
+        "if(body){body.scrollIntoView({block:'start'});window.scrollBy(0,-80);}}"
+    ],
+}
+
+
+def save_shot(pg, name: str) -> None:
+    raw = OUT / (name + "_raw.png")
+    pg.screenshot(path=str(raw))
+    im = Image.open(raw).convert("RGB")
+    if im.size != (2160, 1215):
+        im = im.resize((2160, 1215))
+    im.save(OUT / (name + ".jpg"), quality=88)
+    for _ in range(20):
+        try:
+            raw.unlink()
+            break
+        except PermissionError:
+            pg.wait_for_timeout(200)
+    print("captured", name)
+
+
+def main() -> None:
+    want = sys.argv[1:] or list(SHOTS)
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for name in want:
+            if name not in SHOTS:
+                raise SystemExit(f"unknown shot: {name}; known: {', '.join(SHOTS)}")
+            ctx = browser.new_context(viewport={"width": 1440, "height": 810}, device_scale_factor=1.5)
+            pg = ctx.new_page()
+            pg.goto(APP)
+            pg.wait_for_function("() => typeof activate === 'function' && typeof NAV !== 'undefined'")
+            pg.wait_for_timeout(400)
+            pg.evaluate(RESET)
+            pg.wait_for_timeout(200)
+            for js in SHOTS[name]:
+                pg.evaluate(js)
+            pg.wait_for_timeout(900)
+            pg.evaluate("()=>{const t=document.getElementById('toast');if(t)t.classList.remove('show');}")
+            save_shot(pg, name)
+            ctx.close()
+        browser.close()
+    print("done ->", OUT)
+
+
+if __name__ == "__main__":
+    main()
