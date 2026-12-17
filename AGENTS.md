@@ -1,6 +1,11 @@
-# Управление стримами и командами — agent & contributor guide
+# Конференции ВКС — agent & contributor guide
 
-Веб-приложение для agile-планирования по двухнедельным спринтам. Полиглот-стек:
+Отдельное приложение видеокомнат. В меню пользователь видит конференции, профиль (вход) и стримы с командами.
+Порт **8092**, медиа LiveKit **7893/tcp** и **7894/udp**, база `vks`, ключ браузера `vksapp:`.
+«Управление стримами» остаётся на 8090 и 7891/7892. Репозиторий: github.com/neoandrey1985/VKS.
+Dropbox-клон: `C:\Users\Андрей\Dropbox\VKS` (https://www.dropbox.com/home/VKS).
+
+Полиглот-стек:
 `frontend/` (самодостаточный SPA на ванильном JS в одном `index.html`),
 `backend-java/` (Spring Boot REST API + PostgreSQL, Flyway-миграции),
 `analytics-python/` (FastAPI — движок метрик), `nginx` (reverse-proxy),
@@ -22,14 +27,15 @@
 - **Код форка** держи отдельно: `com.planirovanie.org`, `db/platform`, блок «Стримы и команды» в `index.html`.
   Общий код меняй минимально — так `git merge upstream/main` проходит без конфликтов.
 - **Уровень стрима** (меню «Стрим»): свои данные — документ стрима (`/api/org/streams/{id}/doc`, локально
-  `streamapp:stream:<id>`, в коде `SDOC`, `sdocSave()`); сводки считаются функциями команды (`compute`,
+  `vksapp:stream:<id>`, в коде `SDOC`, `sdocSave()`); сводки считаются функциями команды (`compute`,
   `sprintRisk`, `sayDo`) по данным каждой команды через `withState()`. Истории фич пишутся в бэклог команды
   (`teamAddTask`), связь — `feature.links`. Роль в стриме: STREAM-назначение; участник команды — только просмотр.
 - **Календарь спринтов (вариант C):** `ST.sprintCal` — слоты года Q1–Q4 × C1–C6 (C6 = спринт + I&P), id = `y*100+(q-1)*6+c`, подпись `Q3.C3-2026`.
   Миграция `ensureSprintCal` переносит старые порядковые 1…N во все sprint-поля (tasks, releases.sfrom/sto, ритуалы…).
   Порядок и диапазоны — через `scOrd`/`scInRange`/`sprintNext`; не считай даты как `(s-1)*14` от порядкового номера.
-- **Фронтенд:** данные команды — ключ `stKey()` (`streamapp:<id>`), данные-«базы» команды — `tkey()`;
-  не пиши `localStorage('streamapp…')` напрямую. Смена команды — только `switchTeam()`.
+- **Фронтенд:** данные команды — ключ `stKey()` (`vksapp:<id>`), данные-«базы» команды — `tkey()`;
+  не пиши `localStorage('vksapp…')` напрямую. Смена команды — только `switchTeam()`.
+  Меню — только `conferences`, `org`, `profile`. Остальные экраны в DOM не попадают в NAV.
 
 Подводные камни:
 - Hibernate выбирает схему при **открытии** сессии: не переключай `TenantContext` внутри `@Transactional`
@@ -43,7 +49,7 @@
   V16 — класс обслуживания и ворота на `tasks`, политика колонок на `boards`, класс ROAM на `risks`,
   вердикты спринт-ревью в `sprint_reviews`. Уверенность в PI хранится в документе стрима, не в таблице команды;
   V17 — `meetings`: комната ритуала команды (провайдер, ссылка, ведущий, записи спринтов). Комната PI лежит
-  в документе стрима. Видео в приложении — сервис `livekit` (сигналинг `/rtc`, медиа 7891/tcp и 7892/udp; 7881/7882 оставлены «Планированию»);
+  в документе стрима. Видео в приложении — сервис `livekit` (сигналинг `/rtc`, медиа 7893/tcp и 7894/udp; 7891/7892 оставлены «Управлению стримами», 7881/7882 — «Планированию»);
   имя комнаты включает id команды или стрима;
   V18 — раздел «Конференции»: `conf_rooms` (сохранённые и четырёхчасовые комнаты команды) и `conf_prefs` (вход: микрофон, камера, фон);
   V19 — `meetings.extra` и `conf_rooms.extra`: повестка, пароль, вебинар, план, чат и протокол комнаты. Комната PI по-прежнему в документе стрима.
@@ -60,7 +66,7 @@
 ## Build / run
 
 ```bash
-make up            # собрать и запустить весь стек на http://localhost:8090
+make up            # собрать и запустить весь стек на http://localhost:8092
 make build         # только собрать образы
 docker compose down
 ```
@@ -123,20 +129,21 @@ make test-frontend   # frontend:  python tests/frontend/run_e2e.py     (Playwrig
   раздела — отдельным `if(/regex/)` в `reply()` выше секционного фолбэка. Покрытие всех разделов из `NAV`
   проверяет e2e-тест `assistant: knows every NAV section` (через хук `window.assistantAsk`/`assistantKB`).
 - После изменения приложения в том же PR обнови документацию, презентацию и видеообзор — правило выше.
-- **Обязательно синхронизируй Dropbox** `C:\Users\Андрей\Dropbox\Upravlenie-streamami` (облачный путь `/Upravlenie-streamami`)
-  после каждого релиза/обновления — в том же цикле, что и документы. Релиз не завершён, пока Dropbox
-  не совпадает с выпущенной версией. Папка уже git-репозиторий (`origin` → `github.com/neoandrey1985/Upravlenie-streamami`).
+- **Обязательно синхронизируй Dropbox** `C:\Users\Андрей\Dropbox\VKS` (облачный путь `/VKS`,
+  https://www.dropbox.com/home/VKS) после каждого релиза/обновления — в том же цикле, что и документы.
+  Релиз не завершён, пока Dropbox не совпадает с выпущенной версией.
+  Папка — git-клон (`origin` → `github.com/neoandrey1985/VKS`). Первый раз:
+  `cd C:\Users\Андрей\Dropbox && git clone https://github.com/neoandrey1985/VKS.git VKS`.
   - **Текст** (`frontend/index.html`, тесты, скрипты, `AGENTS.md`, …) — через Dropbox MCP (`delete` + `create_file`).
   - **Бинарники** (`.docx`/`.pptx`/`.mp4`/`.xlsx`) и **`frontend/docs/`** — Dropbox MCP **не умеет** их загружать
     (только UTF-8 текст, лимит 5 MB). Единственный способ: в клоне на Windows выполнить
     `powershell -ExecutionPolicy Bypass -File .\scripts\sync_dropbox_clone.ps1`
     (или `git fetch origin && git reset --hard origin/main`). Это обновляет и корень, и `frontend\docs`.
   - После sync **проверь** через Dropbox MCP `get_file_metadata`: размер
-    `/Upravlenie-streamami/frontend/docs/Руководство_пользователя_….docx` (и pptx/mp4) должен совпасть
-    с файлами в репозитории; иначе релиз не завершён — повтори `sync_dropbox_clone.ps1` / попроси пользователя.
+    `/VKS/frontend/docs/…` (pptx/mp4) должен совпасть с файлами в репозитории.
 - **Обязательно обновляй локально развёрнутое приложение** до только что выпущенной версии в том же цикле:
   пересобери и перезапусти стек (`docker compose up -d --build`), убедись что UI на
-  http://localhost:8090 отдаёт новый `APP_VERSION`. Релиз не завершён, пока локальный инстанс не обновлён.
+  http://localhost:8092 отдаёт новый `APP_VERSION`. Релиз не завершён, пока локальный инстанс не обновлён.
   В Cloud Agent VM, если bridge между контейнерами не работает:  
   `docker compose -f docker-compose.yml -f docker-compose.host.yml up -d --build`.
 - Ветка по умолчанию — `main`; CI обязателен к прохождению до merge.

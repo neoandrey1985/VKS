@@ -1,19 +1,20 @@
-# Отдельный compose-проект: контейнеры, тома и порт не пересекаются с «Планированием спринта» (:8080).
-name: upravlenie-streamami
+# Отдельный compose-проект: контейнеры, тома и порты не пересекаются
+# с «Управлением стримами» (:8090, медиа 7891/7892) и «Планированием» (:8080, медиа 7881/7882).
+name: vks
 
 services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_DB: streams
-      POSTGRES_USER: streams
+      POSTGRES_DB: vks
+      POSTGRES_USER: vks
       # DB is only reachable on the internal docker network (no published port).
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-streams}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-vks}
     volumes:
       - pgdata:/var/lib/postgresql/data
     # Schema + seed are applied by Flyway from the Java service on startup (not by Postgres init).
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U streams -d streams"]
+      test: ["CMD-SHELL", "pg_isready -U vks -d vks"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -21,9 +22,9 @@ services:
   api:
     build: ./backend-java
     environment:
-      DB_URL: jdbc:postgresql://db:5432/streams
-      DB_USER: streams
-      DB_PASSWORD: ${DB_PASSWORD:-streams}
+      DB_URL: jdbc:postgresql://db:5432/vks
+      DB_USER: vks
+      DB_PASSWORD: ${DB_PASSWORD:-vks}
       JPA_DDL_AUTO: none
       # Security: no weak demo users by default. On a fresh DB an "admin" is created with
       # APP_ADMIN_PASSWORD (or a random password printed in `docker compose logs api`).
@@ -48,8 +49,8 @@ services:
       KERBEROS_DEBUG: ${KERBEROS_DEBUG:-false}
       APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-*}
       APP_WS_ALLOWED_ORIGINS: ${APP_WS_ALLOWED_ORIGINS:-*}
-      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-streams}
-      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-streams-livekit-dev-secret-32b}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-vks}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-vks-livekit-dev-secret-32bytes!}
       MEETINGS_RECORDINGS_DIR: /data/recordings
       # Integrations (all optional; off until set). Slack + full Atlassian product suite.
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
@@ -88,7 +89,7 @@ services:
   analytics:
     build: ./analytics-python
     environment:
-      DB_URL_PY: postgresql+psycopg2://streams:${DB_PASSWORD:-streams}@db:5432/streams
+      DB_URL_PY: postgresql+psycopg2://vks:${DB_PASSWORD:-vks}@db:5432/vks
       # Analytics data endpoints require the same bearer session token as the Java API.
       ANALYTICS_AUTH_ENABLED: ${ANALYTICS_AUTH_ENABLED:-true}
       ANALYTICS_CORS_ORIGINS: ${APP_ALLOWED_ORIGINS:-*}
@@ -103,10 +104,10 @@ services:
     volumes:
       - ./livekit/livekit.yaml:/etc/livekit.yaml:ro
     ports:
-      # Signaling stays on nginx :8090 (/rtc). These ports carry the media itself.
-      # 7891/7892, not 7881/7882: that pair is already taken by Planirovanie's LiveKit.
-      - "7891:7891"
-      - "7892:7892/udp"
+      # Signaling stays on nginx :8092 (/rtc). These ports carry the media itself.
+      # 7893/7894: 7891/7892 belong to «Управление стримами», 7881/7882 to «Планирование».
+      - "7893:7893"
+      - "7894:7894/udp"
 
   web:
     build: ./frontend
@@ -115,7 +116,7 @@ services:
       - analytics
       - livekit
     ports:
-      - "8090:80"     # the only publicly exposed HTTP port — open http://localhost:8090
+      - "8092:80"     # the only publicly exposed HTTP port — open http://localhost:8092
 
 volumes:
   pgdata:

@@ -3,7 +3,9 @@
 #   docker compose -f docker-compose.yml -f docker-compose.host.yml up -d --build
 #
 # All services share the host network namespace and talk via 127.0.0.1.
-# Postgres :5432, API :8080, analytics :8000, web :8090.
+# Postgres :5432, API :8080, analytics :8000, web :8092.
+# Host network binds these on the machine. Side-by-side with «Управление стримами»
+# uses docker-compose.yml alone (bridge). Do not run both stacks with this file.
 
 services:
   db:
@@ -13,22 +15,22 @@ services:
   api:
     network_mode: host
     environment:
-      DB_URL: jdbc:postgresql://127.0.0.1:5432/streams
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/vks
     # Spring Boot default port 8080 on the host.
 
   analytics:
     network_mode: host
     environment:
-      DB_URL_PY: postgresql+psycopg2://streams:${DB_PASSWORD:-streams}@127.0.0.1:5432/streams
+      DB_URL_PY: postgresql+psycopg2://vks:${DB_PASSWORD:-vks}@127.0.0.1:5432/vks
     # Uvicorn listens on 8000 (see analytics Dockerfile CMD).
 
   livekit:
     network_mode: host
-    # Host network binds 7880 (signaling, proxied as /rtc), 7891/tcp and 7892/udp on the host.
+    # Host network binds 7880 (signaling, proxied as /rtc), 7893/tcp and 7894/udp on the host.
     # Published ports from the base file are discarded in this mode.
 
   web:
     network_mode: host
-    # ports: ignored under network_mode:host — nginx.host.conf listens on 8090.
+    # ports: ignored under network_mode:host — nginx.host.conf listens on 8092.
     volumes:
       - ./frontend/nginx.host.conf:/etc/nginx/conf.d/default.conf:ro

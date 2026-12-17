@@ -6,7 +6,7 @@ from . import org
 
 DB_URL = os.getenv(
     "DB_URL_PY",
-    "postgresql+psycopg2://streams:streams@localhost:5432/streams",
+    "postgresql+psycopg2://vks:vks@localhost:5432/vks",
 )
 engine = create_engine(DB_URL, pool_pre_ping=True, future=True)
 
