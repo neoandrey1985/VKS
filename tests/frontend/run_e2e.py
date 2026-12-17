@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.1.0', r['ver']
+            assert r['ver'] == '1.1.1', r['ver']
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
             assert r['key'] == 'vksapp:t1', r['key']
@@ -672,6 +672,29 @@ def main():
             page.evaluate("""()=>{const m=document.getElementById('meetlive');const lobby=document.getElementById('ml_lobby');
               if(lobby)lobby.hidden=true;if(m)m.classList.remove('open');if(typeof mlStopPreview==='function')mlStopPreview();}""")
         case('conferences: lobby hides optional rows and shows raw camera', t_lobby_hidden_and_raw_preview)
+
+        def t_bg_applies_plate_without_mask():
+            r = page.evaluate("""async()=>{
+              LIVE.lookMask=null;LIVE.softMask=null;
+              const src=document.createElement('canvas');src.width=320;src.height=180;
+              const sx=src.getContext('2d');sx.fillStyle='#224466';sx.fillRect(0,0,320,180);
+              sx.fillStyle='#ffcc00';sx.fillRect(120,40,80,100);
+              const v=document.createElement('video');v.srcObject=src.captureStream(8);v.muted=true;await v.play();
+              await new Promise(r=>setTimeout(r,80));
+              const c=document.createElement('canvas');
+              meetPrefs().bg='none';mlPaintLook(v,c);
+              const none=c.getContext('2d').getImageData(8,8,1,1).data;
+              meetPrefs().bg='lake';
+              for(let i=0;i<40;i++){if(mlPhoto('lake'))break;await new Promise(r=>setTimeout(r,40));}
+              LIVE.lookMask=null;mlPaintLook(v,c);
+              const lake=c.getContext('2d').getImageData(8,8,1,1).data;
+              const changed=none[0]!==lake[0]||none[1]!==lake[1]||none[2]!==lake[2];
+              mlSetBg('none');
+              return {changed, photo:!!mlPhoto('lake'), soft:typeof mlSoftMask==='function', none:[none[0],none[1],none[2]], lake:[lake[0],lake[1],lake[2]]};
+            }""")
+            assert isinstance(r, dict), str(r)
+            assert r.get('soft') and r.get('photo') and r.get('changed'), 'virtual bg plate not applied: ' + str(r)
+        case('conferences: selecting a background paints the plate immediately', t_bg_applies_plate_without_mask)
 
         def t_domain_login_ui():
             r = page.evaluate("""()=>{
