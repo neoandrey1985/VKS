@@ -1,136 +1,63 @@
 # Конференции ВКС
 
-Отдельное приложение видеокомнат. В меню — конференции, вход (профиль) и стримы с командами.
-Работает рядом с «Управлением стримами»: свой порт **8092**, медиа LiveKit **7893/tcp** и **7894/udp**,
+Отдельное приложение видеокомнат. В меню — **Конференции** и **Мой профиль**.
+Работает рядом с «Управлением стримами»: порт **8092**, медиа LiveKit **7893/tcp** и **7894/udp**,
 база `vks`, ключ браузера `vksapp:`.
 
-Стек тот же: Java (Spring Boot), Python (FastAPI), PostgreSQL, nginx, LiveKit.
-Переписана на два серверных языка:
-
-- **Java (Spring Boot)** — REST API, CRUD и хранение данных в PostgreSQL (JPA/Hibernate).
-- **Python (FastAPI)** — сервис аналитики и метрик (velocity, RICE, прогнозы, сгорание, зависимости),
-  читает ту же базу через SQLAlchemy.
-- **Веб-интерфейс** — одностраничный UI (HTML/CSS/JS): боковое меню с группами, палитра команд
-  (`Ctrl/⌘+K`), таблицы с поиском/сортировкой/итогами и отменой удаления, дашборд с блоком
-  «что требует внимания» и кликабельными KPI, адаптивная вёрстка (карточный режим на мобильном).
-  Подключён к API через reverse-proxy nginx.
-
-Всё поднимается одной командой через **docker-compose**.
-
-## Архитектура
-
-```
-┌────────────┐     /api/*        ┌──────────────────────┐
-│  Браузер   │ ───────────────▶  │  Java Spring Boot API │──┐
-│ (nginx web)│                   │  (CRUD, /api/state)   │  │   JDBC
-│            │     /analytics/*  ├──────────────────────┤  ├──▶ ┌────────────┐
-│            │ ───────────────▶  │  Python FastAPI      │──┘     │ PostgreSQL │
-└────────────┘                   │  (метрики, аналитика)│  SQLAlchemy ────────▶│
-                                 └──────────────────────┘        └────────────┘
-```
-
-Единый источник схемы и стартовых данных — Flyway-миграция
-`backend-java/src/main/resources/db/migration/V1__initial_schema_and_seed.sql`, которую Java-сервис
-применяет при старте (версионные миграции, а не разовый init). Файл генерируется из `data/seed.json`
-(`make seed`).
-
-Записи через `PUT /api/state` защищены **оптимистичной блокировкой**: клиент присылает `baseVersion`,
-и при расхождении с текущей версией сервер возвращает `409` со свежими данными — так правки одного
-пользователя не затирают правки другого молча.
+Стек: Java (Spring Boot), Python (FastAPI), PostgreSQL, nginx, LiveKit.
+UI — один SPA (`frontend/index.html`).
 
 ## Быстрый старт
 
-Требуется Docker + Docker Compose.
-
 ```bash
-docker compose up --build
+cp .env.example .env   # задайте APP_ADMIN_PASSWORD
+make up                # http://localhost:8092
 ```
 
-Затем открыть **http://localhost:8092**.
+Windows (клон Dropbox):
 
-Опционально прямой доступ к сервисам: Java API — `http://localhost:8081`, Python — `http://localhost:8000`.
+```powershell
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Dropbox\VKS\scripts\update_windows.ps1"
+```
 
-Общий ключ команды (защита API): задать переменную окружения `TEAM_TOKEN` перед запуском —
-тогда UI при первом входе спросит ключ.
+## Документация
 
-## Команды (Makefile / скрипты)
+Комплект только про это приложение (имена `*_Конференции_ВКС.docx`):
+
+| Файл | Назначение |
+|---|---|
+| `Быстрый_старт_Конференции_ВКС.docx` | Первый вход |
+| `Руководство_пользователя_Конференции_ВКС.docx` | Разделы и комнаты |
+| `Описание_Конференции_ВКС.docx` | Краткий обзор |
+| `Инструкция_по_развёртыванию_Конференции_ВКС.docx` | Docker / Windows |
+| `Runbook_эксплуатации_Конференции_ВКС.docx` | Обновление и сбои |
+| `Матрица_ролей_и_прав_Конференции_ВКС.docx` | Роли и права комнаты |
+| `API_справочник_Конференции_ВКС.docx` | Auth и токены встреч |
+| `Сценарий_обучения_Конференции_ВКС.docx` | Тренинг 45–60 мин |
+| `Release_Notes_Конференции_ВКС.docx` | История версий |
+| `Презентация_приложения.pptx` | Слайд-обзор |
+| `Руководство_администратора_Конференции_ВКС.docx` | Admin (корень, не Support) |
+| `Архитектура_приложения.docx` | Стек (корень, не Support) |
+| `docs/Шпаргалка_клавиш_и_разделов.md` | Краткая шпаргалка |
+
+Раздел Support в UI отдаёт копии из `frontend/docs/` (синхрон: `python3 scripts/deliverables/sync_served_docs.py`).
+
+Пересборка текста:
+
+```bash
+python3 scripts/deliverables/build_vks_docs.py
+python3 scripts/deliverables/build_vks_pptx.py
+python3 scripts/deliverables/sync_served_docs.py
+```
+
+## Команды
 
 | Команда | Действие |
 |---|---|
-| `make up` / `./scripts/dev.ps1 up` / `./scripts/dev.sh up` | собрать и запустить весь стек на :8092 |
-| `make up-d` | то же в фоне |
-| `make down` / `make clean` | остановить / остановить со сбросом БД (тома) |
-| `make test` | Java-тесты (Spring Boot + H2) и Python-тесты |
-| `make seed` | перегенерировать Flyway-миграцию из `data/seed.json` |
+| `make up` | собрать и запустить стек на :8092 |
+| `make test` | Java + Python + frontend e2e |
+| `make down` / `make clean` | остановить / со сбросом томов |
 
-`make` — для Linux/macOS/git-bash; на Windows используйте `scripts/dev.ps1`.
+## CI
 
-## CI (GitHub Actions)
-
-`.github/workflows/ci.yml` на каждый push/PR в `main` запускает три задачи:
-
-1. **backend-java** — `mvn test` (интеграционный тест Spring Boot + H2) и сборка jar.
-2. **analytics-python** — установка зависимостей, `py_compile`, функциональные тесты аналитики,
-   тест `db.py` на реальном PostgreSQL (testcontainers), проверка соответствия миграции `data/seed.json`.
-3. **e2e** — `docker compose up --build`, ожидание готовности и smoke-тесты всего стека
-   (`/api/health`, `/api/state`, `/analytics/health`, `/analytics/metrics`, отдача UI) через nginx.
-
-## Сервисы и эндпоинты
-
-**Java API (`/api`)**
-| Метод | Путь | Назначение |
-|---|---|---|
-| GET | `/api/state` | всё состояние приложения (документ) + версия |
-| PUT | `/api/state` | заменить состояние (тело `{ "state": { … } }`), версия +1 |
-| HEAD | `/api/state` | проба доступности / авторизации |
-| GET/POST/PUT/DELETE | `/api/tasks[/{id}]` | пример полноценного REST-ресурса поверх JPA |
-| GET | `/api/health` | статус сервиса |
-| GET | `/api/org` | стримы и доступные пользователю команды (с его ролью в каждой) |
-| POST/PUT/DELETE | `/api/org/streams[/{id}]`, `/api/org/teams[/{id}]` | управление стримами и командами (ADMIN); команда создаётся `template: empty|copy` |
-| GET/POST/DELETE | `/api/org/memberships[/{pk}]` | роли пользователей в стримах и командах (ADMIN) |
-| GET/PUT | `/api/org/streams/{id}/doc` | документ стрима: фичи, PI и цели, межкомандные зависимости, ROAM, Scrum of Scrums (`{data, baseVersion}`, 409 при конфликте; права — роль в стриме) |
-
-Данные команды: `/api/state`, `/api/tasks` и `/analytics/*` работают с командой из заголовка `X-Team-Id`
-(по умолчанию — первая команда `t1`); у каждой команды своя схема БД.
-
-**Python аналитика (`/analytics`)**
-| Метод | Путь | Назначение |
-|---|---|---|
-| GET | `/analytics/health` | статус сервиса и БД |
-| GET | `/analytics/metrics` | спринты, velocity, health, TTM, DRE, прогноз, кварталы |
-| GET | `/analytics/rice` | ранжирование фич по RICE |
-| GET | `/analytics/burndown` | ряды сгорания (остаток / идеал / сделано) |
-| GET | `/analytics/dependencies` | сводка межстримовых зависимостей |
-
-## Структура репозитория
-
-| Путь | Назначение |
-|---|---|
-| `backend-java/.../db/migration/` | Flyway-миграции: схема PostgreSQL + стартовые данные (источник правды) |
-| `backend-java/` | Spring Boot API (Maven, JPA, PostgreSQL) |
-| `analytics-python/` | FastAPI-сервис аналитики (SQLAlchemy) |
-| `frontend/` | UI (`index.html`) + nginx reverse-proxy |
-| `docker-compose.yml` | Оркестрация: db + api + analytics + web |
-| `data/seed.json` | Исходные данные (из них генерируется Flyway-миграция) |
-| `Управление_стримами_и_командами.xlsx` | Книга-первоисточник (30 листов) |
-| `*_описание_*.docx` | Описание листов/метрик |
-
-## Локальная разработка (без Docker)
-
-1. Поднять PostgreSQL (схему применит Flyway при старте Java-сервиса).
-2. Java: `cd backend-java && mvn spring-boot:run` (env `DB_URL/DB_USER/DB_PASSWORD`).
-3. Python: `cd analytics-python && pip install -r requirements.txt && uvicorn app.main:app --port 8000`
-   (env `DB_URL_PY`).
-4. Открыть `frontend/index.html` (для REST-режима нужен reverse-proxy или CORS — проще запускать через compose).
-
-## Модель данных и расчёты
-
-- Каждая коллекция приложения — отдельная таблица PostgreSQL (`tasks`, `team`, `releases`, `deps`, `rice`, `wiki_spaces`, `wiki_pages`, …).
-- Java собирает/сохраняет весь документ состояния через `/api/state`, сохраняя порядок строк (`ord`).
-- Календарь спринтов: год → Q1–Q4 × C1–C6 (C6 — I&P), подпись `Q3.C3-2026`, id слота в данных; даты слота — 14-дневные интервалы от `params.start` (11 активных + 3 выходных каденса). Рабочие дни — будни минус праздники из таблицы `calendar`.
-- Ёмкость спринта = Σ `(раб.дни − отсутствия) × доступность × Focus factor`.
-- velocity = Σ оценок задач со статусом «Готово» (для закрытых спринтов); RICE = (Reach × Impact × Confidence) / Effort.
-- Метрики считает Python-сервис (единый движок), результат сверяется с клиентским расчётом UI.
-
-> Примечание: многопользовательский режим обеспечивается общей БД. GitHub Pages для этой версии не подходит —
-> нужен запуск полного стека (docker-compose или собственный хостинг).
+`.github/workflows/ci.yml` — backend, analytics, e2e на каждый push/PR в `main`.

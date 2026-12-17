@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.1.1', r['ver']
+            assert r['ver'] == '1.2.0', r['ver']
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
             assert r['key'] == 'vksapp:t1', r['key']
@@ -470,14 +470,17 @@ def main():
             page.evaluate("()=>activate('support')"); page.wait_for_timeout(150)
             r = page.evaluate("""()=>{const c=[...document.querySelectorAll('#v_support .sup-card')];
               const titles=c.map(x=>x.querySelector('.sup-t').textContent);
-              const need=['Быстрый старт','Руководство пользователя','Runbook','Матрица ролей','API-справочник','Release Notes','Презентация','Видео','Excel'];
+              const need=['Быстрый старт','Руководство пользователя','Runbook','Матрица ролей','API-справочник','Release Notes','Презентация'];
               const hit=need.filter(n=>titles.some(t=>t&&t.indexOf(n)>=0));
+              const streams=titles.some(t=>/стрим/i.test(t||''))||SUPPORT_DOCS.some(x=>/Управление_стримами/.test(x.f||''));
               return {titles,hit,n:titles.length,
                       hasAdmin:titles.some(t=>/администратор/i.test(t||'')),
-                      kit:SUPPORT_DOCS.length};}""")
-            assert r['n'] >= 12 and r['kit'] >= 12, 'Support kit incomplete: ' + str(r)
-            assert len(r['hit']) >= 8, 'Support missing kit cards: ' + str(r)
+                      streams, kit:SUPPORT_DOCS.length,
+                      names:SUPPORT_DOCS.map(x=>x.f)};}""")
+            assert r['n'] >= 9 and r['kit'] >= 9, 'Support kit incomplete: ' + str(r)
+            assert len(r['hit']) >= 7, 'Support missing kit cards: ' + str(r)
             assert not r['hasAdmin'], 'Admin guide must NOT be in Support'
+            assert not r['streams'], 'Support must not list streams leftovers: ' + str(r.get('names'))
         case('support: documents listed, admin guide excluded', t_support)
 
         # ---- 10b. flow and acceptance on existing screens ----
