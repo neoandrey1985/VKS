@@ -3,9 +3,9 @@ server:
 
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/streams}
-    username: ${DB_USER:streams}
-    password: ${DB_PASSWORD:streams}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/vks}
+    username: ${DB_USER:vks}
+    password: ${DB_PASSWORD:vks}
   flyway:
     # Flyway owns the schema (src/main/resources/db/migration). Runs on startup before JPA.
     enabled: true
@@ -66,17 +66,17 @@ app:
     allowed-origins: ${APP_WS_ALLOWED_ORIGINS:*}
   # In-app ritual rooms (LiveKit). Keys must match livekit/livekit.yaml.
   meetings:
-    api-key: ${LIVEKIT_API_KEY:streams}
-    api-secret: ${LIVEKIT_API_SECRET:streams-livekit-dev-secret-32b}
+    api-key: ${LIVEKIT_API_KEY:vks}
+    api-secret: ${LIVEKIT_API_SECRET:vks-livekit-dev-secret-32bytes!}
     ttl-seconds: ${LIVEKIT_TTL_SECONDS:14400}
     recordings-dir: ${MEETINGS_RECORDINGS_DIR:data/recordings}
   audit:
     # Event/audit logging into a SEPARATE PostgreSQL database. If that DB is unreachable,
-    # logging self-disables and the app keeps running. Create it once: CREATE DATABASE streams_audit;
+    # logging self-disables and the app keeps running. Create it once: CREATE DATABASE vks_audit;
     enabled: ${AUDIT_ENABLED:true}
-    url: ${AUDIT_DB_URL:jdbc:postgresql://localhost:5432/streams_audit}
-    username: ${AUDIT_DB_USER:${DB_USER:streams}}
-    password: ${AUDIT_DB_PASSWORD:${DB_PASSWORD:streams}}
+    url: ${AUDIT_DB_URL:jdbc:postgresql://localhost:5432/vks_audit}
+    username: ${AUDIT_DB_USER:${DB_USER:vks}}
+    password: ${AUDIT_DB_PASSWORD:${DB_PASSWORD:vks}}
   integrations:
     # Optional outbound integrations. Left empty by default (feature stays off until configured).
     slack:

@@ -1,6 +1,10 @@
-# Управление стримами и командами — полиглот-приложение
+# Конференции ВКС
 
-Система планирования спринтов с реальным бэкендом и базой данных **PostgreSQL**.
+Отдельное приложение видеокомнат. В меню — конференции, вход (профиль) и стримы с командами.
+Работает рядом с «Управлением стримами»: свой порт **8092**, медиа LiveKit **7893/tcp** и **7894/udp**,
+база `vks`, ключ браузера `vksapp:`.
+
+Стек тот же: Java (Spring Boot), Python (FastAPI), PostgreSQL, nginx, LiveKit.
 Переписана на два серверных языка:
 
 - **Java (Spring Boot)** — REST API, CRUD и хранение данных в PostgreSQL (JPA/Hibernate).
@@ -42,7 +46,7 @@
 docker compose up --build
 ```
 
-Затем открыть **http://localhost:8090**.
+Затем открыть **http://localhost:8092**.
 
 Опционально прямой доступ к сервисам: Java API — `http://localhost:8081`, Python — `http://localhost:8000`.
 
@@ -53,7 +57,7 @@ docker compose up --build
 
 | Команда | Действие |
 |---|---|
-| `make up` / `./scripts/dev.ps1 up` / `./scripts/dev.sh up` | собрать и запустить весь стек на :8090 |
+| `make up` / `./scripts/dev.ps1 up` / `./scripts/dev.sh up` | собрать и запустить весь стек на :8092 |
 | `make up-d` | то же в фоне |
 | `make down` / `make clean` | остановить / остановить со сбросом БД (тома) |
 | `make test` | Java-тесты (Spring Boot + H2) и Python-тесты |

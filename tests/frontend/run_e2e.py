@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""End-to-end / functional test suite for the Управление стримами и командами frontend SPA.
+"""End-to-end / functional test suite for the Конференции ВКС frontend SPA.
 
 Covers ALL application functionality:
   * Smoke-tests EVERY navigation section (auto-discovered from the app's NAV) — so
@@ -64,9 +64,28 @@ def main():
             assert not real, 'console errors on load: ' + ' | '.join(real[:4])
         case('app boots without console errors', t_boot)
 
+        def t_product():
+            r = page.evaluate("""()=>({
+              title:document.title,
+              brand:(document.querySelector('.brand')||{}).textContent||'',
+              ids:NAV.flatMap(g=>g.items.map(i=>i[0])),
+              curv:CURV,
+              ver:APP_VERSION,
+              pal:palItems().map(x=>x.t),
+              key:stKey('t1')
+            })""")
+            assert r['title'] == 'Конференции ВКС', r['title']
+            assert 'Конференции ВКС' in r['brand'], r['brand']
+            assert r['ids'] == ['conferences', 'org', 'profile'], r['ids']
+            assert r['curv'] == 'conferences', r['curv']
+            assert r['ver'] == '1.0.0', r['ver']
+            assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
+            assert r['key'] == 'vksapp:t1', r['key']
+        case('product: conferences app, three sections, separate storage key', t_product)
+
         # ---- 1. smoke: EVERY NAV section renders (auto-discovered) ----
         sections = page.evaluate("()=>NAV.flatMap(g=>g.items.map(i=>i[0]))")
-        assert sections and len(sections) >= 20, 'expected many nav sections'
+        assert sections == ['conferences', 'org', 'profile'], 'menu is conferences, org, profile: ' + str(sections)
         print(f'  (auto-discovered {len(sections)} sections)')
         for sid in sections:
             def t_sec(sid=sid):
@@ -283,24 +302,28 @@ def main():
         def t_nav():
             page.evaluate("()=>{try{localStorage.removeItem('navui');}catch(e){}NAVS.mode='all';buildNav();}")
             r = page.evaluate("""()=>{
+              activate('profile');
+              NAVUI.collapsed={};saveNavUI();buildNav();
               const nav=document.getElementById('nav');
               const hasSearch=!!document.getElementById('navsearch');
-              togglePin('backlog');
+              togglePin('conferences');
               const fav=[...nav.querySelectorAll('.nav-smart .nav-h-t')].some(x=>x.textContent.includes('Избранное'));
-              const pinned=!!nav.querySelector('.nav-pin.on[data-pin="backlog"]');
-              toggleGroup('Выпуск');
-              const grp=[...nav.querySelectorAll('.nav-group:not(.nav-smart)')].find(g=>g.querySelector('.nav-h-t').textContent==='Выпуск');
-              const toggled=!grp.classList.contains('collapsed');
-              navFilter('гант');
-              const matches=[...nav.querySelectorAll('.nav-row')].filter(x=>x.style.display!=='none').map(x=>x.querySelector('.nav-lbl').textContent);
+              const pinned=!!nav.querySelector('.nav-pin.on[data-pin="conferences"]');
+              // Active group never gets .collapsed; toggle the other one (ВКС).
+              toggleGroup('ВКС');
+              const grp=[...nav.querySelectorAll('.nav-group:not(.nav-smart)')].find(g=>g.querySelector('.nav-h-t').textContent==='ВКС');
+              const toggled=!!grp&&grp.classList.contains('collapsed')&&!!NAVUI.collapsed['ВКС'];
+              togglePin('conferences');
+              navFilter('конфер');
+              const matches=[...nav.querySelectorAll('.nav-group:not(.nav-smart) .nav-row')].filter(x=>x.style.display!=='none').map(x=>x.querySelector('.nav-lbl').textContent);
               navFilter('');
-              togglePin('backlog');  // cleanup
+              NAVUI.collapsed={};saveNavUI();
               NAVS.mode='compact';buildNav();
               return {hasSearch,fav,pinned,toggled,matches};}""")
             assert r['hasSearch'], 'nav search box missing'
             assert r['fav'] and r['pinned'], 'pin → favorites did not work'
-            assert r['toggled'], 'group collapse toggle did not work'
-            assert r['matches'] == ['Гант стрима', 'Гант', 'Гант по иерархии'], 'filter did not narrow to the matches: ' + str(r['matches'])
+            assert r['toggled'], 'group collapse toggle did not work: ' + str(r)
+            assert r['matches'] == ['Конференции'], 'filter did not narrow to the matches: ' + str(r['matches'])
         case('sidebar: collapse/pin/filter smart nav', t_nav)
 
         # ---- 4f. Top toolbar: data actions consolidated into one menu ----
@@ -313,7 +336,8 @@ def main():
               document.body.click();
               const closed=!document.getElementById('umenu').classList.contains('open');
               return {visible,opened,items,closed};}""")
-            assert all(x in r['visible'] for x in ('qcdm', 'stdot', 'umenu', 'themebtn')), 'compact header: ＋ Создать, status dot, theme, user menu: ' + str(r['visible'])
+            assert all(x in r['visible'] for x in ('stdot', 'umenu', 'themebtn')), 'compact header: status dot, theme, user menu: ' + str(r['visible'])
+            assert 'qcdm' not in r['visible'], 'create menu stays hidden: ' + str(r['visible'])
             for x in ('profbtn', 'rolebtn', 'tourbtn', 'logoutbtn'):
                 assert x in r['items'], 'user menu missing ' + x
             assert 'themebtn' not in r['items'], 'theme button stays in the header, not only in the menu'
@@ -571,10 +595,10 @@ def main():
                 add:!!document.querySelector('#v_conferences [data-bg-add]'),
                 kinds:Object.keys(ML_BG).length,
                 kitchen:!!ML_BG.kitchen && !!ML_BG_SRC.kitchen,
-                custom:(()=>{localStorage.removeItem('streamapp:backgrounds');
+                custom:(()=>{localStorage.removeItem('vksapp:backgrounds');
                   const id=mlAddCustomBg('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7','Проба');
                   const ok=!!id && mlKnownBg(id) && mlBgCatalog().some(x=>x.k===id);
-                  mlRemoveCustom(id);localStorage.removeItem('streamapp:backgrounds');return ok;})()};
+                  mlRemoveCustom(id);localStorage.removeItem('vksapp:backgrounds');return ok;})()};
             }""")
             assert r['left']=='cplan01', r
             assert r['pol'] and r['pi'] and r['vks'] and r['saved'] and r['gone'], r
@@ -823,7 +847,7 @@ def main():
               ok('deps',typeof depConflictList==='function'&&typeof releaseComp==='function'&&typeof scInRange==='function','deps/releases');
               activate('dash');
               return {n:ids.length,fail};}""")
-            assert r['n'] >= 20, 'NAV too small: ' + str(r['n'])
+            assert r['n'] == 3, 'NAV should be conferences, org, profile: ' + str(r['n'])
             assert not r['fail'], 'behavioral gaps: ' + ' | '.join(r['fail'][:12])
         case('nav: behavioral checks for every NAV section + automations', t_nav_behavioral)
 
@@ -1160,7 +1184,7 @@ def main():
              }catch(e){return 'ERR:'+e.message;}finally{window.removeEventListener('error',h);ST.tasks=JSON.parse(keep);HG.level=2;HG.open={};HG.fact=true;views();activate('dash');}}""" % {'BLANK': 'orgBlankState'})
             assert isinstance(r, dict), 'hgantt failed: ' + str(r)
             assert not r['errs'], 'page errors: ' + str(r['errs'][:3])
-            assert r['tabs'][:2] == ['gantt', 'hgantt'], 'hierarchical Gantt is a tab of «Расписание»: ' + str(r['tabs'])
+            assert r['tabs'] == [], 'hierarchy Gantt stays out of the conferences menu: ' + str(r['tabs'])
             assert r['depth'] >= 4 and {'Эпик', 'Фича', 'История', 'Задача'} <= set(r['types']) and r['feats'] == 4, 'demo has 4 levels: ' + str(r)
             assert r['lvl2'], 'level «До фич» shows roots and features, hides stories/tasks'
             assert set(r['l1']) == set(r['roots']) and r['e1open'], 'level «Эпики» + expanding one epic: ' + str(r['l1'])
@@ -1434,7 +1458,7 @@ def main():
              catch(e){return 'ERR:'+e.message;}finally{window.removeEventListener('error',h);if(keepF)SDOC.data.features=JSON.parse(keepF);if(keepD)SDOC.data.deps=JSON.parse(keepD);SG.level=2;activate('dash');}}""")
             assert isinstance(r, dict), 'sgantt failed: ' + str(r)
             assert not r['errs'], 'page errors: ' + str(r['errs'][:3])
-            assert r['tabs'] == ['streampi', 'sgantt'], 'Stream Gantt is a tab next to «PI стрима»: ' + str(r['tabs'])
+            assert r['tabs'] == [], 'stream Gantt stays out of the conferences menu: ' + str(r['tabs'])
             assert len(r['rows']) == 4 and r['rows'][0] == 'F-91', 'feature → team → 2 stories (unknown team skipped): ' + str(r['rows'])
             assert r['ticks'][:2] == ['И1', 'И2'], 'PI iterations on the scale: ' + str(r['ticks'])
             assert r['links'] == 1 and r['conf'] and 'конфликтов: 1' in r['kpi'], 'cross-team dependency arrow, conflict red: ' + str(r)
@@ -1531,13 +1555,13 @@ def main():
               const hist=pg&&(pg.history||[]).length>=1;
               ST.wikiPages=(ST.wikiPages||[]).filter(p=>p.id!==(pg&&pg.id));
               save();
-              return {spaces,pages,live,blankEmpty,tree,liveBlocks,hasRef,created,hist,nav:!!ID2ITEM.wiki};
+              return {spaces,pages,live,blankEmpty,tree,liveBlocks,hasRef,created,hist,hidden:!ID2ITEM.wiki};
             }catch(e){return 'ERR:'+e.message;}}""")
             assert isinstance(r, dict), 'wiki failed: ' + str(r)
             assert r.get('spaces', 0) >= 1 and r.get('pages', 0) >= 2, 'wiki seed missing: ' + str(r)
             assert r.get('live') and r.get('blankEmpty'), 'live seed / blank team: ' + str(r)
             assert r.get('tree', 0) >= 1 and r.get('liveBlocks', 0) >= 1, 'wiki UI tree/live: ' + str(r)
-            assert r.get('hasRef') and r.get('created') and r.get('hist') and r.get('nav'), 'wiki links/create/history/nav: ' + str(r)
+            assert r.get('hasRef') and r.get('created') and r.get('hist') and r.get('hidden'), 'wiki links/create/history; wiki is not in the menu: ' + str(r)
         case('wiki: spaces, tree, live blocks, versions, backlog links', t_wiki)
 
         # ---- Wiki WYSIWYG: Confluence-like toolbar, live widgets, table picker, MD round-trip ----
@@ -1720,8 +1744,8 @@ def main():
                       names:NAV.map(g=>g.g)};}""")
             assert r['n'] == r['uniq'], 'duplicate NAV ids: ' + str(r['dups'])
             assert not r['missing'], 'NAV ids without a v_ container: ' + str(r['missing'])
-            assert r['groups'] >= 8, 'unexpectedly few nav groups'
-            assert 'Обзор' in r['names'] and 'Команда' in r['names'], 'expected regrouped blocks missing'
+            assert r['groups'] == 2, 'expected ВКС and Организация: ' + str(r['names'])
+            assert r['names'] == ['ВКС', 'Организация'], 'menu groups: ' + str(r['names'])
         case('nav: unique ids, containers, regrouped blocks', t_nav)
 
         # ---- 32. Streams & teams (local mode): isolation, templates, switching, request context ----
@@ -1992,26 +2016,24 @@ def main():
               const allTitles=NAV.flatMap(g=>g.items.map(i=>i[0])).every(id=>{const v=document.getElementById('v_'+id);return v&&v.querySelector('h1');});
               const navIds=NAV.flatMap(g=>g.items.map(i=>i[0])),mapped=new Set(Object.values(NAV2).flatMap(l=>l.flatMap(e=>e[3])));
               const covered=navIds.every(id=>mapped.has(id));
-              activate('wsjf');const tabs=[...document.querySelectorAll('#v_wsjf > .hub-tabs [data-hubv]')].map(b=>b.dataset.hubv);
-              const lvlTeam=NAVS.level==='team';document.querySelector('#v_wsjf > .hub-tabs [data-hubv=moscow]').click();const tabGo=CURV==='moscow';
+              activate('conferences');
               const entries=document.querySelectorAll('#nav .nav-hubs:not(.nav-smart) .nav-item').length;
-              document.querySelector('#nav [data-lvl=stream]').click();const toStream=NAVS.level==='stream'&&NAV2.stream.some(e=>e[3].includes(CURV));
-              navFilter('гант');const found=[...document.querySelectorAll('#nav .nav-allg .nav-row')].filter(x=>x.style.display!=='none').map(x=>x.querySelector('.nav-lbl').textContent);navFilter('');
-              activate('dash');
+              const createHidden=document.getElementById('qcdm').style.display==='none';
+              navFilter('конфер');const found=[...document.querySelectorAll('#nav .nav-allg .nav-row')].filter(x=>x.style.display!=='none').map(x=>x.querySelector('.nav-lbl').textContent);navFilter('');
+              activate('conferences');
               const n0=ST.tasks.length;await qcOpen('task');const m=document.getElementById('qcmodal');m.querySelector('[data-q=title]').value='Быстрая задача';qcSubmit(QC[0]);
               const last=ST.tasks[ST.tasks.length-1];const qcOk=ST.tasks.length===n0+1&&last.title==='Быстрая задача'&&+last.sprint===compute().cur;
               ST.tasks.pop();save();
-              return {lazyBefore,lazyAfter,allTitles,covered,tabs,lvlTeam,tabGo,entries,toStream,found,qcOk,errs};
+              return {lazyBefore,lazyAfter,allTitles,covered,entries,createHidden,found,qcOk,errs};
              }catch(e){return 'ERR:'+e.message;}finally{window.removeEventListener('error',h);}}""")
             assert isinstance(r, dict), 'ergonomics failed: ' + str(r)
             assert not r['errs'], 'page errors: ' + str(r['errs'][:3])
             assert r['lazyBefore'] > 0 and r['lazyAfter'] == 0, 'hidden sections must build on open: ' + str(r)
             assert r['allTitles'], 'every section keeps its title (assistant/search) without being built'
             assert r['covered'], 'every NAV section must be reachable from the compact menu'
-            assert r['tabs'] == ['rice', 'wsjf', 'moscow'] and r['lvlTeam'] and r['tabGo'], 'hub tabs: ' + str(r)
-            assert 10 <= r['entries'] <= 20, 'compact team menu should have 10-20 entries, got ' + str(r['entries'])
-            assert r['toStream'], 'level switch must open a stream section'
-            assert r['found'] == ['Гант стрима', 'Гант', 'Гант по иерархии'], 'search must find sections inside hubs: ' + str(r['found'])
+            assert r['entries'] == 3, 'compact menu should list three sections, got ' + str(r['entries'])
+            assert r['createHidden'], 'planning create button stays hidden'
+            assert r['found'] == ['Конференции'], 'search must find conferences: ' + str(r['found'])
             assert r['qcOk'], 'quick create must add a task to the current sprint'
         case('ergonomics: lazy views, compact nav levels/hubs/tabs/search, quick create', t_ergonomics)
 
@@ -2084,7 +2106,7 @@ def main():
              finally{window.removeEventListener('error',h);window.fetch=keepFetch;Object.assign(AUTH,keepAuth);ST.board=JSON.parse(keepBoard);lsSetS(KEY(),keepMe);uiMenuSync();views();activate('dash');}}""" % {'KEY': "'me:'+curTeam()"})
             assert isinstance(r, dict), 'profile failed: ' + str(r)
             assert not r['errs'], 'page errors: ' + str(r['errs'][:3])
-            assert r['opened'] and r['tabs'] == ['myday', 'profile'], 'profile opens from the user menu, tab next to «Мой день»: ' + str(r)
+            assert r['opened'] and r['tabs'] == [], 'profile opens from the user menu as its own section: ' + str(r)
             assert r['noMe'] and r['stored'], 'member binding: prompt when unset, stored after choice'
             assert r['workOk'] and {'Кто я', 'Моё время', 'Настройки'} <= set(r['head']), 'profile cards: ' + str(r['head'])
             assert r['ment'], 'board @mention shows in profile'

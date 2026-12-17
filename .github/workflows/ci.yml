@@ -78,8 +78,8 @@ jobs:
           set -e
           ok=0
           for i in $(seq 1 60); do
-            if curl -fs http://localhost:8090/api/health >/dev/null \
-               && curl -fs http://localhost:8090/analytics/health >/dev/null; then
+            if curl -fs http://localhost:8092/api/health >/dev/null \
+               && curl -fs http://localhost:8092/analytics/health >/dev/null; then
               ok=1; echo "services ready"; break
             fi
             echo "waiting ($i)…"; sleep 3
@@ -89,44 +89,44 @@ jobs:
         run: |
           set -e
           # public endpoints
-          curl -fs http://localhost:8090/api/health | grep -q '"status"'
-          curl -fs http://localhost:8090/analytics/health | grep -q '"status"'
-          curl -fs http://localhost:8090/ | grep -qi 'Управление'
+          curl -fs http://localhost:8092/api/health | grep -q '"status"'
+          curl -fs http://localhost:8092/analytics/health | grep -q '"status"'
+          curl -fs http://localhost:8092/ | grep -qi 'Конференции'
           # unauthenticated access to protected endpoints must be REJECTED (401)
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8090/api/state)" = "401"
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8090/analytics/metrics)" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8092/api/state)" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8092/analytics/metrics)" = "401"
           # log in and use the bearer token
-          TOKEN=$(curl -fs -X POST http://localhost:8090/api/auth/login \
+          TOKEN=$(curl -fs -X POST http://localhost:8092/api/auth/login \
             -H 'Content-Type: application/json' \
             -d '{"username":"admin","password":"admin123"}' | grep -oE '"token":"[^"]+"' | cut -d'"' -f4)
           test -n "$TOKEN"
           AUTH="Authorization: Bearer $TOKEN"
-          curl -fs -H "$AUTH" http://localhost:8090/api/state | grep -q '"version"'
-          curl -fs -H "$AUTH" http://localhost:8090/analytics/metrics | grep -q 'avgVelocity'
-          curl -fs -H "$AUTH" http://localhost:8090/analytics/rice | grep -q 'F-02'
+          curl -fs -H "$AUTH" http://localhost:8092/api/state | grep -q '"version"'
+          curl -fs -H "$AUTH" http://localhost:8092/analytics/metrics | grep -q 'avgVelocity'
+          curl -fs -H "$AUTH" http://localhost:8092/analytics/rice | grep -q 'F-02'
           # streams & teams on real PostgreSQL: a new team gets its own Flyway-migrated schema
-          curl -fs -H "$AUTH" http://localhost:8090/api/org | grep -q '"defaultTeam":"t1"'
-          SID=$(curl -fs -X POST -H "$AUTH" -H 'Content-Type: application/json' http://localhost:8090/api/org/streams \
+          curl -fs -H "$AUTH" http://localhost:8092/api/org | grep -q '"defaultTeam":"t1"'
+          SID=$(curl -fs -X POST -H "$AUTH" -H 'Content-Type: application/json' http://localhost:8092/api/org/streams \
             -d '{"name":"CI stream"}' | grep -oE '"id":"[^"]+"' | head -1 | cut -d'"' -f4)
-          TID=$(curl -fs -X POST -H "$AUTH" -H 'Content-Type: application/json' http://localhost:8090/api/org/teams \
+          TID=$(curl -fs -X POST -H "$AUTH" -H 'Content-Type: application/json' http://localhost:8092/api/org/teams \
             -d "{\"name\":\"CI team\",\"streamId\":\"$SID\",\"template\":\"empty\"}" | grep -oE '"id":"[^"]+"' | head -1 | cut -d'"' -f4)
           test -n "$TID"
-          curl -fs -H "$AUTH" -H "X-Team-Id: $TID" http://localhost:8090/api/state | grep -q '"name":"CI team"'
-          curl -fs -H "$AUTH" -H "X-Team-Id: $TID" http://localhost:8090/api/state | grep -q '"tasks":\[\]'
-          curl -fs -H "$AUTH" -H "X-Team-Id: $TID" http://localhost:8090/analytics/metrics | grep -q 'avgVelocity'
-          curl -fs -H "$AUTH" http://localhost:8090/api/state | grep -q '"T-01"'   # first team untouched
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H "$AUTH" -H 'X-Team-Id: t404' http://localhost:8090/api/state)" = "404"
+          curl -fs -H "$AUTH" -H "X-Team-Id: $TID" http://localhost:8092/api/state | grep -q '"name":"CI team"'
+          curl -fs -H "$AUTH" -H "X-Team-Id: $TID" http://localhost:8092/api/state | grep -q '"tasks":\[\]'
+          curl -fs -H "$AUTH" -H "X-Team-Id: $TID" http://localhost:8092/analytics/metrics | grep -q 'avgVelocity'
+          curl -fs -H "$AUTH" http://localhost:8092/api/state | grep -q '"T-01"'   # first team untouched
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "$AUTH" -H 'X-Team-Id: t404' http://localhost:8092/api/state)" = "404"
           # stream document (platform migration V2): versioned save + stale write rejected
-          curl -fs -X PUT -H "$AUTH" -H 'Content-Type: application/json' http://localhost:8090/api/org/streams/$SID/doc             -d '{"baseVersion":0,"data":{"features":[{"id":"F-01","name":"CI feature"}]}}' | grep -q '"version":1'
-          curl -fs -H "$AUTH" http://localhost:8090/api/org/streams/$SID/doc | grep -q 'CI feature'
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "$AUTH" -H 'Content-Type: application/json'             http://localhost:8090/api/org/streams/$SID/doc -d '{"baseVersion":0,"data":{}}')" = "409"
+          curl -fs -X PUT -H "$AUTH" -H 'Content-Type: application/json' http://localhost:8092/api/org/streams/$SID/doc             -d '{"baseVersion":0,"data":{"features":[{"id":"F-01","name":"CI feature"}]}}' | grep -q '"version":1'
+          curl -fs -H "$AUTH" http://localhost:8092/api/org/streams/$SID/doc | grep -q 'CI feature'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "$AUTH" -H 'Content-Type: application/json'             http://localhost:8092/api/org/streams/$SID/doc -d '{"baseVersion":0,"data":{}}')" = "409"
           # security headers present
           # «Мой профиль»: привязка к участнику хранится в public.app_users (платформенная миграция V4)
-          curl -fs -X PUT -H "$AUTH" -H 'Content-Type: application/json' http://localhost:8090/api/auth/me -d '{"member":"CI member"}' | grep -q '"member":"CI member"'
-          curl -fs -H "$AUTH" http://localhost:8090/api/auth/me | grep -q '"member":"CI member"'
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "$AUTH" -H 'Content-Type: application/json' http://localhost:8090/api/auth/me/password -d '{"oldPassword":"wrong","newPassword":"Another-pass-1"}')" = "403"
-          curl -sI http://localhost:8090/ | grep -qi 'X-Frame-Options: DENY'
-          curl -sI http://localhost:8090/ | grep -qi 'Content-Security-Policy'
+          curl -fs -X PUT -H "$AUTH" -H 'Content-Type: application/json' http://localhost:8092/api/auth/me -d '{"member":"CI member"}' | grep -q '"member":"CI member"'
+          curl -fs -H "$AUTH" http://localhost:8092/api/auth/me | grep -q '"member":"CI member"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "$AUTH" -H 'Content-Type: application/json' http://localhost:8092/api/auth/me/password -d '{"oldPassword":"wrong","newPassword":"Another-pass-1"}')" = "403"
+          curl -sI http://localhost:8092/ | grep -qi 'X-Frame-Options: DENY'
+          curl -sI http://localhost:8092/ | grep -qi 'Content-Security-Policy'
       - name: Dump logs on failure
         if: failure()
         run: docker compose logs

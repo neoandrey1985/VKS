@@ -28,8 +28,8 @@ public class MeetingService {
     private final Path recordingsDir;
 
     public MeetingService(
-            @Value("${app.meetings.api-key:streams}") String apiKey,
-            @Value("${app.meetings.api-secret:streams-livekit-dev-secret-32b}") String apiSecret,
+            @Value("${app.meetings.api-key:vks}") String apiKey,
+            @Value("${app.meetings.api-secret:vks-livekit-dev-secret-32bytes!}") String apiSecret,
             @Value("${app.meetings.ttl-seconds:14400}") long ttlSeconds,
             @Value("${app.meetings.recordings-dir:data/recordings}") String recordingsDir) {
         this.apiKey = apiKey;

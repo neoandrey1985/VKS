@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Управление стримами и командами</title>
+<title>Конференции ВКС</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
 :root{--bg:#EEF2F7;--panel:#FFF;--panel2:#F7F9FC;--ink:#16202E;--muted:#5A6B82;--line:#DCE3EC;
@@ -1045,7 +1045,7 @@ body.ro .depc button,body.ro .depm select{display:none}
 <script>try{var t=localStorage.getItem('ui_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <header class="top"><div class="inner">
  <button class="btn iconbtn" id="menubtn" aria-label="Меню" title="Свернуть / развернуть меню">☰</button>
- <div class="brand"><svg class="logo" viewBox="0 0 128 128" aria-hidden="true"><rect x="8" y="8" width="112" height="112" rx="28" fill="var(--panel)" stroke="var(--ink)" stroke-width="6"/><path d="M28 90C48 76 66 58 90 40" fill="none" stroke="#2D5BE3" stroke-width="4.5" stroke-linecap="round"/><path d="M86 28L98 40L86 52" fill="none" stroke="#8FB0F6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M96 22L110 40L96 58" fill="none" stroke="#2D5BE3" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="80" width="16" height="26" rx="4.5" fill="#C9D6F8"/><rect x="42" y="62" width="16" height="44" rx="4.5" fill="#5B84F0"/><rect x="64" y="44" width="16" height="62" rx="4.5" fill="#2D5BE3"/></svg>Управление стримами и командами</div>
+ <div class="brand"><svg class="logo" viewBox="0 0 128 128" aria-hidden="true"><rect x="8" y="8" width="112" height="112" rx="28" fill="var(--panel)" stroke="var(--ink)" stroke-width="6"/><path d="M28 90C48 76 66 58 90 40" fill="none" stroke="#2D5BE3" stroke-width="4.5" stroke-linecap="round"/><path d="M86 28L98 40L86 52" fill="none" stroke="#8FB0F6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M96 22L110 40L96 58" fill="none" stroke="#2D5BE3" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="80" width="16" height="26" rx="4.5" fill="#C9D6F8"/><rect x="42" y="62" width="16" height="44" rx="4.5" fill="#5B84F0"/><rect x="64" y="44" width="16" height="62" rx="4.5" fill="#2D5BE3"/></svg>Конференции ВКС</div>
  <div class="dmenu teamdm" id="teamdm"><button class="btn" id="teamsw" title="Стрим и команда: переключение" aria-haspopup="true" aria-expanded="false">🏢 <span id="teamsw_l">Команда</span> <span class="cv">▾</span></button><div class="dmenu-pop" id="teampop" role="menu"></div></div>
  <button class="btn iconbtn" id="palettebtn" title="Поиск и переход (Ctrl+K)">🔎</button>
  <div class="tools">
@@ -2144,21 +2144,20 @@ function buildAgile(){const rows=[];let seq=0;Object.keys(AGILE_FW).forEach(fw=>
 function syncAgile(){if(!Array.isArray(ST.agile))ST.agile=[];const have=new Set(ST.agile.map(a=>a.framework+'|'+a.dimension));let seq=ST.agile.length,added=0;
  Object.keys(AGILE_FW).forEach(fw=>AGILE_FW[fw].forEach(dim=>{const k=fw+'|'+dim;if(!have.has(k)){ST.agile.push({id:'AM-'+String(++seq).padStart(2,'0'),framework:fw,dimension:dim,level:seedAgileLevel(fw,dim),note:''});have.add(k);added++;}}));return added;}
 /* ================= Стримы и команды: контекст текущей команды =================
-   Данные каждой команды хранятся отдельно: в браузере — под ключом streamapp:<id команды>,
+   Данные каждой команды хранятся отдельно: в браузере — под ключом vksapp:<id команды>,
    на сервере — в своей схеме БД (запросы несут заголовок X-Team-Id). ORG — структура «Стрим → Команда»
    (локально — в браузере, с сервером — GET /api/org с учётом прав пользователя). */
-const ORG_KEY='streamapp:org';
+const ORG_KEY='vksapp:org';
 function orgDefault(){return {streams:[{id:'s1',name:'Стрим 1',descr:''}],teams:[{id:'t1',name:'Команда 1',streamId:'s1'}],cur:'t1',canManage:false,server:false};}
 function loadOrg(){let o=null;try{o=JSON.parse(localStorage.getItem(ORG_KEY)||'null');}catch(e){}
  if(!o||!Array.isArray(o.streams)||!Array.isArray(o.teams)||!o.teams.length)o=orgDefault();
  if(!o.teams.some(t=>t.id===o.cur))o.cur=o.teams[0].id;
- // v2.0.0 хранила единственную команду под ключом streamapp — переносим её данные в первую команду
- try{const old=localStorage.getItem('streamapp');if(old){if(!localStorage.getItem('streamapp:t1'))localStorage.setItem('streamapp:t1',old);localStorage.removeItem('streamapp');}}catch(e){}
+ // Ключ vksapp не читает localStorage «Управления стримами» (streamapp).
  return o;}
 var ORG=loadOrg();
 function saveOrg(){try{localStorage.setItem(ORG_KEY,JSON.stringify(ORG));}catch(e){}if(typeof orgSwUpdate==='function')orgSwUpdate();}
 function curTeam(){return ORG.cur||'t1';}
-function stKey(id){return 'streamapp:'+(id||curTeam());}
+function stKey(id){return 'vksapp:'+(id||curTeam());}
 function tkey(k){return k+':'+curTeam();}
 function orgTeam(id){const k=id||curTeam();return ORG.teams.find(t=>t.id===k)||null;}
 function orgStream(id){return ORG.streams.find(s=>s.id===id)||null;}
@@ -3030,7 +3029,7 @@ function integrationsView(){const w=document.createElement('div');
  w.addEventListener('click',e=>{const b=e.target.closest('.intg-test');if(!b||b.disabled)return;const k=b.dataset.k;
    b.disabled=true;b.textContent='…';
    fetch('api/integrations/atlassian/'+k,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AUTH.token},
-     body:JSON.stringify({title:'Проверка интеграции из приложения',body:'Тестовое сообщение от «Управление стримами и командами».'})})
+     body:JSON.stringify({title:'Проверка интеграции из приложения',body:'Тестовое сообщение от «Конференции ВКС».'})})
     .then(r=>r.json()).then(d=>{toast(d&&d.ok?('Отправлено: '+k):('Ошибка: '+((d&&d.error)||'нет ответа')));b.disabled=false;b.textContent='Проверить';})
     .catch(()=>{toast('Нет связи с сервером');b.disabled=false;b.textContent='Проверить';});});
  return w;}
@@ -5230,7 +5229,7 @@ function statusReportMd(){const C=compute();const E=evm(C);const risk=sprintRisk
    iss.slice(0,8).forEach(x=>L.push('- ❗ '+(x.title||'')+' ('+(x.priority||'')+', '+(x.owner||'')+')'));}
  const done=(ST.tasks||[]).filter(t=>+t.sprint===C.cur&&t.status==='Готово');
  L.push('');L.push('## Сделано в '+sprintLabel(C.cur));if(done.length)done.slice(0,12).forEach(t=>L.push('- ✅ '+(t.title||t.id)));else L.push('- —');
- L.push('');L.push('_Сгенерировано приложением «Управление стримами и командами» v'+APP_VERSION+'_');
+ L.push('');L.push('_Сгенерировано приложением «Конференции ВКС» v'+APP_VERSION+'_');
  return L.join('\n');}
 function statusReportView(){const w=document.createElement('div');const md=statusReportMd();
  const bar=document.createElement('div');bar.className='grm-pick';
@@ -6765,7 +6764,7 @@ function sayDo(C){const closed=C.sp.filter(x=>x.status==='Закрыт'&&x.plan>
 const MEET_META={daily:{title:'Дэйли',min:15},grooming:{title:'Груминг',min:60},demo:{title:'Демо',min:60},retro:{title:'Ретро',min:45},pi:{title:'PI Planning',min:90}};
 const ML_BG={none:'Без фона',blur:'Размытие',lake:'Озеро утром',hills:'Холмы в дымке',shore:'Тихий берег',field:'Поле на закате',kitchen:'Кухня утром',cafe:'Кафе',amber:'Тёплая столовая',home:'Домашний кабинет',office:'Светлый кабинет',modern:'Современный кабинет',classic:'Классический кабинет',loft:'Светлый лофт',plants:'Стена из растений',atrium:'Оранжерея',studio:'Мастерская',library:'Библиотека',meet:'Переговорная',board:'Длинный стол',glass:'Стеклянная комната',dusk:'Офис вечером',skyline:'Город за окном',lounge:'Гостиная',waves:'Волны',dots:'Круги'};
 const ML_BG_SRC={lake:'vendor/backgrounds/bg-lake.jpg',hills:'vendor/backgrounds/bg-hills.jpg',shore:'vendor/backgrounds/bg-shore.jpg',field:'vendor/backgrounds/bg-field.jpg',kitchen:'vendor/backgrounds/bg-kitchen.jpg',cafe:'vendor/backgrounds/bg-cafe.jpg',amber:'vendor/backgrounds/bg-amber.jpg',home:'vendor/backgrounds/bg-home.jpg',office:'vendor/backgrounds/bg-office.jpg',modern:'vendor/backgrounds/bg-modern.jpg',classic:'vendor/backgrounds/bg-classic.jpg',loft:'vendor/backgrounds/bg-loft.jpg',plants:'vendor/backgrounds/bg-plants.jpg',atrium:'vendor/backgrounds/bg-atrium.jpg',studio:'vendor/backgrounds/bg-studio.jpg',library:'vendor/backgrounds/bg-library.jpg',meet:'vendor/backgrounds/bg-meet.jpg',board:'vendor/backgrounds/bg-board.jpg',glass:'vendor/backgrounds/bg-glass.jpg',dusk:'vendor/backgrounds/bg-dusk.jpg',skyline:'vendor/backgrounds/bg-skyline.jpg',lounge:'vendor/backgrounds/bg-lounge.jpg',waves:'vendor/backgrounds/bg-waves.jpg',dots:'vendor/backgrounds/bg-dots.jpg'};
-const ML_BG_STORE='streamapp:backgrounds';
+const ML_BG_STORE='vksapp:backgrounds';
 const MEET_PROV=['В приложении','Телемост','Dion','Zoom','Своя ссылка'];
 const MEET_LOCAL='В приложении';
 var LIVE={room:null,rec:null,chunks:[],on:false,raf:0,ritual:'',sprint:1,canPublish:false,canAdmin:false,preview:null,hold:false,reconnecting:false,allowRec:true,recShare:true,host:'',micDenied:false,camDenied:false,knocks:[],view:'gallery',page:0,speakerId:'',guest:false,guestName:'',hand:false,hands:{},e2ee:false,pinId:'',pins:[],netQ:{},joinedAt:0,recBy:'',protocolSaved:false,webinar:false,speakers:{},audioOnly:false,videoQ:'high',passOk:false,drawOn:false,cohosts:{},poll:null,polls:[],evtLog:[],netTipAt:0,breakout:null,parentRitual:'',boTimer:0,transcript:[],recog:null,trOn:false};
@@ -7653,7 +7652,7 @@ async function mlConnect(){mlStopPreview();mlLobby(false);
  }catch(e){
   const detail=(e&&e.message)?String(e.message):'';
   mlStatus('Нет соединения с видеосервером');
-  toast('Не удалось подключиться к видеосерверу. Проверьте, что контейнер livekit запущен, а порты 7881/tcp и 7882/udp открыты.'+(detail?' '+detail:''),8000);
+  toast('Не удалось подключиться к видеосерверу. Проверьте, что контейнер livekit запущен, а порты 7893/tcp и 7894/udp открыты.'+(detail?' '+detail:''),8000);
   await liveLeave();
  }
 }
@@ -8796,24 +8795,20 @@ function commit(){save();views();activate(CURV);toast('Сохранено');}
 function recomputeSoft(){/* light: refresh dashboard only, keep edit focus */ renderDash(compute());const ik=document.getElementById('ishk');if(ik)drawIshikawa(ik);}
 /* ---------- sidebar navigation ---------- */
 const NAV=[
- {g:'Обзор',items:[['myday','Мой день','🏠'],['profile','Мой профиль','👤'],['org','Стримы и команды','🏢'],['dash','Дашборд','📋'],['statusreport','Статус-отчёт','📰'],['portfolio','Портфель','🗂']]},
- {g:'Стрим',items:[['stream','Дашборд стрима','🛰️'],['features','Фичи стрима','🎁'],['streampi','PI стрима','🗓️'],['sgantt','Гант стрима','📅'],['roam','Риски ROAM','🛡️'],['sos','Scrum of Scrums','🔄'],['sysdemo','System Demo','🎬'],['smaturity','Зрелость стрима','🧭']]},
- {g:'Планирование',items:[['roadmap','Дорожная карта','🗺️'],['quarters','Кварталы','🗓️'],['sprintGoals','Цели спринтов','🎯'],['kanban','Kanban-доска','🗃️'],['board','Доска','🧩'],['okr','OKR','🧭']]},
- {g:'Бэклог и приоритизация',items:[['backlog','Бэклог','🗂️'],['wbs','Иерархия работ','🌳'],['storymap','Story Map','🗺'],['rice','RICE','📊'],['wsjf','WSJF','⚖️'],['moscow','MoSCoW','📌']]},
- {g:'Расписание и зависимости',items:[['gantt','Гант','📊'],['hgantt','Гант по иерархии','🪜'],['deps','Зависимости','🔗'],['piboard','Программная доска','🧭'],['milestones','Вехи','🏁']]},
- {g:'Команда',items:[['team','Команда','👥'],['raci','RACI','👔'],['starmap','Star Map','⭐'],['busfactor','Bus factor','🚌'],['stakeholders','Стейкхолдеры','🤝'],['vacation','График отпусков','🏖️'],['birthdays','Дни рождения','🎂']]},
- {g:'Выпуск',items:[['releases','Релизы','🚀'],['changes','Запросы на изменение','🔀'],['scope','Контроль scope','📐'],['debt','Техдолг','🧱']]},
- {g:'Аналитика и качество',items:[['analytics','Аналитика','📈'],['evm','EVM','💹'],['dora','DORA','🚀'],['trace','Прослеживаемость','🔗'],['risks','Риски','⚠️'],['issues','Проблемы','🚧'],['incidents','Инциденты','🔥'],['bugs','Баги','🐞']]},
- {g:'Церемонии',items:[['daily','Дэйли','☀️'],['grooming','Груминг','🧹'],['poker','Planning Poker','🃏'],['demo','Демо спринта','🎬'],['retro','Ретроспективы','🔄']]},
- {g:'Конференции',items:[['conferences','Конференции','🎥']]},
- {g:'Здоровье и улучшения',items:[['healthcheck','Team Health Check','🩺'],['impediments','Импедименты','⛔'],['lessons','Уроки','📚'],['decisions','Журнал решений','🧠'],['agile','Agile-зрелость','🪜']]},
- {g:'Система',items:[['params','Параметры','⚙️'],['integrations','Интеграции','🔌'],['calendar','Календарь','📅'],['budget','Бюджет','💰'],['checks','Проверки данных','🧪'],['eda','EDA отчёт','🔬'],['audit','Журнал событий','🧾']]},
- {g:'Знания',items:[['wiki','База знаний','📖']]},
- {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟']]},
+ {g:'ВКС',items:[['conferences','Конференции','🎥']]},
+ {g:'Организация',items:[['org','Стримы и команды','🏢'],['profile','Мой профиль','👤']]},
 ];
-const APP_VERSION='2.30.1';const APP_DATE='2026-12-11';
-const APP_ABOUT='Кросс-функциональная команда — это группа специалистов из разных областей (разработчиков, дизайнеров, маркетологов, аналитиков, менеджеров и других), которые объединяются для работы над одним конкретным проектом или задачей. Ключевая идея в том, чтобы собрать внутри команды всех необходимых экспертов, чтобы она могла самостоятельно пройти путь от идеи до результата, не передавая задачу последовательно из одного отдела в другой.';
+const APP_NAME='Конференции ВКС';
+const APP_VERSION='1.0.0';const APP_DATE='2026-12-12';
+const START_VIEWS=[['conferences','Конференции'],['org','Стримы и команды'],['profile','Мой профиль']];
+function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
+function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
+function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
+const APP_ABOUT='Конференции ВКС — комнаты видеосвязи для команд и стримов: свои встречи, дэйли, груминг, демо, ретро и PI. Вход в приложение и оргструктура «стрим → команда» задают, кто какую комнату видит.';
 const CHANGELOG=[
+{v:'1.0.0',date:'2026-12-12',items:[
+   'Отдельное приложение «Конференции ВКС»: в меню остаются конференции, вход (профиль) и стримы с командами. Планирование спринта в меню не показывается.',
+   'Свой адрес http://localhost:8092, медиа LiveKit 7893/tcp и 7894/udp, база vks и ключ браузера vksapp — рядом с «Управлением стримами» (8090, 7891/7892).']},
 {v:'2.30.1',date:'2026-12-11',items:[
    'Презентация и видеообзор: полный пересъём кадров всех разделов NAV/стрима/доски; в pptx и руководствах заменены устаревшие скриншоты.',
    'Цикл релиза: при каждом поднятии APP_VERSION обязателен полный capture_shots (+ stream/special/board) → refresh_images → build_video → sync_served_docs.']},
@@ -9142,7 +9137,7 @@ function buildNav(){
  const nav=document.getElementById('nav');nav.innerHTML=h;
  if(_navQ){const s=document.getElementById('navsearch');if(s){s.value=_navQ;navFilter(_navQ);}}
  const sf=document.getElementById('sidefoot');
- if(sf)sf.innerHTML=`<div class="sf-name">Управление стримами и командами</div><div class="sf-ver">v${APP_VERSION} · ${APP_DATE}</div>`;}
+ if(sf)sf.innerHTML=`<div class="sf-name">${APP_NAME}</div><div class="sf-ver">v${APP_VERSION} · ${APP_DATE}</div>`;}
 function navFilter(q){_navQ=(q||'').trim();const ql=_navQ.toLowerCase();const nav=document.getElementById('nav');nav.classList.toggle('filtering',!!ql);
  nav.querySelectorAll('.nav-group').forEach(grp=>{let any=false;
    grp.querySelectorAll('.nav-row').forEach(row=>{const lbl=(row.querySelector('.nav-lbl').textContent||'').toLowerCase();const show=!ql||lbl.includes(ql);row.style.display=show?'':'none';if(show)any=true;});
@@ -9292,7 +9287,7 @@ setPerm(lsGet('app_role')||'viewer');updateRoleBtn();
  const lo=document.createElement('button');lo.className='btn';lo.id='logoutbtn';lo.textContent='⎋ Выйти';upop.appendChild(lo);
  const dm=document.getElementById('dmenu');if(dm)dm.style.display='none';
  ['syncst','anst'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('st-hidden');});
- tools.appendChild(qc);tools.appendChild(dot);if(th)tools.appendChild(th);tools.appendChild(um);
+ qc.style.display='none';tools.appendChild(qc);tools.appendChild(dot);if(th)tools.appendChild(th);tools.appendChild(um);
  const drop=(wrap,btn,onOpen)=>{const setOpen=o=>{wrap.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');if(o&&onOpen)onOpen();};
   btn.addEventListener('click',e=>{e.stopPropagation();setOpen(!wrap.classList.contains('open'));});
   wrap.querySelector('.dmenu-pop').addEventListener('click',()=>setOpen(false),true);   // любое действие закрывает меню
@@ -9311,7 +9306,7 @@ function uiMenuSync(){const rb=document.getElementById('rolebtn'),av=document.ge
  const who=(typeof AUTH!=='undefined'&&AUTH.user)?AUTH.user:role[1];av.textContent=String(who).split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?';
  nm.textContent=role[1];const ub=document.getElementById('ubtn');if(ub)ub.title=(rb&&rb.textContent)||'';
  const dn=document.getElementById('densbtn');if(dn)dn.textContent=document.body.classList.contains('dense')?'▤ Плотность: компактно':'▤ Плотность: комфортно';
- const sb=document.getElementById('startbtn');if(sb)sb.textContent='🏠 Стартовая страница: '+(lsGetS('start_view','myday')==='dash'?'Дашборд':'Мой день');
+ const sb=document.getElementById('startbtn');if(sb)sb.textContent='🏠 Стартовая страница: '+startViewName(startViewId());
  const lo=document.getElementById('logoutbtn');if(lo)lo.style.display=(typeof AUTH!=='undefined'&&AUTH.mode==='server'&&AUTH.token)?'':'none';}
 document.getElementById('profbtn').onclick=()=>activate('profile');
 document.getElementById('logoutbtn').onclick=()=>serverLogout();
@@ -9356,7 +9351,7 @@ function qcSubmit(q){const m=document.getElementById('qcmodal'),v={};m.querySele
  m.classList.remove('open');toastAction(q.l+' '+id+' создан(а)','Открыть',()=>activate(where));if(typeof auditClient==='function')auditClient('quick_create',q.k+':'+id);}
 document.getElementById('densbtn').onclick=()=>{const on=!document.body.classList.contains('dense');document.body.classList.toggle('dense',on);lsSetS('ui_dense',on?'1':'0');uiMenuSync();views();activate(CURV);};
 if(lsGetS('ui_dense','0')==='1')document.body.classList.add('dense');
-document.getElementById('startbtn').onclick=()=>{const nx=lsGetS('start_view','myday')==='dash'?'myday':'dash';lsSetS('start_view',nx);uiMenuSync();toast('Стартовая страница: '+(nx==='dash'?'Дашборд':'Мой день'));};
+document.getElementById('startbtn').onclick=()=>{const nx=nextStartView(startViewId());lsSetS('start_view',nx);uiMenuSync();toast('Стартовая страница: '+startViewName(nx));};
 /* ---------- Мой день: задачи текущего спринта, блокеры, ближайшие события, сигналы стрима ----------
    «Я» — участник команды (выбирается один раз на команду; с сервером — по имени пользователя). */
 function mdMe(){const am=(typeof AUTH!=='undefined'&&AUTH.token&&AUTH.member)||'';if(am&&(ST.team||[]).some(m=>m.name===am))return am;
@@ -9479,10 +9474,10 @@ function profileView(){const w=document.createElement('div');w.className='md-wra
   const M=profMentions(me);
   h+=`<div class="card"><div class="md-h">Упоминания — ${M.length}</div>${M.length?M.map(x=>`<button class="md-li" data-mdgo="board"><span class="md-d">${esc(String(x.ts).slice(5,10).split('-').reverse().join('.'))}</span> 💬 <b>${esc(x.a)}</b>: ${esc(x.t.slice(0,120))}${x.on?' <span class="md-note">— '+esc(String(x.on).slice(0,40))+'</span>':''}</button>`).join(''):'<p class="md-empty">Вас пока не упоминали в комментариях на доске.</p>'}</div>`;}
  h+=pfStreamCard(me);
- const dense=document.body.classList.contains('dense'),dark=(document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark',sv=lsGetS('start_view','myday');
+ const dense=document.body.classList.contains('dense'),dark=(document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark',sv=startViewId();
  h+=`<div class="card"><div class="md-h">Настройки</div><div class="pf-set">`
   +`<button class="btn" data-pf="theme">◐ Тема: ${dark?'тёмная':'светлая'}</button><button class="btn" data-pf="dense">▤ Плотность: ${dense?'компактно':'комфортно'}</button>`
-  +`<button class="btn" data-pf="start">🏠 Стартовая страница: ${sv==='dash'?'Дашборд':'Мой день'}</button></div>`
+  +`<button class="btn" data-pf="start">🏠 Стартовая страница: ${startViewName(sv)}</button></div>`
   +(srv&&AUTH.provider&&AUTH.provider!=='LOCAL'
     ?`<div class="md-st">Пароль</div><p class="md-note">Учётная запись домена (${esc(AUTH.provider)}). Пароль меняется в Active Directory, не в приложении.</p><div class="qc-act"><button class="btn" data-pf="logout">⎋ Выйти</button></div>`
     :(srv?`<div class="md-st">Смена пароля</div><label class="qc-f"><span>Текущий пароль</span><input type="password" data-pw="old" data-free autocomplete="current-password"></label>`
@@ -9537,16 +9532,8 @@ var LAZY={on:false,n:0};
    Слой поверх NAV: разделы не меняются (id, контейнеры, тесты), меняется только меню. Разделы, не попавшие в карту
    (например, новые из базового проекта), автоматически добавляются в пункт «Ещё». */
 const NAV2={
- stream:[['stream','Дашборд стрима','🛰️',['stream']],['features','Фичи стрима','🎁',['features']],['streampi','PI стрима','🗓️',['streampi','sgantt']],
-  ['h_sync','Синхронизация','🔄',['sos','sysdemo']],['roam','Риски ROAM','🛡️',['roam']],['smaturity','Зрелость стрима','🧭',['smaturity']],
-  ['h_org','Оргструктура','🏢',['org','portfolio']]],
- team:[['myday','Мой день','🏠',['myday','profile']],['h_over','Обзор команды','📋',['dash','statusreport']],['h_backlog','Бэклог','🗂️',['backlog','wbs','storymap']],
-  ['h_prio','Приоритизация','⚖️',['rice','wsjf','moscow']],['h_boards','Доски','🗃️',['kanban','board']],['h_plan','Планирование','🗺️',['roadmap','sprintGoals','quarters','okr']],
-  ['h_sched','Расписание','📅',['gantt','hgantt','milestones','deps','piboard']],['h_cer','Церемонии','☀️',['daily','grooming','poker','demo','retro']],['h_conf','Конференции','🎥',['conferences']],
-  ['h_rel','Выпуск','🚀',['releases','changes','scope','debt']],['h_raid','Риски и журналы','⚠️',['risks','issues','impediments','decisions','lessons']],
-  ['h_qual','Качество','📈',['analytics','bugs','dora','incidents','evm']],['h_people','Люди','👥',['team','raci','starmap','stakeholders','vacation','birthdays']],
-  ['h_health','Здоровье','🩺',['healthcheck','busfactor','agile']],['h_set','Настройки','⚙️',['params','calendar','budget','integrations','checks','eda','audit']],
-  ['h_know','Знания','📖',['wiki']],['h_help','Справка','❓',['faq','support']]]};
+ stream:[['conferences','Конференции','🎥',['conferences']],['org','Стримы и команды','🏢',['org']],['profile','Мой профиль','👤',['profile']]],
+ team:[['conferences','Конференции','🎥',['conferences']],['org','Стримы и команды','🏢',['org']],['profile','Мой профиль','👤',['profile']]]};
 (function(){const known=new Set();Object.values(NAV2).forEach(l=>l.forEach(e=>e[3].forEach(id=>known.add(id))));
  const extra=NAV.flatMap(g=>g.items.map(i=>i[0])).filter(id=>!known.has(id));if(extra.length)NAV2.team.push(['h_more','Ещё','➕',extra]);
  NAV2.team.forEach(e=>{e[3]=e[3].filter(id=>ID2ITEM[id]||id==='myday');});})();
@@ -9566,7 +9553,7 @@ function buildNav2(){const pinSet=new Set(NAVUI.pins.filter(id=>ID2ITEM[id])),cu
  h+=`<button class="nav-mode" data-navmode="all">☰ Все разделы (${NAV.reduce((s,g)=>s+g.items.length,0)})</button>`;
  const nav=document.getElementById('nav');nav.innerHTML=h;nav.classList.add('nav2');
  if(_navQ){const s=document.getElementById('navsearch');if(s){s.value=_navQ;navFilter(_navQ);}}
- const sf=document.getElementById('sidefoot');if(sf)sf.innerHTML=`<div class="sf-name">Управление стримами и командами</div><div class="sf-ver">v${APP_VERSION} · ${APP_DATE}</div>`;}
+ const sf=document.getElementById('sidefoot');if(sf)sf.innerHTML=`<div class="sf-name">${APP_NAME}</div><div class="sf-ver">v${APP_VERSION} · ${APP_DATE}</div>`;}
 /* Вкладки хаба над разделом */
 function hubBar(id){const x=navEntryOf(id),v=document.getElementById('v_'+id);if(!v)return;const old=v.querySelector(':scope > .hub-tabs');if(old)old.remove();
  if(!x||x.e[3].length<2||NAVS.mode==='all')return;const bar=document.createElement('div');bar.className='hub-tabs';bar.setAttribute('role','tablist');
@@ -9585,8 +9572,7 @@ document.getElementById('nav').addEventListener('click',e=>{const lv=e.target.cl
  const md=e.target.closest('[data-navmode]');if(md){NAVS.mode=md.dataset.navmode;saveNavS();buildNav();hubBar(CURV);}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('.hub-tabs [data-hubv]');if(b)activate(b.dataset.hubv);});
 document.addEventListener('click',e=>{const l=e.target.closest('.view > .lede');if(l&&!e.target.closest('a,button'))l.classList.toggle('open');});
-views();activate('dash');
-{const sv=lsGetS('start_view','myday');if(sv!=='dash'&&document.getElementById('v_'+sv))activate(sv);}
+views();activate(startViewId());
 
 /* ---------- server authentication + multi-user sync ---------- */
 const API='api/state';const AUTHAPI='api/auth';const AUDITAPI='api/audit';
@@ -9850,7 +9836,7 @@ async function orgMoveTeam(id,streamId){if(orgServer()){await orgApi('PUT','api/
 async function orgDelTeam(id){if(id==='t1')throw 'Первую команду удалить нельзя';
  if(curTeam()===id)await switchTeam((ORG.teams.find(t=>t.id!==id)||{}).id);
  if(orgServer()){await orgApi('DELETE','api/org/teams/'+encodeURIComponent(id));await orgFetch();return;}
- ORG.teams=ORG.teams.filter(t=>t.id!==id);['streamapp:'+id,'scopeBase:'+id,'schedBase:'+id].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});saveOrg();}
+ ORG.teams=ORG.teams.filter(t=>t.id!==id);['vksapp:'+id,'scopeBase:'+id,'schedBase:'+id].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});saveOrg();}
 async function orgDelStream(id){if(ORG.teams.some(t=>t.streamId===id))throw 'В стриме есть команды';
  if(orgServer()){await orgApi('DELETE','api/org/streams/'+encodeURIComponent(id));await orgFetch();return;}
  ORG.streams=ORG.streams.filter(s=>s.id!==id);saveOrg();}
@@ -9886,7 +9872,7 @@ document.getElementById('orgfile').onchange=e=>{const f=e.target.files[0];if(!f)
   catch(err){toast(typeof err==='string'?err:'Ошибка файла');}e.target.value='';};r.readAsText(f);};
 /* ================= Уровень стрима: обзор, фичи, PI, ROAM, Scrum of Scrums =================
    Данные стрима (фичи, PI и цели, межкомандные зависимости, ROAM, Scrum of Scrums) — один документ на стрим:
-   на сервере /api/org/streams/{id}/doc (версии, права уровня стрима), локально — streamapp:stream:<id>.
+   на сервере /api/org/streams/{id}/doc (версии, права уровня стрима), локально — vksapp:stream:<id>.
    Сводные метрики считаются теми же функциями, что и для команды (compute, sprintRisk, sayDo), по данным каждой команды. */
 var SDOC={sid:null,ver:0,data:null,role:null,loaded:false};
 var STC={sid:null,at:0,list:null};
@@ -9898,7 +9884,7 @@ const ROAM_ST=['—','Resolved','Owned','Accepted','Mitigated'];
 const SDEP_ST=['Открыта','Принята','Выполнена','Заблокирована'];
 function curStream(){const t=orgTeam();return (t&&t.streamId)||(ORG.streams[0]&&ORG.streams[0].id)||'s1';}
 function streamTeamsList(sid){return ORG.teams.filter(t=>t.streamId===(sid||curStream()));}
-function sdocKey(sid){return 'streamapp:stream:'+(sid||curStream());}
+function sdocKey(sid){return 'vksapp:stream:'+(sid||curStream());}
 function sdocDefault(){return {pis:[{id:'PI-1',name:'PI 1',start:(ST.params&&ST.params.start)||todayISO(),iters:5}],curPi:'PI-1',features:[],objectives:[],votes:[],roam:[],deps:[],sos:[],demos:[],snaps:[],mat:{off:[],custom:[],rounds:[]},mActions:[],meeting:meetBlank()};}
 function sdocNorm(d){const D=sdocDefault();d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
  Object.keys(D).forEach(k=>{if(Array.isArray(D[k])){if(!Array.isArray(d[k]))d[k]=D[k];}else if(d[k]==null)d[k]=D[k];});
@@ -10679,7 +10665,7 @@ startAnalytics();setInterval(startAnalytics,30000);
  function sectionAnswer(sec){let head=sec.title;if(sec.title.toLowerCase().indexOf(sec.label.toLowerCase())<0)head+=' («'+sec.label+'»)';head+=' — блок «'+sec.group+'».';return {t:head+'\n'+sec.text,goto:sec.id};}
  function overview(){const n=NAV.reduce((a,g)=>a+g.items.length,0);
   const parts=NAV.map(g=>'• '+g.g+': '+g.items.map(it=>it[1]).join(', '));
-  return {t:'Приложение «Управление стримами и командами» — '+n+' разделов в '+NAV.length+' блоках:\n'+parts.join('\n')+'\n\nСпросите про любой раздел («что такое Гант», «зачем Bus factor», «как работает DORA») или скажите «открой …».'};}
+  return {t:'Приложение «'+APP_NAME+'» — '+n+' разделов в '+NAV.length+' блоках:\n'+parts.join('\n')+'\n\nСпросите про конференции, профиль или стримы и команды, или скажите «открой …».'};}
  function groupAnswer(s){for(const g of NAV){if(s.indexOf(g.g.toLowerCase())>=0)return {t:'Блок «'+g.g+'» — '+g.items.length+' разд.: '+g.items.map(it=>it[1]).join(', ')+'.'};}return null;}
  function whatsNew(){const c=(typeof CHANGELOG!=='undefined'&&CHANGELOG[0])||null;if(!c)return {t:'Текущая версия приложения: '+APP_VERSION+'.'};
   return {t:'Версия '+c.v+' от '+c.date+':\n• '+c.items.slice(0,8).join('\n• ')+(c.items.length>8?'\n…':'')+'\n\nПолная история — в разделе FAQ.',goto:'faq'};}
@@ -10696,9 +10682,9 @@ startAnalytics();setInterval(startAnalytics,30000);
   let best=null,bs=0;items.forEach(it=>{const hay=((it.q||'')+' '+(it.a||'')+' '+(it.category||'')).toLowerCase();
    let sc=0;qt.forEach(w=>{if(hay.indexOf(w)>=0)sc++;});if(sc>bs){bs=sc;best=it;}});
   return (best&&bs>=Math.min(2,qt.length))?(best.q+'\n\n'+best.a):null;}
- function help(){return {t:'Я помощник по приложению «Управление стримами и командами» и знаю все его разделы и функции. Могу:\n• рассказать про любой из '+NAV.reduce((a,g)=>a+g.items.length,0)+' разделов и методологий («что такое Гант», «зачем Bus factor», «как работает DORA»);\n• перечислить все разделы приложения («какие разделы есть», «что в блоке Команда»);\n• показать метрики — velocity, health, TTM, баги, зависимости, бюджет, прогноз;\n• подсказать, что требует внимания, и что нового в версии;\n• открыть нужный раздел и выполнить действия («набери спринт 4», «сортируй бэклог»).',chips:true};}
+ function help(){return {t:'Я помощник по приложению «'+APP_NAME+'». Могу:\n• рассказать про конференции, профиль и стримы с командами;\n• перечислить разделы («какие разделы есть»);\n• подсказать, что нового в версии;\n• открыть нужный раздел («открой конференции»).',chips:true};}
  function reply(q){const s=(q||'').toLowerCase().trim();if(!s)return help();const C=compute();
-  if(/^(привет|здравств|хай|hello|hi|добр|ку\b|yo)/.test(s))return {t:'Привет! Спросите про данные проекта (velocity, баги, риски, «что требует внимания») или про разделы приложения. Могу и открыть нужный раздел, а также выполнить действия: «набери спринт 4», «сортируй бэклог по приоритету», «исправь данные», «создай задачу …».',chips:true};
+  if(/^(привет|здравств|хай|hello|hi|добр|ку\b|yo)/.test(s))return {t:'Привет! Спросите про конференции, профиль или стримы и команды — или скажите «открой конференции».',chips:true};
   if(/(что ты умеешь|как польз|помоги|help|что можешь|команды)/.test(s))return help();
   if(/((какие|каки[ехй]|список|перечисл|покажи все|все)\s.*(раздел|страниц|вкладк|блок|функци|возможност))|(что (умеет|может|есть в|за разделы)).*(приложени|прилож)|обзор приложени|карта приложени|по разделам|меню приложени|из чего состоит/.test(s))return overview();
   if(/(что нового|что нов|changelog|чейндж.?лог|последн.*(верси|обновлен)|текущ.*верси|номер верси|как(ая|ой).*верси|верси.*приложени|нововведени|недавн.*изменени)/.test(s))return whatsNew();
@@ -10907,6 +10893,7 @@ const TOUR=[
  {v:'params',h:'И ещё',p:'Тёмная тема, палитра команд по Ctrl+K, экспорт в Excel и JSON, многопользовательский режим с общей БД и Python-сервис аналитики.',d:9000},
  {v:'dash',h:'Спасибо за просмотр',p:'Стек: веб-интерфейс + Java (Spring Boot) + Python (FastAPI) + PostgreSQL. Полный проект — на GitHub.',d:8000},
 ];
+{const keep=['conferences','org','profile'];const kept=keep.map(v=>TOUR.find(s=>s.v===v)).filter(Boolean);TOUR.length=0;kept.forEach(s=>TOUR.push(s));}
 let TS={i:0,timer:0,playing:false,t0:0,built:false};
 function tourEls(){return{w:document.getElementById('tourwrap'),h:document.querySelector('#tourwrap h4'),p:document.querySelector('#tourwrap .tour-cap p'),prog:document.querySelector('#tourwrap .tour-prog>i'),step:document.querySelector('#tourwrap .step'),play:document.querySelector('#tourwrap [data-a=play]')};}
 function buildTour(){if(TS.built)return;const w=document.createElement('div');w.id='tourwrap';

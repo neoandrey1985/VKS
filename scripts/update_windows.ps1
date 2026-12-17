@@ -1,5 +1,5 @@
 ﻿# Update the Windows Dropbox clone of Upravlenie-streamami to origin/main
-# and rebuild the stack so a browser can open http://127.0.0.1:8090/
+# and rebuild the stack so a browser can open http://127.0.0.1:8092/
 #
 # Run from any folder:
 #   powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Dropbox\Upravlenie-streamami\scripts\update_windows.ps1"
@@ -8,13 +8,13 @@
 #   1. Find %USERPROFILE%\Dropbox\Upravlenie-streamami
 #   2. Make that clone identical to origin/main (docs, video, frontend)
 #   3. Stop a stack previously started WITH docker-compose.host.yml
-#   4. Build and start ONLY docker-compose.yml, which publishes port 8090
+#   4. Build and start ONLY docker-compose.yml, which publishes port 8092
 #   5. Wait until the page APP_VERSION matches frontend\index.html
 #   6. Wait until /api/health answers. nginx serves the page before Java is up.
 #
 # Never pass docker-compose.host.yml to "up" on Windows. Docker Desktop does
 # not expose that host-network port to the Windows browser, so
-# http://localhost:8090/ stays unreachable.
+# http://localhost:8092/ stays unreachable.
 #
 # Does not delete the database (no "down -v") and does not change .env.
 # Windows PowerShell 5.1 or newer. Docker Desktop must already be Running.
@@ -95,7 +95,7 @@ function Invoke-CurlQuiet([string[]]$CurlArgs) {
 function Get-ServedPage {
   $tmp = Join-Path $env:TEMP 'streamami-index.html'
   if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
-  Invoke-CurlQuiet @('-fsS', '--max-time', '8', '-o', $tmp, 'http://127.0.0.1:8090/') | Out-Null
+  Invoke-CurlQuiet @('-fsS', '--max-time', '8', '-o', $tmp, 'http://127.0.0.1:8092/') | Out-Null
   if ($script:CurlExit -ne 0) { return $null }
   if (-not (Test-Path -LiteralPath $tmp)) { return $null }
   return (Get-Content -LiteralPath $tmp -Raw -Encoding UTF8)
@@ -103,7 +103,7 @@ function Get-ServedPage {
 
 Say '=== Update Upravlenie-streamami on Windows ==='
 Say 'The stack is started WITHOUT docker-compose.host.yml.'
-Say 'On Docker Desktop that override does not publish port 8090 to the browser.'
+Say 'On Docker Desktop that override does not publish port 8092 to the browser.'
 Say ''
 
 Assert-Tool 'git'
@@ -153,14 +153,14 @@ if (Test-Path -LiteralPath $hostFile) {
 Invoke-Compose @('down')
 Say ''
 
-Say '--- 3. Build and start (docker-compose.yml only, port 8090) ---'
+Say '--- 3. Build and start (docker-compose.yml only, port 8092) ---'
 Say 'The first build after an update can take several minutes.'
 Invoke-Compose @('up', '-d', '--build')
 Say ''
 Invoke-Compose @('ps')
 Say ''
 
-Say "--- 4. Wait for http://127.0.0.1:8090/ (up to $ExpectedWaitMin min) ---"
+Say "--- 4. Wait for http://127.0.0.1:8092/ (up to $ExpectedWaitMin min) ---"
 $deadline = (Get-Date).AddMinutes($ExpectedWaitMin)
 $served = $null
 do {
@@ -180,12 +180,12 @@ if ($served -ne $version) {
   Fail "The page did not serve version $version. See: docker compose logs api"
 }
 
-Say '--- 5. Wait for http://127.0.0.1:8090/api/health (up to 3 min) ---'
+Say '--- 5. Wait for http://127.0.0.1:8092/api/health (up to 3 min) ---'
 Say 'The page is static and opens before the Java API finishes starting.'
 $healthDeadline = (Get-Date).AddMinutes(3)
 $health = $null
 do {
-  $health = Invoke-CurlQuiet @('-fsS', '--max-time', '8', 'http://127.0.0.1:8090/api/health')
+  $health = Invoke-CurlQuiet @('-fsS', '--max-time', '8', 'http://127.0.0.1:8092/api/health')
   if ($script:CurlExit -eq 0 -and $health) { break }
   $health = $null
   Say '  API is still starting, waiting...'
@@ -201,10 +201,10 @@ if (-not $health) {
 
 Say ''
 Say '=== Done ==='
-Say "Open:     http://127.0.0.1:8090/"
+Say "Open:     http://127.0.0.1:8092/"
 Say "Version:  $served"
 Say "Health:   $health"
 Say ''
 Say 'In the browser press Ctrl+F5 so the old page is not taken from cache.'
 Say "The footer must show v$version."
-Say 'http://localhost:8090/ is the same site. Do not add docker-compose.host.yml on Windows.'
+Say 'http://localhost:8092/ is the same site. Do not add docker-compose.host.yml on Windows.'
