@@ -55,6 +55,6 @@
  <path class="edge" d="M1500,640 C1420,700 1300,740 1280,820"/><text x="1310" y="700" class="el">read</text>
 
  <rect x="80" y="1060" width="2000" height="110" rx="16" fill="#F2F5FA" stroke="#DCE3EC" stroke-width="2"/>
- <text x="1080" y="1104" text-anchor="middle" font-size="25" font-weight="700" fill="#16202E">Запуск: make up → docker compose up (db → api → livekit → analytics → web)</text>
- <text x="1080" y="1140" text-anchor="middle" font-size="22" fill="#5A6B82">Изоляция: :8092 и 7893/7894 не пересекаются с «Управлением стримами» (:8090, 7891/7892)</text>
+ <text x="1080" y="1104" text-anchor="middle" font-size="25" font-weight="700" fill="#16202E">Запуск: make up → docker compose up (db → api → livekit → web)</text>
+ <text x="1080" y="1140" text-anchor="middle" font-size="22" fill="#5A6B82">Наружу: HTTP :8092 и медиа LiveKit 7893/tcp · 7894/udp; БД и api — только внутри сети</text>
 </svg>

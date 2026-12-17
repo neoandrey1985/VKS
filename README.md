@@ -1,10 +1,9 @@
 # Конференции ВКС
 
-Отдельное приложение видеокомнат. В меню — **Конференции** и **Мой профиль**.
-Работает рядом с «Управлением стримами»: порт **8092**, медиа LiveKit **7893/tcp** и **7894/udp**,
-база `vks`, ключ браузера `vksapp:`.
+Приложение видеокомнат. В меню — **Конференции** и **Мой профиль**.
+Порт **8092**, медиа LiveKit **7893/tcp** и **7894/udp**, база `vks`, ключ браузера `vksapp:`.
 
-Стек: Java (Spring Boot), Python (FastAPI), PostgreSQL, nginx, LiveKit.
+Стек: Java (Spring Boot), PostgreSQL, nginx, LiveKit.
 UI — один SPA (`frontend/index.html`).
 
 ## Быстрый старт
@@ -29,6 +28,7 @@ powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Dropbox\VKS\scripts\u
 | `Быстрый_старт_Конференции_ВКС.docx` | Первый вход |
 | `Руководство_пользователя_Конференции_ВКС.docx` | Разделы и комнаты |
 | `Описание_Конференции_ВКС.docx` | Краткий обзор |
+| `Иллюстрированное_описание_Конференции_ВКС.docx` | Скриншоты экранов |
 | `Инструкция_по_развёртыванию_Конференции_ВКС.docx` | Docker / Windows |
 | `Runbook_эксплуатации_Конференции_ВКС.docx` | Обновление и сбои |
 | `Матрица_ролей_и_прав_Конференции_ВКС.docx` | Роли и права комнаты |
@@ -42,9 +42,11 @@ powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Dropbox\VKS\scripts\u
 
 Раздел Support в UI отдаёт копии из `frontend/docs/` (синхрон: `python3 scripts/deliverables/sync_served_docs.py`).
 
-Пересборка текста:
+Пересборка:
 
 ```bash
+python3 scripts/deliverables/capture_vks_shots.py
+python3 scripts/deliverables/build_architecture_doc.py
 python3 scripts/deliverables/build_vks_docs.py
 python3 scripts/deliverables/build_vks_pptx.py
 python3 scripts/deliverables/sync_served_docs.py
