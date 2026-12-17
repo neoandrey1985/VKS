@@ -76,16 +76,17 @@ def main():
             })""")
             assert r['title'] == 'Конференции ВКС', r['title']
             assert 'Конференции ВКС' in r['brand'], r['brand']
-            assert r['ids'] == ['conferences', 'org', 'profile'], r['ids']
+            assert r['ids'] == ['conferences', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.0.0', r['ver']
+            assert r['ver'] == '1.1.0', r['ver']
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
+            assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
             assert r['key'] == 'vksapp:t1', r['key']
-        case('product: conferences app, three sections, separate storage key', t_product)
+        case('product: conferences app, profile + VKS only, separate storage key', t_product)
 
         # ---- 1. smoke: EVERY NAV section renders (auto-discovered) ----
         sections = page.evaluate("()=>NAV.flatMap(g=>g.items.map(i=>i[0]))")
-        assert sections == ['conferences', 'org', 'profile'], 'menu is conferences, org, profile: ' + str(sections)
+        assert sections == ['conferences', 'profile'], 'menu is conferences, profile: ' + str(sections)
         print(f'  (auto-discovered {len(sections)} sections)')
         for sid in sections:
             def t_sec(sid=sid):
@@ -338,16 +339,14 @@ def main():
               return {visible,opened,items,closed};}""")
             assert all(x in r['visible'] for x in ('stdot', 'umenu', 'themebtn')), 'compact header: status dot, theme, user menu: ' + str(r['visible'])
             assert 'qcdm' not in r['visible'], 'create menu stays hidden: ' + str(r['visible'])
-            for x in ('profbtn', 'rolebtn', 'tourbtn', 'logoutbtn'):
+            for x in ('profbtn', 'rolebtn', 'tourbtn', 'logoutbtn', 'densbtn', 'startbtn'):
                 assert x in r['items'], 'user menu missing ' + x
             assert 'themebtn' not in r['items'], 'theme button stays in the header, not only in the menu'
-            for x in ('densbtn', 'startbtn'):
-                assert x not in r['items'], x + ' lives in «Мой профиль», not the menu'
             for old in ('xls', 'pptxbtn', 'exp', 'imp', 'impcsv', 'rst'):
-                assert old not in r['visible'], old + ' should be inside the menu, not the top bar'
-                assert old in r['items'], 'menu missing action ' + old
+                assert old not in r['visible'], old + ' should stay hidden: ' + str(r['visible'])
+                assert old not in r['items'], 'Данные action must leave the user menu: ' + old
             assert r['opened'] and r['closed'], 'menu open/close broken'
-        case('toolbar: data actions grouped in «Данные» menu', t_toolbar)
+        case('toolbar: profile + ergonomics, no Данные exports', t_toolbar)
 
         def t_logo_theme():
             r = page.evaluate("""()=>{
@@ -610,6 +609,70 @@ def main():
             assert r['reacts']>=32 and r['rights']['locked'] and r['rights']['mic'] and r['rights']['chat'] and r['rights']['shown']>=32, r
         case('conferences: section lists VKS and saved rooms', t_conferences_section)
 
+        def t_lobby_buttons():
+            r = page.evaluate("""()=>{
+              const m=document.getElementById('meetlive');
+              const lobby=document.getElementById('ml_lobby');
+              const prev=document.getElementById('ml_prev');
+              m.classList.add('open');
+              lobby.hidden=false;
+              prev.style.height='480px';
+              const box=m.querySelector('.ml-box').getBoundingClientRect();
+              const btn=document.getElementById('ml_enter').getBoundingClientRect();
+              const cancel=document.getElementById('ml_lobby_cancel').getBoundingClientRect();
+              const cb=document.getElementById('ml_pref_mic').getBoundingClientRect();
+              const bar=document.querySelector('#meetlive .ml-bar').getBoundingClientRect();
+              lobby.hidden=true;
+              const hidden=getComputedStyle(lobby).display==='none';
+              const barIn=bar.height>20 && bar.bottom<=box.bottom+1 && bar.top>=box.top;
+              prev.style.height='';
+              m.classList.remove('open');
+              return {btn:btn.height>20 && btn.width>40 && btn.top>=box.top && btn.bottom<=box.bottom+1,
+                cancel:cancel.bottom<=box.bottom+1 && cancel.top>=box.top,
+                cb:cb.width>0 && cb.width<48, hidden, barIn, boxH:Math.round(box.height), btnTop:Math.round(btn.top), boxBottom:Math.round(box.bottom)};
+            }""")
+            assert isinstance(r, dict), str(r)
+            assert r['btn'] and r['cancel'], 'join buttons clipped: ' + str(r)
+            assert r['cb'], 'checkbox stretched across the dialog: ' + str(r)
+            assert r['hidden'], 'lobby stays on screen after it is closed: ' + str(r)
+            assert r['barIn'], 'room controls fall outside the dialog: ' + str(r)
+            page.evaluate("""()=>{const m=document.getElementById('meetlive');const lobby=document.getElementById('ml_lobby');
+              if(lobby)lobby.hidden=true;if(m)m.classList.remove('open');}""")
+        case('conferences: join and room buttons stay inside the dialog', t_lobby_buttons)
+
+        def t_lobby_hidden_and_raw_preview():
+            r = page.evaluate("""()=>{
+              const m=document.getElementById('meetlive');
+              const lobby=document.getElementById('ml_lobby');
+              m.classList.add('open');lobby.hidden=false;
+              meetPrefs().e2ee=false;meetPrefs().bg='none';meetPrefs().zoom=100;meetPrefs().camOn=true;
+              const er=document.getElementById('ml_e2ee_row');er.hidden=true;
+              const grow=document.getElementById('ml_guest_row');grow.hidden=true;
+              const prow=document.getElementById('ml_pass_row');prow.hidden=true;
+              mlSyncLookControls();
+              const e2hide=getComputedStyle(er).display==='none';
+              const guestHide=getComputedStyle(grow).display==='none';
+              const passHide=getComputedStyle(prow).display==='none';
+              const frame=document.getElementById('ml_frame');
+              mlApplyFrameMode(frame,!mlNeedLook());
+              const raw=frame.classList.contains('raw');
+              const v=document.getElementById('ml_prev');
+              const vVis=raw && getComputedStyle(v).opacity!=='0' && getComputedStyle(v).width!=='1px';
+              const c=document.getElementById('ml_prev_c');
+              const cHide=raw && getComputedStyle(c).display==='none';
+              meetPrefs().bg='lake';mlApplyFrameMode(frame,!mlNeedLook());
+              const look=!frame.classList.contains('raw');
+              meetPrefs().bg='none';mlApplyFrameMode(frame,!mlNeedLook());
+              m.classList.remove('open');lobby.hidden=true;
+              return {e2hide,guestHide,passHide,raw,vVis,cHide,look,need:typeof mlNeedLook==='function'&&typeof mlGetUserMedia==='function'};
+            }""")
+            assert isinstance(r, dict), str(r)
+            assert r['e2hide'] and r['guestHide'] and r['passHide'], 'hidden lobby rows still visible: '+str(r)
+            assert r['raw'] and r['vVis'] and r['cHide'] and r['look'] and r['need'], 'raw camera preview: '+str(r)
+            page.evaluate("""()=>{const m=document.getElementById('meetlive');const lobby=document.getElementById('ml_lobby');
+              if(lobby)lobby.hidden=true;if(m)m.classList.remove('open');if(typeof mlStopPreview==='function')mlStopPreview();}""")
+        case('conferences: lobby hides optional rows and shows raw camera', t_lobby_hidden_and_raw_preview)
+
         def t_domain_login_ui():
             r = page.evaluate("""()=>{
               const sp=document.getElementById('lg_spnego');
@@ -847,7 +910,7 @@ def main():
               ok('deps',typeof depConflictList==='function'&&typeof releaseComp==='function'&&typeof scInRange==='function','deps/releases');
               activate('dash');
               return {n:ids.length,fail};}""")
-            assert r['n'] == 3, 'NAV should be conferences, org, profile: ' + str(r['n'])
+            assert r['n'] == 2, 'NAV should be conferences, profile: ' + str(r['n'])
             assert not r['fail'], 'behavioral gaps: ' + ' | '.join(r['fail'][:12])
         case('nav: behavioral checks for every NAV section + automations', t_nav_behavioral)
 
@@ -1744,8 +1807,8 @@ def main():
                       names:NAV.map(g=>g.g)};}""")
             assert r['n'] == r['uniq'], 'duplicate NAV ids: ' + str(r['dups'])
             assert not r['missing'], 'NAV ids without a v_ container: ' + str(r['missing'])
-            assert r['groups'] == 2, 'expected ВКС and Организация: ' + str(r['names'])
-            assert r['names'] == ['ВКС', 'Организация'], 'menu groups: ' + str(r['names'])
+            assert r['groups'] == 2, 'expected ВКС and Аккаунт: ' + str(r['names'])
+            assert r['names'] == ['ВКС', 'Аккаунт'], 'menu groups: ' + str(r['names'])
         case('nav: unique ids, containers, regrouped blocks', t_nav)
 
         # ---- 32. Streams & teams (local mode): isolation, templates, switching, request context ----
@@ -1798,10 +1861,14 @@ def main():
 
         # ---- 34. Header switcher UI ----
         def t_org_switcher():
-            page.evaluate("""async()=>{setPerm('admin');applyPerms();await orgAddTeam('Вторая','s1','empty');}""")
+            page.evaluate("""async()=>{const m=document.getElementById('meetlive');const lobby=document.getElementById('ml_lobby');
+              if(lobby)lobby.hidden=true;if(m)m.classList.remove('open');
+              setPerm('admin');applyPerms();await orgAddTeam('Вторая','s1','empty');}""")
             page.click('#teamsw')
             n = page.evaluate("()=>document.querySelectorAll('#teampop [data-team]').length")
             assert n == 2, 'switcher should list 2 teams, got ' + str(n)
+            goorg = page.evaluate("()=>!!document.querySelector('#teampop [data-goorg]')")
+            assert not goorg, 'Стримы и команды link must stay out of the switcher'
             page.click('#teampop [data-team="t2"]')
             page.wait_for_function("()=>curTeam()==='t2'")
             opened = page.evaluate("()=>document.getElementById('teamdm').classList.contains('open')")
@@ -2031,11 +2098,11 @@ def main():
             assert r['lazyBefore'] > 0 and r['lazyAfter'] == 0, 'hidden sections must build on open: ' + str(r)
             assert r['allTitles'], 'every section keeps its title (assistant/search) without being built'
             assert r['covered'], 'every NAV section must be reachable from the compact menu'
-            assert r['entries'] == 3, 'compact menu should list three sections, got ' + str(r['entries'])
+            assert r['entries'] == 2, 'compact menu should list VKS + profile, got ' + str(r['entries'])
             assert r['createHidden'], 'planning create button stays hidden'
             assert r['found'] == ['Конференции'], 'search must find conferences: ' + str(r['found'])
             assert r['qcOk'], 'quick create must add a task to the current sprint'
-        case('ergonomics: lazy views, compact nav levels/hubs/tabs/search, quick create', t_ergonomics)
+        case('ergonomics: lazy views, compact nav hubs/search, quick create', t_ergonomics)
 
         # ---- 41. Scenarios: «Мой день», first steps for an empty team, new stream wizard ----
         def t_scenarios():

@@ -16,15 +16,23 @@
 # not expose that host-network port to the Windows browser, so
 # http://localhost:8092/ stays unreachable.
 #
-# Does not delete the database (no "down -v") and does not change .env.
+# By default does not delete the database. Pass -ResetAdmin to wipe volumes and
+# recreate admin from APP_ADMIN_PASSWORD in .env (use when login fails).
 # Windows PowerShell 5.1 or newer. Docker Desktop must already be Running.
 # ASCII-only so PowerShell 5.1 parses the file with or without a UTF-8 BOM.
+#
+#   powershell -ExecutionPolicy Bypass -File ...\update_windows.ps1 -ResetAdmin
+
+param(
+  [switch]$ResetAdmin
+)
 
 $ErrorActionPreference = 'Stop'
 if (Get-Variable PSNativeCommandUseErrorActionPreference -ErrorAction SilentlyContinue) {
   $PSNativeCommandUseErrorActionPreference = $false
 }
 $ExpectedWaitMin = 5
+$DefaultLocalAdminPassword = 'VksLocal-Admin-8092'
 
 function Say([string]$Message) {
   Write-Host $Message
@@ -56,6 +64,43 @@ function Assert-Tool([string]$Name) {
   if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
     Fail "Command '$Name' was not found. Install it, then open a new PowerShell window."
   }
+}
+
+function Get-EnvValue([string]$EnvPath, [string]$Key) {
+  if (-not (Test-Path -LiteralPath $EnvPath)) { return $null }
+  foreach ($line in Get-Content -LiteralPath $EnvPath -Encoding UTF8) {
+    if ($line -match ('^\s*' + [regex]::Escape($Key) + '\s*=\s*(.*)$')) {
+      return $Matches[1].Trim().Trim('"').Trim("'")
+    }
+  }
+  return $null
+}
+
+function Ensure-EnvFile([string]$RepoRoot) {
+  $envPath = Join-Path $RepoRoot '.env'
+  $example = Join-Path $RepoRoot '.env.example'
+  if (-not (Test-Path -LiteralPath $envPath)) {
+    if (-not (Test-Path -LiteralPath $example)) {
+      Fail '.env.example is missing; cannot create .env'
+    }
+    Copy-Item -LiteralPath $example -Destination $envPath
+    Say "Created .env from .env.example"
+  }
+  $pw = Get-EnvValue $envPath 'APP_ADMIN_PASSWORD'
+  $placeholders = @('', 'change-this-strong-admin-password')
+  if ($placeholders -contains [string]$pw) {
+    $raw = Get-Content -LiteralPath $envPath -Raw -Encoding UTF8
+    if ($raw -match '(?m)^\s*APP_ADMIN_PASSWORD\s*=') {
+      $raw = [regex]::Replace($raw, '(?m)^\s*APP_ADMIN_PASSWORD\s*=.*$', "APP_ADMIN_PASSWORD=$DefaultLocalAdminPassword")
+    } else {
+      $raw = $raw.TrimEnd() + "`r`nAPP_ADMIN_PASSWORD=$DefaultLocalAdminPassword`r`n"
+    }
+    Set-Content -LiteralPath $envPath -Value $raw -Encoding UTF8 -NoNewline
+    Say "Set APP_ADMIN_PASSWORD in .env for local login (admin / $DefaultLocalAdminPassword)"
+  } else {
+    Say "Using APP_ADMIN_PASSWORD from .env (admin)"
+  }
+  return (Get-EnvValue $envPath 'APP_ADMIN_PASSWORD')
 }
 
 function Invoke-Compose([string[]]$ComposeArgs) {
@@ -122,6 +167,13 @@ Set-Location -LiteralPath $script:RepoRoot
 Say "Folder: $script:RepoRoot"
 Say ''
 
+Say '--- 0. Local .env (admin password) ---'
+$script:AdminPassword = Ensure-EnvFile $script:RepoRoot
+if ($ResetAdmin) {
+  Say 'ResetAdmin: the Docker database volume will be deleted and admin recreated.'
+}
+Say ''
+
 Say '--- 1. Sync the clone to origin/main ---'
 & git fetch origin
 if ($LASTEXITCODE -ne 0) { Fail 'git fetch origin failed. Check the network and GitHub access.' }
@@ -151,7 +203,11 @@ if (Test-Path -LiteralPath $hostFile) {
     Fail 'Could not stop the stack that was started with docker-compose.host.yml.'
   }
 }
-Invoke-Compose @('down')
+if ($ResetAdmin) {
+  Invoke-Compose @('down', '-v')
+} else {
+  Invoke-Compose @('down')
+}
 Say ''
 
 Say '--- 3. Build and start (docker-compose.yml only, port 8092) ---'
@@ -205,7 +261,9 @@ Say '=== Done ==='
 Say "Open:     http://127.0.0.1:8092/"
 Say "Version:  $served"
 Say "Health:   $health"
+Say "Login:    admin / $script:AdminPassword"
 Say ''
 Say 'In the browser press Ctrl+F5 so the old page is not taken from cache.'
 Say "The footer must show v$version."
+Say 'If login still fails (old DB volume), run the same script with -ResetAdmin.'
 Say 'http://localhost:8092/ is the same site. Do not add docker-compose.host.yml on Windows.'

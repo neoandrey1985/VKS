@@ -275,11 +275,11 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .ml-set-nav .btn{text-align:left;white-space:normal;line-height:1.25}
 .ml-set-main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
 .ml-set-main>.ml-frame{margin:12px 12px 0;height:140px;width:auto;aspect-ratio:16/9}
-.conf-set{display:flex;gap:16px;align-items:flex-start}
-.conf-set-nav{width:220px;flex:none;display:flex;flex-direction:column;gap:4px}
+.conf-set{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.conf-set-nav{width:200px;flex:none;display:flex;flex-direction:column;gap:4px}
 .conf-set-nav .btn{text-align:left;white-space:normal;line-height:1.25}
-.conf-set-body{flex:1;min-width:0}
-.conf-bgprev{height:200px;border-radius:12px;overflow:hidden;background:#1c2430;margin:0 0 10px;display:flex;align-items:center;justify-content:center;color:#fff}
+.conf-set-body{flex:1;min-width:220px}
+.conf-bgprev{height:180px;border-radius:12px;overflow:hidden;background:#1c2430;margin:0 0 10px;display:flex;align-items:center;justify-content:center;color:#fff}
 .conf-bgprev img{width:100%;height:100%;object-fit:cover;display:block}
 .ml-chat{width:min(300px,46vw);flex:none;background:var(--panel);color:var(--ink);overflow:hidden;border-left:1px solid var(--line);display:flex;flex-direction:column}
 .ml-chat[hidden]{display:none !important}
@@ -295,7 +295,11 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .ml-frame{height:min(220px,32vh);aspect-ratio:16/9;width:auto;max-width:100%;margin:0 auto;background:#111;border-radius:10px;overflow:hidden;flex:none;position:relative}
 .ml-frame canvas{width:100%;height:100%;display:block}
 .ml-frame video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.ml-frame.mirror canvas{transform:scaleX(-1)}
+.ml-frame.mirror canvas,.ml-frame.mirror.raw video{transform:scaleX(-1)}
+.ml-frame.raw video{position:static;width:100%;height:100%;opacity:1;object-fit:cover;pointer-events:none}
+.ml-frame.raw canvas{display:none}
+.ml-frame::after{content:attr(data-hint);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.72);font-size:13px;text-align:center;padding:12px;pointer-events:none}
+.ml-frame:not([data-hint])::after,.ml-frame[data-hint=""]::after{display:none}
 .ml-wait{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;background:var(--warn-bg);border-bottom:1px solid var(--line)}
 .ml-wait[hidden]{display:none !important}
 .ml-conn{padding:8px 14px;background:#fff3cd;border-bottom:1px solid var(--line);font-size:13px}
@@ -539,6 +543,12 @@ tfoot td{font-weight:700;background:var(--panel2);color:var(--ink);border-top:2p
 .modal label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 4px}
 .modal input,.modal select{width:100%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;padding:9px 10px;font-family:inherit;font-size:14px}
 .modal .mrow{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.modal label[hidden],.modal .ml-lobby label[hidden]{display:none !important}
+.modal .ml-lobby label{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--ink)}
+.modal .ml-lobby input[type=checkbox]{width:auto;flex:none;margin:0}
+.modal .ml-lobby input[type=range]{width:auto;flex:1;min-width:120px}
+.modal .ml-lobby select{width:auto;flex:1;min-width:0}
+.modal .ml-lobby .mrow{flex:none;margin:0;padding:10px 14px;border-top:1px solid var(--line);background:var(--panel)}
 body.ro #main .btn.primary:not([data-free]),body.ro #main .rowdel{display:none}
 body.noadmin #rst,body.noadmin #imp{display:none}
 .usr-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
@@ -2197,7 +2207,7 @@ function migrate(d){
  if(!Array.isArray(d.reviews))d.reviews=[];
 if(!d.meetings||typeof d.meetings!=='object'||Array.isArray(d.meetings))d.meetings={};
  if(!Array.isArray(d.rooms))d.rooms=[];
- if(!d.meetPrefs||typeof d.meetPrefs!=='object'||Array.isArray(d.meetPrefs))d.meetPrefs={micOn:true,camOn:true,mirror:true,noise:true,camId:'',micId:'',spkId:'',zoom:100,bg:'none'};
+ if(!d.meetPrefs||typeof d.meetPrefs!=='object'||Array.isArray(d.meetPrefs))d.meetPrefs={micOn:true,camOn:true,mirror:true,noise:true,lowCpu:false,e2ee:false,e2eeKey:'',camId:'',micId:'',spkId:'',zoom:100,bg:'none',reactSound:false,rights:mlBlankRights()};
  if(!Array.isArray(d.boards)||!d.boards.length)d.boards=[
   {id:'b-all',name:'Все задачи',filter:{type:'all'},cols:['To Do','В работе','Готово']},
   {id:'b-backend',name:'Backend',filter:{type:'role',value:'Backend'},cols:['To Do','В работе','Готово']},
@@ -6767,7 +6777,7 @@ const ML_BG_SRC={lake:'vendor/backgrounds/bg-lake.jpg',hills:'vendor/backgrounds
 const ML_BG_STORE='vksapp:backgrounds';
 const MEET_PROV=['В приложении','Телемост','Dion','Zoom','Своя ссылка'];
 const MEET_LOCAL='В приложении';
-var LIVE={room:null,rec:null,chunks:[],on:false,raf:0,ritual:'',sprint:1,canPublish:false,canAdmin:false,preview:null,hold:false,reconnecting:false,allowRec:true,recShare:true,host:'',micDenied:false,camDenied:false,knocks:[],view:'gallery',page:0,speakerId:'',guest:false,guestName:'',hand:false,hands:{},e2ee:false,pinId:'',pins:[],netQ:{},joinedAt:0,recBy:'',protocolSaved:false,webinar:false,speakers:{},audioOnly:false,videoQ:'high',passOk:false,drawOn:false,cohosts:{},poll:null,polls:[],evtLog:[],netTipAt:0,breakout:null,parentRitual:'',boTimer:0,transcript:[],recog:null,trOn:false};
+var LIVE={room:null,rec:null,chunks:[],on:false,raf:0,ritual:'',sprint:1,canPublish:false,canAdmin:false,preview:null,hold:false,reconnecting:false,allowRec:true,recShare:true,host:'',micDenied:false,camDenied:false,knocks:[],view:'gallery',page:0,speakerId:'',guest:false,guestName:'',hand:false,hands:{},e2ee:false,pinId:'',pins:[],netQ:{},joinedAt:0,recBy:'',protocolSaved:false,webinar:false,speakers:{},audioOnly:false,videoQ:'high',passOk:false,drawOn:false,cohosts:{},poll:null,polls:[],evtLog:[],netTipAt:0,breakout:null,parentRitual:'',boTimer:0,transcript:[],recog:null,trOn:false,rights:null};
 var ML_SEG=null,ML_SEG_P=null,ML_SEG_AT=0;
 var MEET_RUN={id:'',left:0,total:0,timer:0};
 function meetSprint(){try{const c=compute();return c&&c.cur?c.cur:1;}catch(e){return 1;}}
@@ -7090,7 +7100,7 @@ function mlPaintRoomReacts(){const box=document.getElementById('ml_reacts_box');
  const chk=document.getElementById('ml_set_reactsnd');if(chk)chk.onchange=function(){meetPrefs().reactSound=chk.checked;save();};
  const grid=document.getElementById('ml_set_reacts');if(grid)grid.onclick=function(e){const b=e.target.closest('[data-react]');if(!b)return;mlSendReact(b.getAttribute('data-react'));};}
 function mlSendReact(emoji){if(!emoji||ML_REACTS.indexOf(emoji)<0)return;if(LIVE.room&&!mlCan('react')){toast('Ведущий отключил реакции');return;}mlShowReact(emoji);if(LIVE.room)mlSend({t:'react',emoji:emoji});}
-function meetPrefs(){const p=ST.meetPrefs;if(!p||typeof p!=='object'||Array.isArray(p))ST.meetPrefs={micOn:true,camOn:true,mirror:true,noise:true,lowCpu:false,e2ee:false,e2eeKey:'',camId:'',micId:'',spkId:'',zoom:100,bg:'none'};const x=ST.meetPrefs;
+function meetPrefs(){const p=ST.meetPrefs;if(!p||typeof p!=='object'||Array.isArray(p))ST.meetPrefs={micOn:true,camOn:true,mirror:true,noise:true,lowCpu:false,e2ee:false,e2eeKey:'',camId:'',micId:'',spkId:'',zoom:100,bg:'none',reactSound:false,rights:mlBlankRights()};const x=ST.meetPrefs;
  if(typeof x.micOn!=='boolean')x.micOn=true;if(typeof x.camOn!=='boolean')x.camOn=true;if(typeof x.mirror!=='boolean')x.mirror=true;if(typeof x.noise!=='boolean')x.noise=true;
  if(typeof x.lowCpu!=='boolean')x.lowCpu=false;if(typeof x.e2ee!=='boolean')x.e2ee=false;if(typeof x.e2eeKey!=='string')x.e2eeKey='';
  if(typeof x.spkId!=='string')x.spkId='';if(typeof x.camId!=='string')x.camId='';if(typeof x.micId!=='string')x.micId='';
@@ -7142,49 +7152,65 @@ function mlPhoto(kind){let src=ML_BG_SRC[kind];
  if(!im){im=new Image();im.decoding='async';im.src=src;ML_PHOTOS[kind]=im;}
  return im.complete&&im.naturalWidth?im:null;}
 function mlPreloadPhotos(){Object.keys(ML_BG_SRC).forEach(mlPhoto);}
+function mlSampleMask(mask,x,y,W,H){
+ if(!mask||!mask.data||!mask.w||!mask.h)return 1;
+ const fx=Math.min(mask.w-1,Math.max(0,((x+0.5)*mask.w)/W-0.5));
+ const fy=Math.min(mask.h-1,Math.max(0,((y+0.5)*mask.h)/H-0.5));
+ const x0=fx|0,y0=fy|0,x1=Math.min(mask.w-1,x0+1),y1=Math.min(mask.h-1,y0+1),tx=fx-x0,ty=fy-y0;
+ const at=(xx,yy)=>{let p=+mask.data[yy*mask.w+xx]||0;return mask.invert?1-p:p;};
+ return (at(x0,y0)*(1-tx)+at(x1,y0)*tx)*(1-ty)+(at(x0,y1)*(1-tx)+at(x1,y1)*tx)*ty;}
 function mlPersonAlpha(mask,x,y,W,H){
- if(!mask||!mask.data||!mask.w||!mask.h)return 255;
- const mx=Math.min(mask.w-1,Math.max(0,Math.round(((x+0.5)*mask.w)/W-0.5)));
- const my=Math.min(mask.h-1,Math.max(0,Math.round(((y+0.5)*mask.h)/H-0.5)));
- let p=+mask.data[my*mask.w+mx]||0;if(mask.invert)p=1-p;
- if(p>=0.65)return 255;if(p<=0.35)return 0;return Math.round(255*(p-0.35)/0.3);}
+ const p=mlSampleMask(mask,x,y,W,H);
+ /* Уже жёстче порог: меньше «мягкой» каймы = меньше тёмного шлейфа по контуру. */
+ if(p>=0.58)return 255;if(p<=0.42)return 0;return Math.round(255*(p-0.42)/0.16);}
 function mlApplyMask(img,mask){if(!img||!mask)return img;const W=img.width,H=img.height,d=img.data;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)d[(y*W+x)*4+3]=mlPersonAlpha(mask,x,y,W,H);return img;}
-function mlMaskCanvas(mask){if(!mask)return null;if(LIVE.maskBuilt===mask&&LIVE.maskC)return LIVE.maskC;
+function mlMaskCanvas(mask,tw,th){
+ if(!mask)return null;tw=Math.max(2,tw|0||mask.w);th=Math.max(2,th|0||mask.h);
+ if(LIVE.maskBuilt===mask&&LIVE.maskC&&LIVE.maskCW===tw&&LIVE.maskCH===th)return LIVE.maskC;
  const c=LIVE.maskC||(LIVE.maskC=document.createElement('canvas'));
- if(c.width!==mask.w||c.height!==mask.h){c.width=mask.w;c.height=mask.h;}
- const ictx=c.getContext('2d');const frame=ictx.createImageData(mask.w,mask.h);const d=frame.data;
- for(let i=0,n=mask.w*mask.h;i<n;i++){const a=mlPersonAlpha(mask,i%mask.w,Math.floor(i/mask.w),mask.w,mask.h);const o=i*4;d[o]=255;d[o+1]=255;d[o+2]=255;d[o+3]=a;}
- ictx.putImageData(frame,0,0);LIVE.maskBuilt=mask;return c;}
+ if(c.width!==tw)c.width=tw;if(c.height!==th)c.height=th;
+ const ictx=c.getContext('2d');const frame=ictx.createImageData(tw,th);const d=frame.data;
+ for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const a=mlPersonAlpha(mask,x,y,tw,th);const o=(y*tw+x)*4;d[o]=255;d[o+1]=255;d[o+2]=255;d[o+3]=a;}
+ ictx.putImageData(frame,0,0);LIVE.maskBuilt=mask;LIVE.maskCW=tw;LIVE.maskCH=th;return c;}
 function mlDrawPlate(ctx,W,H,video,kind){
  if(kind==='blur'&&video&&video.videoWidth){ctx.save();ctx.filter='blur(18px)';ctx.drawImage(video,-28,-28,W+56,H+56);ctx.restore();return;}
  const photo=mlPhoto(kind);
  if(photo){const s=Math.max(W/photo.naturalWidth,H/photo.naturalHeight);const dw=photo.naturalWidth*s,dh=photo.naturalHeight*s;ctx.drawImage(photo,(W-dw)/2,(H-dh)/2,dw,dh);return;}
  ctx.fillStyle='#1c2430';ctx.fillRect(0,0,W,H);}
+function mlLookSize(vw,vh){
+ /* Публикуем не ниже 1280 по длинной стороне — иначе плитка в галерее мылит кадр. */
+ const long=Math.max(vw,vh)||1;const sc=1280/long;return {W:Math.max(2,Math.round(vw*sc)),H:Math.max(2,Math.round(vh*sc))};}
 function mlPaintLook(video,canvas){
  const vw=video.videoWidth|0,vh=video.videoHeight|0;if(!vw||!vh)return;
- const sc=Math.min(1,1280/Math.max(vw,vh));
- const W=Math.max(2,Math.round(vw*sc)),H=Math.max(2,Math.round(vh*sc));
+ const sz=mlLookSize(vw,vh);const W=sz.W,H=sz.H;
  if(canvas.width!==W)canvas.width=W;if(canvas.height!==H)canvas.height=H;
- const ctx=canvas.getContext('2d');const pref=meetPrefs();const zoom=pref.zoom/100;
+ const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;if(ctx.imageSmoothingQuality)ctx.imageSmoothingQuality='high';
+ const pref=meetPrefs();const zoom=pref.zoom/100;
  const fit=Math.min(W/vw,H/vh)*zoom;const dw=vw*fit,dh=vh*fit,dx=(W-dw)/2,dy=(H-dh)/2;
  const mask=pref.bg!=='none'?LIVE.lookMask:null;
  if(pref.bg==='none'||!mask){ctx.fillStyle='#111';ctx.fillRect(0,0,W,H);ctx.drawImage(video,dx,dy,dw,dh);return;}
  mlDrawPlate(ctx,W,H,video,pref.bg);
  const person=mlTmpCanvas();if(person.width!==W)person.width=W;if(person.height!==H)person.height=H;
- const pctx=person.getContext('2d');
+ const pctx=person.getContext('2d');pctx.imageSmoothingEnabled=true;if(pctx.imageSmoothingQuality)pctx.imageSmoothingQuality='high';
  pctx.globalCompositeOperation='source-over';pctx.clearRect(0,0,W,H);pctx.drawImage(video,dx,dy,dw,dh);
- const mc=mlMaskCanvas(mask);
+ const mw=Math.max(2,Math.round(dw)),mh=Math.max(2,Math.round(dh));
+ const mc=mlMaskCanvas(mask,mw,mh);
  if(mc){pctx.globalCompositeOperation='destination-in';pctx.drawImage(mc,dx,dy,dw,dh);pctx.globalCompositeOperation='source-over';}
  ctx.drawImage(person,0,0);}
 function mlTakeMask(result){const masks=result&&result.confidenceMasks;const m=masks&&masks[0];let mask=null;
  if(m){try{const src=m.getAsFloat32Array();mask={w:m.width|0,h:m.height|0,data:new Float32Array(src),invert:false};}catch(e){mask=null;}}
  if(masks)masks.forEach(x=>{try{x.close();}catch(e){}});
  if(result&&result.categoryMask){try{result.categoryMask.close();}catch(e){}}
- return mask&&mask.w&&mask.h&&mask.data.length===mask.w*mask.h?mask:null;}
+ if(!mask||!mask.w||!mask.h||mask.data.length!==mask.w*mask.h)return null;
+ /* Если центр кадра «пустой», а края «заняты» — маска перевёрнута. */
+ let c=0,n=0;const x0=(mask.w*0.35)|0,x1=(mask.w*0.65)|0,y0=(mask.h*0.25)|0,y1=(mask.h*0.75)|0;
+ for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){c+=+mask.data[y*mask.w+x]||0;n++;}
+ if(n&&c/n<0.35)mask.invert=true;
+ return mask;}
 function mlSegTick(video){if(!video||!video.videoWidth||!ML_SEG)return;
  if(meetPrefs().bg==='none'){LIVE.lookMask=null;return;}
- const now=performance.now();if(now-(ML_SEG_AT||0)<120)return;ML_SEG_AT=now;
+ const now=performance.now();if(now-(ML_SEG_AT||0)<40)return;ML_SEG_AT=now;
  let ts=Math.round(now);if(ts<=(LIVE.segTs||0))ts=(LIVE.segTs||0)+1;LIVE.segTs=ts;
  try{const mask=mlTakeMask(ML_SEG.segmentForVideo(video,ts));if(mask)LIVE.lookMask=mask;LIVE.segErr=0;}
  catch(e){LIVE.segErr=(LIVE.segErr||0)+1;if(LIVE.segErr>=3){ML_SEG=null;if(!LIVE.segTold){LIVE.segTold=true;toast('Фон не включился — камера без замены',4000);}}}}
@@ -7230,7 +7256,7 @@ function meetPolicy(id){if(MEET_META[id]){const m=meetBag(id);if(typeof m.allowR
  if(bo){const parent=meetPolicy(LIVE.breakout.parent||LIVE.parentRitual||'daily');
   return {id:id,title:bo.title||('Зал'),host:parent.host||'',allowRec:parent.allowRec,recShare:parent.recShare,wait:false,needHost:false,webinar:false,pass:'',passGuests:false,rights:mlNormalizeRights(parent.rights),ritual:false,sprint:parent.sprint,breakout:true,parent:LIVE.breakout.parent};}
  const r=confRooms().find(x=>x.id===id);
- if(r){if(typeof r.needHost!=='boolean')r.needHost=false;if(typeof r.webinar!=='boolean')r.webinar=false;if(typeof r.passGuests!=='boolean')r.passGuests=false;if(typeof r.pass!=='string')r.pass='';return r;}
+ if(r){if(typeof r.needHost!=='boolean')r.needHost=false;if(typeof r.webinar!=='boolean')r.webinar=false;if(typeof r.passGuests!=='boolean')r.passGuests=false;if(typeof r.pass!=='string')r.pass='';r.rights=mlNormalizeRights(r.rights);return r;}
  return {id:id,title:id,host:'',allowRec:true,recShare:true,wait:false,needHost:false,webinar:false,pass:'',passGuests:false,rights:mlBlankRights(),ritual:false,sprint:meetSprint()};}
 function meetIsHost(p){const h=String((p&&p.host)||'').trim();if(!h)return false;return [AUTH.user,AUTH.username,AUTH.member].filter(Boolean).indexOf(h)>=0;}
 function mlDevBtn(id,state){const b=document.getElementById(id);if(!b)return;b.classList.remove('on','off','denied');b.classList.add(state);
@@ -7302,10 +7328,18 @@ function mlRoster(){const tiles=mlOrdered();const n=tiles.length;const btn=docum
 function mlSetView(mode){LIVE.view=mode==='speaker'?'speaker':'gallery';LIVE.page=0;
  const g=document.getElementById('ml_view_gallery');const s=document.getElementById('ml_view_speaker');
  if(g)g.classList.toggle('on',LIVE.view==='gallery');if(s)s.classList.toggle('on',LIVE.view==='speaker');mlLayout();}
-function mlStopPreview(){if(LIVE.prevRaf){cancelAnimationFrame(LIVE.prevRaf);LIVE.prevRaf=0;}const s=LIVE.preview;LIVE.preview=null;if(s)s.getTracks().forEach(t=>{try{t.stop();}catch(e){}});const v=document.getElementById('ml_prev');if(v)v.srcObject=null;LIVE.lookMask=null;LIVE.maskBuilt=null;}
+function mlNeedLook(){const p=meetPrefs();return p.bg!=='none'||(+p.zoom||100)!==100;}
+function mlFrameHint(frame,text){if(!frame)return;if(text)frame.setAttribute('data-hint',text);else frame.removeAttribute('data-hint');}
+function mlApplyFrameMode(frame,raw){if(!frame)return;frame.classList.toggle('raw',!!raw);frame.classList.toggle('mirror',!!meetPrefs().mirror);}
+async function mlGetUserMedia(wantCam,wantMic,exact){const pref=meetPrefs();const c={};
+ if(wantCam)c.video=(exact&&pref.camId)?{deviceId:{exact:pref.camId}}:true;
+ if(wantMic)c.audio=(exact&&pref.micId)?{deviceId:{exact:pref.micId}}:{echoCancellation:true,noiseSuppression:!!pref.noise,autoGainControl:true};
+ if(!c.video&&!c.audio)throw new Error('nothing');
+ return navigator.mediaDevices.getUserMedia(c);}
+function mlStopPreview(){if(LIVE.prevRaf){cancelAnimationFrame(LIVE.prevRaf);LIVE.prevRaf=0;}const s=LIVE.preview;LIVE.preview=null;if(s)s.getTracks().forEach(t=>{try{t.stop();}catch(e){}});const v=document.getElementById('ml_prev');if(v)v.srcObject=null;const frame=document.getElementById('ml_frame');if(frame){frame.classList.remove('raw');mlFrameHint(frame,'');}LIVE.lookMask=null;LIVE.maskBuilt=null;LIVE.maskCW=0;LIVE.maskCH=0;}
 function mlPreviewLoop(){const v=document.getElementById('ml_prev');const c=document.getElementById('ml_prev_c');const frame=document.getElementById('ml_frame');
- if(frame)frame.classList.toggle('mirror',!!meetPrefs().mirror);
- if(v&&c&&v.videoWidth){if(meetPrefs().bg!=='none'){if(!ML_SEG)mlEnsureSeg().catch(()=>{});mlSegTick(v);}mlPaintLook(v,c);}
+ const raw=!mlNeedLook();mlApplyFrameMode(frame,raw);
+ if(v&&v.videoWidth){mlFrameHint(frame,'');if(!raw&&c){if(meetPrefs().bg!=='none'){if(!ML_SEG)mlEnsureSeg().catch(()=>{});mlSegTick(v);}mlPaintLook(v,c);}}
  const lobby=document.getElementById('ml_lobby');
  if(lobby&&!lobby.hidden)LIVE.prevRaf=requestAnimationFrame(mlPreviewLoop);}
 function mlFillBgSelect(sel,cur){if(!sel)return;sel.innerHTML=mlBgCatalog().map(item=>'<option value="'+esc(item.k)+'"'+(item.k===cur?' selected':'')+'>'+esc(item.label)+'</option>').join('');}
@@ -7553,11 +7587,22 @@ async function mlFillDevices(stream){if(!navigator.mediaDevices||!navigator.medi
  mlFillDeviceSelect(document.getElementById('ml_set_micid'),list,'audioinput',pref.micId);
  mlFillDeviceSelect(document.getElementById('ml_set_spkid'),list,'audiooutput',pref.spkId);
  if(stream){} }
-async function mlPreview(){mlStopPreview();const pref=meetPrefs();const v=document.getElementById('ml_prev');mlSyncLookControls();mlPreviewLoop();
- if(!pref.camOn&&!pref.micOn)return;
- try{const c={};if(pref.camOn)c.video=pref.camId?{deviceId:{exact:pref.camId}}:true;if(pref.micOn)c.audio=pref.micId?{deviceId:{exact:pref.micId}}:true;
-  LIVE.preview=await navigator.mediaDevices.getUserMedia(c);if(v&&pref.camOn){v.srcObject=LIVE.preview;try{await v.play();}catch(e){}}await mlFillDevices(LIVE.preview);}
- catch(e){toast('Камера или микрофон недоступны — войти можно и без них',4000);}}
+async function mlPreview(){mlStopPreview();const pref=meetPrefs();const v=document.getElementById('ml_prev');const frame=document.getElementById('ml_frame');
+ mlSyncLookControls();mlApplyFrameMode(frame,!mlNeedLook());mlPreviewLoop();
+ if(!pref.camOn&&!pref.micOn){mlFrameHint(frame,'Камера выключена');return;}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){mlFrameHint(frame,'Браузер не даёт доступ к камере');toast('Камера или микрофон недоступны — войти можно и без них',4000);return;}
+ if(pref.camOn)mlFrameHint(frame,'Включаем камеру…');
+ try{
+  try{LIVE.preview=await mlGetUserMedia(!!pref.camOn,!!pref.micOn,true);}
+  catch(err){
+   if(pref.camId||pref.micId){pref.camId='';pref.micId='';save();
+    LIVE.preview=await mlGetUserMedia(!!pref.camOn,!!pref.micOn,false);}
+   else throw err;}
+  if(v&&pref.camOn){v.srcObject=LIVE.preview;try{await v.play();}catch(e){}}
+  await mlFillDevices(LIVE.preview);
+  if(pref.camOn&&v&&!v.videoWidth){await new Promise(r=>setTimeout(r,250));if(!v.videoWidth)mlFrameHint(frame,'Камера не отдаёт кадр — выберите устройство ниже');}
+ }
+ catch(e){mlFrameHint(frame,pref.camOn?'Нет доступа к камере':'');toast('Камера или микрофон недоступны — войти можно и без них',4000);}}
 async function mlConnect(){mlStopPreview();mlLobby(false);
  const id=LIVE.ritual;const modal=document.getElementById('meetlive');
  let data;
@@ -7721,16 +7766,21 @@ function mlSetSheetTab(id){id=id||'sound';
  document.querySelectorAll('#ml_settings_panel [data-set-pane]').forEach(p=>{p.hidden=p.getAttribute('data-set-pane')!==id;});
  const frame=document.getElementById('ml_set_frame');if(frame)frame.hidden=(id==='rights'||id==='reacts');
  if(id==='rights')mlPaintRoomRights();if(id==='reacts')mlPaintRoomReacts();}
-function mlStopSetPreview(){if(LIVE.setRaf){cancelAnimationFrame(LIVE.setRaf);LIVE.setRaf=0;}const s=LIVE.setPreview;LIVE.setPreview=null;if(s)s.getTracks().forEach(t=>{try{t.stop();}catch(e){}});const v=document.getElementById('ml_set_prev');if(v)v.srcObject=null;}
+function mlStopSetPreview(){if(LIVE.setRaf){cancelAnimationFrame(LIVE.setRaf);LIVE.setRaf=0;}const s=LIVE.setPreview;LIVE.setPreview=null;if(s)s.getTracks().forEach(t=>{try{t.stop();}catch(e){}});const v=document.getElementById('ml_set_prev');if(v)v.srcObject=null;const frame=document.getElementById('ml_set_frame');if(frame){frame.classList.remove('raw');mlFrameHint(frame,'');}}
 function mlSetPreviewLoop(){const v=document.getElementById('ml_set_prev');const c=document.getElementById('ml_set_c');const frame=document.getElementById('ml_set_frame');
- if(frame)frame.classList.toggle('mirror',!!meetPrefs().mirror);
- if(v&&c&&v.videoWidth){if(meetPrefs().bg!=='none'){if(!ML_SEG)mlEnsureSeg().catch(()=>{});mlSegTick(v);}mlPaintLook(v,c);}
+ const raw=!mlNeedLook();mlApplyFrameMode(frame,raw);
+ if(v&&v.videoWidth){mlFrameHint(frame,'');if(!raw&&c){if(meetPrefs().bg!=='none'){if(!ML_SEG)mlEnsureSeg().catch(()=>{});mlSegTick(v);}mlPaintLook(v,c);}}
  const sheet=document.getElementById('ml_settings_panel');
  if(sheet&&!sheet.hidden)LIVE.setRaf=requestAnimationFrame(mlSetPreviewLoop);}
-async function mlStartSetPreview(){mlStopSetPreview();const pref=meetPrefs();const v=document.getElementById('ml_set_prev');mlSyncLookControls();
- try{const c={};c.video=pref.camId?{deviceId:{exact:pref.camId}}:true;if(pref.micOn)c.audio=false;
-  LIVE.setPreview=await navigator.mediaDevices.getUserMedia(c);if(v){v.srcObject=LIVE.setPreview;try{await v.play();}catch(e){}}mlSetPreviewLoop();await mlFillDevices(LIVE.setPreview);}
- catch(e){toast('Камера для настроек недоступна',3000);}}
+async function mlStartSetPreview(){mlStopSetPreview();const pref=meetPrefs();const v=document.getElementById('ml_set_prev');const frame=document.getElementById('ml_set_frame');
+ mlSyncLookControls();mlApplyFrameMode(frame,!mlNeedLook());mlFrameHint(frame,'Включаем камеру…');
+ try{
+  try{LIVE.setPreview=await mlGetUserMedia(true,false,true);}
+  catch(err){if(pref.camId){pref.camId='';save();LIVE.setPreview=await mlGetUserMedia(true,false,false);}else throw err;}
+  if(v){v.srcObject=LIVE.setPreview;try{await v.play();}catch(e){}}
+  mlSetPreviewLoop();await mlFillDevices(LIVE.setPreview);
+ }
+ catch(e){mlFrameHint(frame,'Нет доступа к камере');toast('Камера для настроек недоступна',3000);}}
 async function mlOpenSettings(tab){mlClosePops();document.getElementById('ml_settings_panel').hidden=false;mlSetSheetTab(tab||'sound');mlSyncLookControls();await mlFillDevices();await mlStartSetPreview();}
 function mlChatRender(){const log=document.getElementById('ml_chat_log');if(!log)return;
  const can=!!PERM.canEdit;
@@ -8796,16 +8846,20 @@ function recomputeSoft(){/* light: refresh dashboard only, keep edit focus */ re
 /* ---------- sidebar navigation ---------- */
 const NAV=[
  {g:'ВКС',items:[['conferences','Конференции','🎥']]},
- {g:'Организация',items:[['org','Стримы и команды','🏢'],['profile','Мой профиль','👤']]},
+ {g:'Аккаунт',items:[['profile','Мой профиль','👤']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.0.0';const APP_DATE='2026-12-12';
-const START_VIEWS=[['conferences','Конференции'],['org','Стримы и команды'],['profile','Мой профиль']];
+const APP_VERSION='1.1.0';const APP_DATE='2026-12-17';
+const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
-const APP_ABOUT='Конференции ВКС — комнаты видеосвязи для команд и стримов: свои встречи, дэйли, груминг, демо, ретро и PI. Вход в приложение и оргструктура «стрим → команда» задают, кто какую комнату видит.';
+const APP_ABOUT='Конференции ВКС — комнаты видеосвязи: свои встречи и ритуалы команды. Вход в приложение и профиль задают, кто вы в комнате.';
 const CHANGELOG=[
+{v:'1.1.0',date:'2026-12-17',items:[
+   'Меню только «ВКС» и «Мой профиль»: убраны «Стримы и команды» и блок «Данные» (экспорт/импорт) из шапки и меню пользователя.',
+   'Конференции: перенесены исправления из «Управления стримами» 2.30.2–2.30.4 — фон на предпросмотре, эргономика лобби, живое видео без чёрного кадра, чётче виртуальный фон.',
+   'Локальная установка Windows: скрипт задаёт APP_ADMIN_PASSWORD в .env и печатает логин; флаг -ResetAdmin пересоздаёт БД, если пароль admin утерян.']},
 {v:'1.0.0',date:'2026-12-12',items:[
    'Отдельное приложение «Конференции ВКС»: в меню остаются конференции, вход (профиль) и стримы с командами. Планирование спринта в меню не показывается.',
    'Свой адрес http://localhost:8092, медиа LiveKit 7893/tcp и 7894/udp, база vks и ключ браузера vksapp — рядом с «Управлением стримами» (8090, 7891/7892).']},
@@ -9161,12 +9215,9 @@ try{if(localStorage.getItem('nav_collapsed')==='1')document.querySelector('.shel
 document.getElementById('scrim').onclick=closeDrawer;
 /* ---------- command palette (Ctrl/⌘+K) ---------- */
 const PACTIONS=[
- {t:'Экспорт в Excel',s:'действие',ic:'⬇️',run:()=>exportXlsx()},
- {t:'Отчёт-презентация (PPTX)',s:'действие',ic:'📊',run:()=>openPptxModal()},
- {t:'Экспорт данных (JSON)',s:'действие',ic:'⬇️',run:()=>document.getElementById('exp').click()},
- {t:'Импорт данных (JSON)',s:'действие',ic:'⬆️',run:()=>document.getElementById('imp').click()},
  {t:'Сменить тему',s:'действие',ic:'◐',run:()=>document.getElementById('themebtn').click()},
- {t:'Сбросить к исходным',s:'действие',ic:'↺',run:()=>document.getElementById('rst').click()},
+ {t:'Мой профиль',s:'раздел',ic:'👤',run:()=>activate('profile')},
+ {t:'Конференции',s:'раздел',ic:'🎥',run:()=>activate('conferences')},
 ];
 let PAL={open:false,sel:0,list:[]};
 function palItems(){const a=[];NAV.forEach(g=>g.items.forEach(it=>a.push({t:it[1],s:g.g,ic:it[2],run:()=>activate(it[0])})));PACTIONS.forEach(x=>a.push(x));return a;}
@@ -9279,13 +9330,14 @@ setPerm(lsGet('app_role')||'viewer');updateRoleBtn();
  const pf=document.createElement('button');pf.className='btn';pf.id='profbtn';pf.textContent='👤 Мой профиль';upop.appendChild(pf);
  const hold=document.createElement('div');hold.id='uhold';document.body.appendChild(hold);
  sec('Доступ');mv('rolebtn');
- sec('Данные');['xls','pptxbtn','exp','imp','impcsv','rst'].forEach(id=>mv(id));
+ sec('Эргономика');
+ const dn=document.createElement('button');dn.className='btn';dn.id='densbtn';upop.appendChild(dn);
+ const sv=document.createElement('button');sv.className='btn';sv.id='startbtn';upop.appendChild(sv);
  const th=document.getElementById('themebtn');
- const dn=document.createElement('button');dn.className='btn';dn.id='densbtn';hold.appendChild(dn);
- const sv=document.createElement('button');sv.className='btn';sv.id='startbtn';hold.appendChild(sv);
  sec('Справка');mv('tourbtn','▶ Видеообзор приложения');
  const lo=document.createElement('button');lo.className='btn';lo.id='logoutbtn';lo.textContent='⎋ Выйти';upop.appendChild(lo);
  const dm=document.getElementById('dmenu');if(dm)dm.style.display='none';
+ ['xls','pptxbtn','exp','imp','impcsv','rst'].forEach(id=>{const b=document.getElementById(id);if(b){b.style.display='none';hold.appendChild(b);}});
  ['syncst','anst'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('st-hidden');});
  qc.style.display='none';tools.appendChild(qc);tools.appendChild(dot);if(th)tools.appendChild(th);tools.appendChild(um);
  const drop=(wrap,btn,onOpen)=>{const setOpen=o=>{wrap.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');if(o&&onOpen)onOpen();};
@@ -9532,8 +9584,8 @@ var LAZY={on:false,n:0};
    Слой поверх NAV: разделы не меняются (id, контейнеры, тесты), меняется только меню. Разделы, не попавшие в карту
    (например, новые из базового проекта), автоматически добавляются в пункт «Ещё». */
 const NAV2={
- stream:[['conferences','Конференции','🎥',['conferences']],['org','Стримы и команды','🏢',['org']],['profile','Мой профиль','👤',['profile']]],
- team:[['conferences','Конференции','🎥',['conferences']],['org','Стримы и команды','🏢',['org']],['profile','Мой профиль','👤',['profile']]]};
+ stream:[['conferences','Конференции','🎥',['conferences']],['profile','Мой профиль','👤',['profile']]],
+ team:[['conferences','Конференции','🎥',['conferences']],['profile','Мой профиль','👤',['profile']]]};
 (function(){const known=new Set();Object.values(NAV2).forEach(l=>l.forEach(e=>e[3].forEach(id=>known.add(id))));
  const extra=NAV.flatMap(g=>g.items.map(i=>i[0])).filter(id=>!known.has(id));if(extra.length)NAV2.team.push(['h_more','Ещё','➕',extra]);
  NAV2.team.forEach(e=>{e[3]=e[3].filter(id=>ID2ITEM[id]||id==='myday');});})();
@@ -9543,8 +9595,7 @@ function navEntryOf(id){for(const lv of ['stream','team']){const e=NAV2[lv].find
 function navTarget(e){const last=NAVS.hubLast[e[0]];return e[3].includes(last)?last:e[3][0];}
 function buildNav2(){const pinSet=new Set(NAVUI.pins.filter(id=>ID2ITEM[id])),cur=navEntryOf(CURV),lv=NAVS.level;
  const row=(id)=>ID2ITEM[id]?navRow(ID2ITEM[id],pinSet.has(id)):'';
- let h=`<div class="nav-lvl" role="tablist">${[['stream','Стрим'],['team','Команда']].map(([k,l])=>`<button class="btn${k===lv?' on':''}" data-lvl="${k}" role="tab">${l}</button>`).join('')}</div>`
-  +'<div class="nav-search-wrap"><input id="navsearch" class="nav-search" type="search" placeholder="Поиск раздела…  ⌘K" autocomplete="off"></div>';
+ let h='<div class="nav-search-wrap"><input id="navsearch" class="nav-search" type="search" placeholder="Поиск раздела…  ⌘K" autocomplete="off"></div>';
  const pins=[...pinSet].filter(id=>{const x=navEntryOf(id);return !x||x.lv===lv;});
  if(pins.length)h+=`<div class="nav-group nav-smart nav-hubs"><div class="nav-h nav-h-static"><span class="nav-h-t">⭐ Избранное</span></div><div class="nav-items">${pins.map(row).join('')}</div></div>`;
  h+=`<div class="nav-group nav-hubs"><div class="nav-items">${NAV2[lv].map(e=>{const act=cur&&cur.e===e,n=e[3].length;
@@ -9773,7 +9824,7 @@ function orgSwRender(){const pop=document.getElementById('teampop');if(!pop)retu
  let h='';ORG.streams.forEach(s=>{const ts=ORG.teams.filter(t=>t.streamId===s.id);if(!ts.length)return;
   h+=`<div class="org-pop-h">${esc(s.name)}</div>`;
   ts.forEach(t=>{h+=`<button class="btn org-pop-t${t.id===curTeam()?' on':''}" data-team="${esc(t.id)}">${t.id===curTeam()?'● ':''}${esc(t.name)}</button>`;});});
- h+=`<div class="dmenu-sep"></div><button class="btn" data-goorg="1">🏢 Стримы и команды…</button>`;pop.innerHTML=h;}
+ pop.innerHTML=h;}
 (function(){const dm=document.getElementById('teamdm'),btn=document.getElementById('teamsw'),pop=document.getElementById('teampop');if(!dm)return;
  const setOpen=o=>{dm.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');if(o)orgSwRender();};
  btn.addEventListener('click',e=>{e.stopPropagation();setOpen(!dm.classList.contains('open'));});
@@ -10893,7 +10944,7 @@ const TOUR=[
  {v:'params',h:'И ещё',p:'Тёмная тема, палитра команд по Ctrl+K, экспорт в Excel и JSON, многопользовательский режим с общей БД и Python-сервис аналитики.',d:9000},
  {v:'dash',h:'Спасибо за просмотр',p:'Стек: веб-интерфейс + Java (Spring Boot) + Python (FastAPI) + PostgreSQL. Полный проект — на GitHub.',d:8000},
 ];
-{const keep=['conferences','org','profile'];const kept=keep.map(v=>TOUR.find(s=>s.v===v)).filter(Boolean);TOUR.length=0;kept.forEach(s=>TOUR.push(s));}
+{const keep=['conferences','profile'];const kept=keep.map(v=>TOUR.find(s=>s.v===v)).filter(Boolean);TOUR.length=0;kept.forEach(s=>TOUR.push(s));}
 let TS={i:0,timer:0,playing:false,t0:0,built:false};
 function tourEls(){return{w:document.getElementById('tourwrap'),h:document.querySelector('#tourwrap h4'),p:document.querySelector('#tourwrap .tour-cap p'),prog:document.querySelector('#tourwrap .tour-prog>i'),step:document.querySelector('#tourwrap .step'),play:document.querySelector('#tourwrap [data-a=play]')};}
 function buildTour(){if(TS.built)return;const w=document.createElement('div');w.id='tourwrap';
