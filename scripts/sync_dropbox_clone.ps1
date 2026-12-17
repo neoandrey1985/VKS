@@ -1,9 +1,9 @@
-﻿# Sync the Dropbox git clone of Upravlenie-streamami to origin/main
+﻿# Sync the Dropbox git clone of VKS (Konferentsii VKS) to origin/main
 # (binaries + frontend/docs). ASCII-only source so Windows PowerShell 5.1
 # parses the file even without UTF-8 BOM.
 #
 # Run after every release merge:
-#   cd C:\Users\<you>\Dropbox\Upravlenie-streamami
+#   cd C:\Users\<you>\Dropbox\VKS
 #   powershell -ExecutionPolicy Bypass -File .\scripts\sync_dropbox_clone.ps1
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
