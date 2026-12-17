@@ -5,13 +5,16 @@
 «Управления стримами» в Support не кладём.
 
 ```bash
+python3 scripts/deliverables/capture_vks_shots.py
+python3 scripts/deliverables/build_architecture_doc.py
 python3 scripts/deliverables/build_vks_docs.py
 python3 scripts/deliverables/build_vks_pptx.py
 python3 scripts/deliverables/sync_served_docs.py
 ```
 
-Ниже — унаследованные скрипты форка (снимки/релизы стримов); для текущего UI VKS
-основной путь — три команды выше.
+Снимки → `build/shots/`; схемы → `build/arch/` и `Архитектура_приложения.docx`.
+Презентация клонирует оформление слайдов из «Управления стримами» (иконка, текст слева, скриншот справа).
+Унаследованные скрипты форка (capture_stream_shots и т.п.) для текущего UI VKS не нужны.
 
 ## Зависимости (один раз)
 

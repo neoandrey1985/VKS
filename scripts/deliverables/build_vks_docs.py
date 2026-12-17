@@ -14,9 +14,10 @@ import re
 from datetime import date
 
 from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Pt, RGBColor
+from docx.shared import Inches, Pt, RGBColor
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HTML = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
@@ -27,6 +28,8 @@ APP = "Конференции ВКС"
 SFX = "Конференции_ВКС"
 PORT = "8092"
 MEDIA = "7893/tcp и 7894/udp"
+SHOTS = ROOT / "build" / "shots"
+ARCH = ROOT / "build" / "arch"
 
 
 def _set_run_font(run, size=11, bold=False, color=None):
@@ -114,6 +117,23 @@ def save(doc: Document, name: str) -> pathlib.Path:
     return path
 
 
+def pic(doc: Document, name: str, width: float = 6.2) -> bool:
+    """Вставить снимок из build/shots или build/arch, если файл есть."""
+    for base in (SHOTS, ARCH):
+        path = base / name
+        if path.exists():
+            p = doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.add_run().add_picture(str(path), width=Inches(width))
+            cap = doc.add_paragraph()
+            cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            r = cap.add_run(path.stem.replace("_", " "))
+            _set_run_font(r, 9, False, (90, 107, 130))
+            return True
+    print("MISSING picture:", name)
+    return False
+
+
 def parse_changelog():
     m = re.search(r"const CHANGELOG=\[(.*?)\n\];", HTML, re.S)
     if not m:
@@ -199,6 +219,7 @@ def build_user_guide():
             "Настройки: звук, видео, фон на встрече, права участников, реакции (32 шт.).",
         ],
     )
+    pic(doc, "conferences.jpg")
     h(doc, "Лобби и комната")
     bullets(
         doc,
@@ -209,6 +230,8 @@ def build_user_guide():
             "Фон: при выборе пластина видна сразу; сегментация MediaPipe уточняет силуэт.",
         ],
     )
+    pic(doc, "lobby.jpg")
+    pic(doc, "conf_bg.jpg")
     h(doc, "Мой профиль")
     bullets(
         doc,
@@ -217,6 +240,7 @@ def build_user_guide():
             "При серверном входе — смена локального пароля (доменный пароль меняется только в каталоге).",
         ],
     )
+    pic(doc, "profile.jpg")
     return save(doc, f"Руководство_пользователя_{SFX}.docx")
 
 
@@ -237,7 +261,42 @@ def build_short():
             "Профиль пользователя и роли VIEWER / EDITOR / ADMIN.",
         ],
     )
+    pic(doc, "conferences.jpg", 5.8)
     return save(doc, f"Описание_{SFX}.docx")
+
+
+def build_illustrated():
+    """Иллюстрированное описание — тот же формат, что у стримов/планирования: текст + скриншоты."""
+    doc = new_doc("Иллюстрированное описание", f"Скриншоты и сценарии «{APP}»")
+    para(
+        doc,
+        f"Ниже — ключевые экраны «{APP}» v{VER}. Оформление документов и презентации совпадает "
+        "с «Планированием» и «Управлением стримами» (цветовая схема, слайды со скриншотом справа).",
+    )
+    h(doc, "Вход")
+    para(doc, "Окно входа на сервер: локальный admin или домен (LDAP / Windows).")
+    pic(doc, "login.jpg")
+    h(doc, "Конференции")
+    para(doc, "Список ритуалов и сохранённых комнат; настройки звука, видео, фона, прав и реакций.")
+    pic(doc, "conferences.jpg")
+    h(doc, "Лобби")
+    para(doc, "Перед входом в комнату: предпросмотр, устройства и сетка фонов.")
+    pic(doc, "lobby.jpg")
+    h(doc, "Фон на встрече")
+    para(doc, "Встроенные пластины и загрузка своего снимка; пластина видна сразу при выборе.")
+    pic(doc, "conf_bg.jpg")
+    h(doc, "Права участников")
+    para(doc, "Микрофон, камера, экран, чат, рука и реакции — одни права на комнаты команды.")
+    pic(doc, "conf_rights.jpg")
+    h(doc, "Мой профиль")
+    para(doc, "Участник, тема, плотность, стартовая страница и пароль.")
+    pic(doc, "profile.jpg")
+    h(doc, "Архитектура")
+    para(doc, "Общая схема стека и микросервисы docker-compose (подробнее — Архитектура_приложения.docx).")
+    pic(doc, "architecture.jpg")
+    pic(doc, "micro.jpg")
+    pic(doc, "db.jpg")
+    return save(doc, f"Иллюстрированное_описание_{SFX}.docx")
 
 
 def build_deploy():
@@ -453,29 +512,12 @@ def build_admin():
     return save(doc, f"Руководство_администратора_{SFX}.docx")
 
 
-def build_architecture():
-    doc = new_doc("Архитектура приложения", f"Стек «{APP}»")
-    para(
-        doc,
-        "Браузер → nginx (web) → Java API (/api) и analytics (/analytics); LiveKit (/rtc + медиапорты). "
-        "PostgreSQL хранит платформенные таблицы и схемы команд. SPA — frontend/index.html.",
-    )
-    bullets(
-        doc,
-        [
-            "Flyway: db/migration (команда) и db/platform (оргструктура, пользователи).",
-            "Токены комнат — api + LiveKit API key/secret из .env.",
-            "Статика MediaPipe: vendor/mediapipe с MIME .mjs/.wasm в nginx.",
-        ],
-    )
-    return save(doc, "Архитектура_приложения.docx")
-
-
 def main():
     paths = [
         build_quick_start(),
         build_user_guide(),
         build_short(),
+        build_illustrated(),
         build_deploy(),
         build_runbook(),
         build_roles(),
@@ -484,9 +526,9 @@ def main():
         build_release_notes(),
         build_cheat_sheet(),
         build_admin(),
-        build_architecture(),
     ]
     print("done", len(paths), "artifacts; APP_VERSION", VER)
+    print("architecture: run scripts/deliverables/build_architecture_doc.py separately")
 
 
 if __name__ == "__main__":

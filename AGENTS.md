@@ -111,8 +111,8 @@ make test-frontend   # frontend:  python tests/frontend/run_e2e.py     (Playwrig
 
 Любой PR, который поднимает `APP_VERSION` или меняет то, что видит пользователь, в **том же изменении** обновляет комплект **только про «Конференции ВКС»**. Файлы `*_Управление_стримами*` в Support и корне не держим.
 
-1. **Документация.** Генерация: `python3 scripts/deliverables/build_vks_docs.py` → `*_Конференции_ВКС.docx`, шпаргалка `docs/Шпаргалка_клавиш_и_разделов.md`, руководство администратора и архитектура в корне. Support (`SUPPORT_DOCS`) — быстрый старт, руководство, описание, развёртывание, runbook, роли, API, обучение, Release Notes (без импорта/экспорта, Excel и видео планирования).
-2. **Презентация.** `python3 scripts/deliverables/build_vks_pptx.py` → `Презентация_приложения.pptx`. Затем `python3 scripts/deliverables/sync_served_docs.py` (копии в `frontend/docs/`, чистка leftovers).
+1. **Документация.** Снимки UI → схемы → docx: `capture_vks_shots.py` → `build_architecture_doc.py` → `build_vks_docs.py` → `*_Конференции_ВКС.docx` (в т.ч. иллюстрированное описание со скриншотами), шпаргалка, руководство администратора; `Архитектура_приложения.docx` со схемами. Support — без импорта/экспорта, Excel и видео планирования.
+2. **Презентация.** `build_vks_pptx.py` — оформление как у «Планирования»/стримов (иконка, текст, скриншот). Затем `sync_served_docs.py`.
 
 Цикл — [`scripts/deliverables/README.md`](scripts/deliverables/README.md). Dropbox MCP не загружает `.docx`/`.pptx`: после merge их забирает клон Windows (`update_windows.ps1` или `sync_dropbox_clone.ps1`).
 
