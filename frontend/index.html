@@ -1206,7 +1206,7 @@ body.ro .depc button,body.ro .depm select{display:none}
      </div>
      <p class="ctitle" style="padding:0 12px;margin:8px 0 4px">Повестка</p>
      <ul class="meet-agenda" id="ml_agenda"></ul>
-     <p class="mnote" id="ml_agenda_empty" hidden style="padding:0 12px">Пока пусто — соберите повестку в разделе «Конференции» (авто или вручную).</p>
+     <p class="mnote" id="ml_agenda_empty" hidden style="padding:0 12px">Пока пусто — соберите повестку в разделе «Конференции» (вручную, по одному пункту на строку).</p>
      <p class="ctitle" style="padding:0 12px;margin:10px 0 4px">Блокеры</p>
      <ul class="meet-agenda" id="ml_blockers"></ul>
      <p class="mnote" id="ml_blockers_empty" style="padding:0 12px">Нет открытых блокеров.</p>
@@ -4322,7 +4322,7 @@ function views(){
     {k:'sprint',label:'Спринт',type:'sprint'},{k:'sev',label:'Серьёзность',type:'select',opts:['Critical','Major','Minor']},
     {k:'status',label:'Статус',type:'select',opts:['Открыт','Закрыт']},{k:'cause',label:'Причина',type:'select',opts:['Требования','Код','Тестирование','Интеграция','Данные','Инфраструктура']}],{newId:'id',prefix:'B-'}));
  // Retrospectives (Ретроспективы)
- setView('conferences','Конференции','Свои комнаты: сохранённые и на 4 часа. «Присоединиться», «Войти как гость» или гостевая ссылка. В настройках — звук, видео, фон, права участников и реакции. Повестка — авто или вручную.',conferencesView());
+ setView('conferences','Конференции','Свои комнаты: сохранённые и на 4 часа. «Присоединиться», «Войти как гость» или гостевая ссылка. В настройках — звук, видео, фон, права участников и реакции. Повестка — только вручную.',conferencesView());
  setView('daily','Дэйли (Daily Standup)','Ежедневная синхронизация: комната в приложении или ссылка на конференцию, таймер 15 минут, повестка из блокеров и задач спринта, затем записи «вчера / сегодня / блокер».',dailyView());
  setView('grooming','Груминг бэклога','Backlog Refinement: комната в приложении или ссылка на конференцию и повестка из элементов, которые ещё не готовы к спринту. Дальше — оценка, декомпозиция и Definition of Ready.',groomingView());
  setView('demo','Демо спринта','Комната спринт-ревью: видео в приложении или ссылка на конференцию, повестка из пунктов демо и решения по инкременту. Ниже — приёмка задач и обратная связь. «Готово» в бэклоге само по себе приёмку не означает.',demoView());
@@ -6842,7 +6842,7 @@ function meetSprint(){try{const c=compute();return c&&c.cur?c.cur:1;}catch(e){re
 function meetReminders(){const now=Date.now();Object.keys(MEET_META||{}).forEach(id=>{const m=meetBag(id);const at=m.schedule&&m.schedule.at;if(!at)return;
   const t=Date.parse(at);if(!t||t<now||t>now+60*60*1000)return;const key='meetRemind:'+id+':'+at;if(sessionStorage.getItem(key))return;
   sessionStorage.setItem(key,'1');toast((MEET_META[id].title||id)+' через '+Math.max(1,Math.round((t-now)/60000))+' мин'+(m.schedule.who?' · '+m.schedule.who:''),7000);});}
-function meetBlank(){return {provider:'Телемост',url:'',host:'',rec:[],allowRec:true,recShare:true,wait:false,agendaMode:'auto',agenda:[]};}
+function meetBlank(){return {provider:'Телемост',url:'',host:'',rec:[],allowRec:true,recShare:true,wait:false,agendaMode:'manual',agenda:[]};}
 function meetTouch(id){if(id==='pi'){if(typeof sdocSave==='function')sdocSave();}else save();}
 function meetRefresh(id){if(id==='pi'){if(typeof streamFill==='function')streamFill('streampi');return;}views();activate(id);}
 function meetBag(id){
@@ -6857,7 +6857,7 @@ function meetBag(id){
 function meetSafeUrl(u){const s=String(u||'').trim();return /^https?:\/\//i.test(s)?s:'';}
 function meetFmt(sec){sec=Math.max(0,sec|0);return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 function meetAgendaBag(bag){if(!bag||typeof bag!=='object')return bag;
- if(bag.agendaMode!=='manual')bag.agendaMode='auto';
+ bag.agendaMode='manual';
  if(!Array.isArray(bag.agenda))bag.agenda=[];
  bag.agenda=bag.agenda.map(x=>String(x||'').trim()).filter(Boolean).slice(0,20);return bag;}
 function meetAgenda(id){const sp=meetSprint(),out=[];
@@ -6879,19 +6879,10 @@ function meetAgenda(id){const sp=meetSprint(),out=[];
   (SDOC.data.deps||[]).filter(d=>d.status==='Заблокирована').slice(0,4).forEach(d=>out.push('Зависимость '+(d.item||d.id||'')+' · '+(d.status||'')));
  }
  return out.slice(0,8);}
-function meetAgendaAuto(id){if(MEET_META[id])return meetAgenda(id);
- const sp=meetSprint(),out=[];
- const g=(ST.sprintGoals||[]).find(x=>+x.sprint===sp);
- if(g&&String(g.goal||'').trim())out.push('Цель спринта: '+String(g.goal).trim());
- (ST.tasks||[]).filter(t=>+t.sprint===sp&&t.status!=='Готово').slice(0,5).forEach(t=>out.push((t.id||'')+' '+(t.title||'')+' · '+(t.status||'в спринте')));
- (typeof mlBlockers==='function'?mlBlockers():[]).slice(0,3).forEach(b=>out.push('Блокер: '+b));
- if(!out.length)out.push('Статус спринта #'+sp+' · открытые задачи и блокеры');
- return out.slice(0,8);}
 function meetAgendaItems(id){let bag=null;
  if(MEET_META[id])bag=meetBag(id);
  else{const r=confRooms().find(x=>x.id===id);if(r)bag=meetAgendaBag(r);}
- if(bag&&bag.agendaMode==='manual')return (bag.agenda||[]).slice(0,20);
- return meetAgendaAuto(id);}
+ return bag?(bag.agenda||[]).slice(0,20):[];}
 function mlMeetTabUrl(id){const base=(location.href.split('#')[0]||'').split('?')[0]||(location.origin+location.pathname);
  const team=(typeof curTeam==='function'?curTeam():'')||'';
  return base+'?meet='+encodeURIComponent(id)+(team?'&team='+encodeURIComponent(team):'')+'#meet/'+encodeURIComponent(id);}
@@ -6903,22 +6894,10 @@ function openMeetTab(id,e,guest){if(e){try{e.preventDefault();e.stopPropagation(
  toast('Разрешите всплывающие окна, чтобы открыть комнату в новой вкладке');return false;}
 function confAgendaBox(id,bag,onSave){meetAgendaBag(bag);const ro=!PERM.canEdit;
  const box=document.createElement('div');box.className='conf-agenda';
- const paint=()=>{const items=meetAgendaItems(id);const manual=bag.agendaMode==='manual';
+ const paint=()=>{
   box.innerHTML='<p class="ctitle" style="margin:0 0 4px">Повестка</p>'
-   +'<div class="conf-ag-modes">'
-   +'<label><input type="radio" name="ag-'+esc(id)+'" value="auto"'+(manual?'':' checked')+(ro?' disabled':'')+'> Авто</label>'
-   +'<label><input type="radio" name="ag-'+esc(id)+'" value="manual"'+(manual?' checked':'')+(ro?' disabled':'')+'> Вручную</label>'
-   +(!ro?'<button type="button" class="btn" data-ag-fill>'+(manual?'Заполнить из авто':'Скопировать в ручную')+'</button>':'')
-   +'</div>'
-   +(manual
-     ?('<textarea data-ag-text placeholder="Один пункт — одна строка"'+(ro?' readonly':'')+'>'+esc((bag.agenda||[]).join('\n'))+'</textarea>'
-       +'<p class="mnote" style="margin:4px 0 0">Правьте список и уйдите с поля — сохранится.</p>')
-     :(items.length?'<ul class="meet-agenda">'+items.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'<p class="mnote">Пока не из чего собрать — появятся задачи спринта, цели и блокеры.</p>'));
-  box.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=()=>{bag.agendaMode=r.value==='manual'?'manual':'auto';
-   if(typeof onSave==='function')onSave();paint();if(typeof mlAgendaPaint==='function')mlAgendaPaint();});
-  const fill=box.querySelector('[data-ag-fill]');
-  if(fill)fill.onclick=()=>{const auto=meetAgendaAuto(id);bag.agenda=auto.slice();bag.agendaMode='manual';
-   if(typeof onSave==='function')onSave();paint();toast('Повестка заполнена из данных приложения');if(typeof mlAgendaPaint==='function')mlAgendaPaint();};
+   +'<textarea data-ag-text placeholder="Один пункт — одна строка"'+(ro?' readonly':'')+'>'+esc((bag.agenda||[]).join('\n'))+'</textarea>'
+   +'<p class="mnote" style="margin:4px 0 0">'+(ro?'Только просмотр.':'Правьте список и уйдите с поля — сохранится. Пусто — без повестки.')+'</p>';
   const ta=box.querySelector('[data-ag-text]');
   if(ta&&!ro){const saveTxt=()=>{bag.agenda=String(ta.value||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,20);bag.agendaMode='manual';
    if(typeof onSave==='function')onSave();if(typeof mlAgendaPaint==='function')mlAgendaPaint();};
@@ -8040,7 +8019,7 @@ function conferencesView(){meetReminders();if(typeof sdocLoad==='function'&&!(ty
   form.querySelector('[data-conf-create]').onclick=()=>{const title=(form.querySelector('[data-conf-title]').value||'').trim();if(!title){toast('Укажите название');return;}
    const mode=form.querySelector('[data-conf-mode]').value;
    const id='c'+Math.random().toString(36).slice(2,10);const now=Date.now();
-   confRooms().push({id:id,title:title,mode:mode,host:AUTH.username||AUTH.user||'',sprint:0,allowRec:true,recShare:true,wait:false,needHost:false,webinar:false,pass:'',passGuests:false,rights:mlNormalizeRights(meetPrefs().rights),exp:mode==='instant'?now+4*3600*1000:0,rec:[],agendaMode:'auto',agenda:[]});
+   confRooms().push({id:id,title:title,mode:mode,host:AUTH.username||AUTH.user||'',sprint:0,allowRec:true,recShare:true,wait:false,needHost:false,webinar:false,pass:'',passGuests:false,rights:mlNormalizeRights(meetPrefs().rights),exp:mode==='instant'?now+4*3600*1000:0,rec:[],agendaMode:'manual',agenda:[]});
    try{sessionStorage.setItem('confHubTab','rooms');}catch(e){}save();views();activate('conferences');toast(mode==='instant'?'Комната открыта на 4 часа':'Комната сохранена');};
   roomsPane.appendChild(form);}
  function group(title,nodes){const c=document.createElement('div');c.className='card';c.style.marginTop='12px';c.innerHTML='<p class="ctitle">'+title+'</p>';
@@ -8927,13 +8906,15 @@ const NAV=[
  {g:'Аккаунт',items:[['profile','Мой профиль','👤']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.4.0';const APP_DATE='2026-12-18';
+const APP_VERSION='1.4.1';const APP_DATE='2026-12-18';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.4.1',date:'2026-12-18',items:[
+   'Конференции: повестка только вручную — убраны режим «Авто» и подстановка задач/блокеров при создании комнаты.']},
 {v:'1.4.0',date:'2026-12-18',items:[
    'Конференции: убраны карточки ритуалов (дэйли/груминг/демо/ретро/PI); остаются сохранённые и мгновенные комнаты.',
    'Гость: на карточке — «Войти как гость» и «Гостевая ссылка» (?guest=1).',
