@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.3.1', r['ver']
+            assert r['ver'] == '1.4.0', r['ver']
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
             assert r['key'] == 'vksapp:t1', r['key']
@@ -557,17 +557,23 @@ def main():
                 {id:'cold01',title:'Старая',mode:'instant',exp:1,rec:[]}
               ];
               const left=confRooms().map(x=>x.id);
-              const pol=meetPolicy('daily');
-              const pi=meetPolicy('pi');
               views(); activate('conferences');
               const root=document.querySelector('#v_conferences');
               const text=root?root.textContent:'';
               const join=root&&root.querySelector('.conf-card .btn.primary');
+              const guest=root&&root.querySelector('[data-meet-guest]');
+              const glink=root&&root.querySelector('[data-guest-link]');
+              const guestUrl=typeof mlGuestTabUrl==='function'?mlGuestTabUrl('cplan01'):'';
               ST.rooms=prev;
-              return {left:left.join(','), pol:!!(pol&&pol.ritual&&pol.title), pi:!!(pi&&pi.id==='pi'),
-                vks:text.indexOf('ВКС')>=0, saved:text.indexOf('Планёрка команды')>=0, gone:text.indexOf('Старая')<0,
+              return {left:left.join(','),
+                ritualGone:text.indexOf('Дэйли')<0 && text.indexOf('Груминг')<0 && text.indexOf('PI Planning')<0,
+                noRitualGroup:text.indexOf('та же комната, что в церемонии')<0,
+                saved:text.indexOf('Планёрка команды')>=0, gone:text.indexOf('Старая')<0,
                 join:!!join && getComputedStyle(join).display!=='none' && (join.getAttribute('href')||'').indexOf('?meet=')>=0,
+                guest:!!guest && /гость/i.test(guest.textContent||''),
+                glink:!!glink && guestUrl.indexOf('guest=1')>=0 && guestUrl.indexOf('meet=cplan01')>=0,
                 agenda:text.indexOf('Повестка')>=0 && text.indexOf('Авто')>=0,
+                ai:!!document.getElementById('ml_chat_ai'),
                 gallery:!!document.getElementById('ml_view_gallery'),
                 chat:!!document.getElementById('ml_chat'),
                 hand:!!document.getElementById('ml_hand'),
@@ -603,14 +609,15 @@ def main():
                   mlRemoveCustom(id);localStorage.removeItem('vksapp:backgrounds');return ok;})()};
             }""")
             assert r['left']=='cplan01', r
-            assert r['pol'] and r['pi'] and r['vks'] and r['saved'] and r['gone'], r
-            assert r['join'] and r['agenda'] and r['gallery'] and r['chat'] and r['hand'] and r['poll'] and r['halls'] and r['bg'], r
+            assert r['ritualGone'] and r['noRitualGroup'] and r['saved'] and r['gone'], r
+            assert r['join'] and r['guest'] and r['glink'] and r['agenda'] and r['ai'], r
+            assert r['gallery'] and r['chat'] and r['hand'] and r['poll'] and r['halls'] and r['bg'], r
             assert r['add'] and r['kinds']>=24 and r['kitchen'] and r['custom'], r
             assert 'Звук' in r['sets'] and 'Видео' in r['sets'] and 'Фон на встрече' in r['sets'], r
             assert 'Права участников' in r['sets'] and 'Реакции' in r['sets'], r
             assert r['sheet']=='Звук|Видео|Фон на встрече|Права участников|Реакции', r
             assert r['reacts']>=32 and r['rights']['locked'] and r['rights']['mic'] and r['rights']['chat'] and r['rights']['shown']>=32, r
-        case('conferences: section lists VKS and saved rooms', t_conferences_section)
+        case('conferences: saved rooms, guest join/link, no ritual cards', t_conferences_section)
 
         def t_lobby_buttons():
             r = page.evaluate("""()=>{
@@ -2163,23 +2170,26 @@ def main():
         # ---- Profile: «Мой профиль» — who am I, my work/time, mentions, settings; server binding & own password ----
         def t_profile():
             r = page.evaluate("""async()=>{const errs=[];const h=e=>errs.push(String(e.message||e.reason||e));window.addEventListener('error',h);
-             const KEY=()=>%(KEY)s,keepMe=lsGetS(KEY(),''),keepFetch=window.fetch,keepAuth=Object.assign({},AUTH),keepBoard=JSON.stringify(ST.board||{});
-             try{setPerm('editor');applyPerms();lsSetS(KEY(),'');views();activate('dash');
+             const KEY=()=>%(KEY)s,keepMe=lsGetS(KEY(),''),keepFetch=window.fetch,keepAuth=Object.assign({},AUTH),keepAv=lsGetS('vksapp:avatar','');
+             try{setPerm('editor');applyPerms();lsSetS(KEY(),'');lsSetS('vksapp:avatar','{}');views();activate('conferences');
               document.getElementById('profbtn').click();const opened=CURV==='profile';
               const tabs=[...document.querySelectorAll('#v_profile > .hub-tabs [data-hubv]')].map(b=>b.dataset.hubv);
-              const noMe=!!document.querySelector('#prof_root .md-empty');const me=ST.team[0].name;
+              const me=ST.team[0].name;
               const sel=document.querySelector('#prof_root [data-pf=me]');sel.value=me;sel.dispatchEvent(new Event('change',{bubbles:true}));
               await new Promise(r=>setTimeout(r,80));
               const stored=lsGetS(KEY(),'')===me&&mdMe()===me;
-              const open=ST.tasks.filter(t=>t.type!=='Эпик'&&t.assignee===me&&t.status!=='Готово').length;
               const head=[...document.querySelectorAll('#prof_root .md-h')].map(x=>x.textContent);
-              const workOk=head.some(x=>x==='Моя работа — открытых задач: '+open);
-              const it=(ST.board.items=ST.board.items||[]);it.push({id:'pf-test',t:'sticky',x:0,y:0,w:100,h:80,text:'Тест',comments:[{id:'c1',a:'Петрова М.',t:'@'+me+' посмотри, пожалуйста',ts:'2026-09-10T10:00:00Z',m:[me]}]});
-              views();activate('profile');const ment=[...document.querySelectorAll('#prof_root .md-li[data-mdgo=board]')].some(b=>b.textContent.includes('посмотри'));
+              const cardsOk=['Кто я','Мои комнаты','Встреча по умолчанию','Настройки'].every(x=>head.some(h=>h.indexOf(x)===0||h===x));
+              const noPlan=!head.some(x=>/Моя работа|Моё время|Упоминания|стримы/.test(x));
+              const avBtn=!!document.querySelector('#prof_root [data-pf=avpick]');
+              const colorBtn=document.querySelector('#prof_root [data-avc]');
+              if(colorBtn){colorBtn.click();await new Promise(r=>setTimeout(r,40));}
+              const avColor=(avGet().color||'')===(colorBtn&&colorBtn.getAttribute('data-avc'));
+              const mic=document.querySelector('#prof_root [data-pf=micOn]');const mic0=mic.checked;mic.checked=!mic0;mic.dispatchEvent(new Event('change',{bubbles:true}));
+              const micSaved=meetPrefs().micOn===!mic0;mic.checked=mic0;mic.dispatchEvent(new Event('change',{bubbles:true}));
               const localPw=!document.querySelector('#prof_root [data-pw]');
               const d0=document.body.classList.contains('dense');document.querySelector('#prof_root [data-pf=dense]').click();const d1=document.body.classList.contains('dense');
               document.querySelector('#prof_root [data-pf=dense]').click();const dense=!d0&&d1&&!document.body.classList.contains('dense')&&CURV==='profile';
-              // сервер: привязка в учётной записи и смена пароля (ответы сервера подменены)
               const calls=[];let pwStatus=204;
               window.fetch=(u,o)=>{const s=String(u);const J=(x,st)=>Promise.resolve(new Response(x==null?null:JSON.stringify(x),{status:st||200,headers:{'Content-Type':'application/json'}}));
                if(s.includes('api/auth/me/password')){calls.push(['pw',JSON.parse(o.body)]);return pwStatus===204?J(null,204):J({error:'wrong_password'},pwStatus);}
@@ -2194,21 +2204,22 @@ def main():
               set('new','New-pass-2');set('rep','New-pass-2');await profPassword();const okM=msg();
               pwStatus=403;set('old','bad');set('new','New-pass-3');set('rep','New-pass-3');await profPassword();const badM=msg();
               uiMenuSync();const lo=document.getElementById('logoutbtn').style.display!=='none';
-              return {opened,tabs,noMe,stored,workOk,head,ment,localPw,dense,srvMe,calls:calls.map(c=>c[0]),meBody:calls[0]&&calls[0][1],pwBody:(calls.find(c=>c[0]==='pw')||[])[1],mism,shortM,okM,badM,lo,errs};
+              const aiHelp=typeof mlAiAnswer==='function'&&/помощ|саммари|повест/i.test(mlAiAnswer('@ассистент помощь'));
+              return {opened,tabs,stored,cardsOk,noPlan,avBtn,avColor,micSaved,localPw,dense,srvMe,calls:calls.map(c=>c[0]),meBody:calls[0]&&calls[0][1],pwBody:(calls.find(c=>c[0]==='pw')||[])[1],mism,shortM,okM,badM,lo,aiHelp,errs};
              }catch(e){return 'ERR:'+e.message;}
-             finally{window.removeEventListener('error',h);window.fetch=keepFetch;Object.assign(AUTH,keepAuth);ST.board=JSON.parse(keepBoard);lsSetS(KEY(),keepMe);uiMenuSync();views();activate('dash');}}""" % {'KEY': "'me:'+curTeam()"})
+             finally{window.removeEventListener('error',h);window.fetch=keepFetch;Object.assign(AUTH,keepAuth);lsSetS(KEY(),keepMe);lsSetS('vksapp:avatar',keepAv);uiMenuSync();views();activate('conferences');}}""" % {'KEY': "'me:'+curTeam()"})
             assert isinstance(r, dict), 'profile failed: ' + str(r)
             assert not r['errs'], 'page errors: ' + str(r['errs'][:3])
             assert r['opened'] and r['tabs'] == [], 'profile opens from the user menu as its own section: ' + str(r)
-            assert r['noMe'] and r['stored'], 'member binding: prompt when unset, stored after choice'
-            assert r['workOk'] and {'Кто я', 'Моё время', 'Настройки'} <= set(r['head']), 'profile cards: ' + str(r['head'])
-            assert r['ment'], 'board @mention shows in profile'
+            assert r['stored'], 'member binding stored after choice'
+            assert r['cardsOk'] and r['noPlan'], 'profile cards for VKS: ' + str(r)
+            assert r['avBtn'] and r['avColor'] and r['micSaved'], 'avatar + meet defaults: ' + str(r)
             assert r['localPw'] and r['dense'], 'local mode: no password form; settings toggle density'
             assert r['srvMe'] and r['meBody'] == {'member': r['meBody']['member']} and r['meBody']['member'], 'server binding wins over the browser choice: ' + str(r)
             assert r['calls'].count('pw') == 2 and r['pwBody'] == {'oldPassword': 'Old-pass-1', 'newPassword': 'New-pass-2'}, 'password requests: ' + str(r)
             assert 'не совпадают' in r['mism'] and '8 символов' in r['shortM'] and 'изменён' in r['okM'] and 'неверно' in r['badM'], str(r)
-            assert r['lo'], 'logout visible in the user menu with server session'
-        case('profile: who am I, my work/time, mentions, settings, server binding & own password', t_profile)
+            assert r['lo'] and r['aiHelp'], 'logout + AI helper'
+        case('profile: avatar, rooms, meet defaults, settings, server binding & password', t_profile)
 
         # ---- Viewer: personal controls (profile, «Я —», Gantt view) stay usable in read-only mode ----
         def t_viewer_free():
