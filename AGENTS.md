@@ -133,11 +133,12 @@ make test-frontend   # frontend:  python tests/frontend/run_e2e.py     (Playwrig
   Релиз не завершён, пока Dropbox не совпадает с выпущенной версией.
   Папка — git-клон (`origin` → `github.com/neoandrey1985/VKS`). Первый раз:
   `cd C:\Users\Андрей\Dropbox && git clone https://github.com/neoandrey1985/VKS.git VKS`.
-  - **Текст** (`frontend/index.html`, тесты, скрипты, `AGENTS.md`, …) — через Dropbox MCP (`delete` + `create_file`).
-  - **Бинарники** (`.docx`/`.pptx`/`.mp4`/`.xlsx`) и **`frontend/docs/`** — Dropbox MCP **не умеет** их загружать
-    (только UTF-8 текст, лимит 5 MB). Единственный способ: в клоне на Windows выполнить
+  - **Текст** (`frontend/index.html`, тесты, скрипты, `AGENTS.md`, …) — через Dropbox MCP (`delete` + `create_file`), без отдельного подтверждения.
+  - **Бинарники** (`.docx`/`.pptx`/`.mp4`/`.xlsx`) и **`frontend/docs/`** — Dropbox MCP их не загружает.
+    Автоматически: workflow `.github/workflows/dropbox-binaries.yml` + секрет `DROPBOX_ACCESS_TOKEN`
+    (скрипт `scripts/sync_dropbox_binaries.sh`). Запасной путь на Windows:
     `powershell -ExecutionPolicy Bypass -File .\scripts\sync_dropbox_clone.ps1`
-    (или `git fetch origin && git reset --hard origin/main`). Это обновляет и корень, и `frontend\docs`.
+    (или `git fetch origin && git reset --hard origin/main`).
   - После sync **проверь** через Dropbox MCP `get_file_metadata`: размер
     `/VKS/frontend/docs/…` (pptx/mp4) должен совпасть с файлами в репозитории.
 - **Обязательно обновляй локально развёрнутое приложение** до только что выпущенной версии в том же цикле:

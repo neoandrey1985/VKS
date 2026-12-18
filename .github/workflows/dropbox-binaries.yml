@@ -1,0 +1,37 @@
+name: Dropbox binaries
+
+# Uploads .docx / .pptx / .mp4 to Dropbox /VKS after main changes.
+# One-time setup: GitHub → Settings → Secrets and variables → Actions
+# → New repository secret → DROPBOX_ACCESS_TOKEN
+# (https://www.dropbox.com/developers/apps → Generate access token, files.content.write).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.docx'
+      - '**.pptx'
+      - '**.mp4'
+      - '**.xlsx'
+      - 'frontend/docs/**'
+      - 'scripts/sync_dropbox_binaries.sh'
+      - '.github/workflows/dropbox-binaries.yml'
+  workflow_dispatch:
+
+jobs:
+  upload:
+    name: Upload binaries to Dropbox /VKS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload to Dropbox
+        env:
+          DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$DROPBOX_ACCESS_TOKEN" ]; then
+            echo "::warning::Secret DROPBOX_ACCESS_TOKEN is not set — binary Dropbox sync skipped."
+            echo "Add it under Settings → Secrets and variables → Actions, then re-run this workflow."
+            exit 0
+          fi
+          chmod +x scripts/sync_dropbox_binaries.sh
+          ./scripts/sync_dropbox_binaries.sh
