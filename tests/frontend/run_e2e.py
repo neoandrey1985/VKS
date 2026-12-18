@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.4.0', r['ver']
+            assert r['ver'] == '1.4.1', r['ver']
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
             assert r['key'] == 'vksapp:t1', r['key']
@@ -572,7 +572,20 @@ def main():
                 join:!!join && getComputedStyle(join).display!=='none' && (join.getAttribute('href')||'').indexOf('?meet=')>=0,
                 guest:!!guest && /гость/i.test(guest.textContent||''),
                 glink:!!glink && guestUrl.indexOf('guest=1')>=0 && guestUrl.indexOf('meet=cplan01')>=0,
-                agenda:text.indexOf('Повестка')>=0 && text.indexOf('Авто')>=0,
+                agenda:text.indexOf('Повестка')>=0 && text.indexOf('Авто')<0 && !!root.querySelector('.conf-agenda textarea[data-ag-text]'),
+                agendaEmpty:(()=>{
+                  const prevRooms=ST.rooms?ST.rooms.slice():[];
+                  ST.rooms=[{id:'cempty01',title:'Пустая повестка',mode:'saved',host:'admin',agendaMode:'auto',agenda:[]}];
+                  views(); activate('conferences');
+                  const card=document.querySelector('#v_conferences .conf-card');
+                  const ta=card&&card.querySelector('textarea[data-ag-text]');
+                  const body=card?card.textContent:'';
+                  const items=typeof meetAgendaItems==='function'?meetAgendaItems('cempty01'):null;
+                  const ok=!!ta && ta.value==='' && Array.isArray(items) && items.length===0
+                    && body.indexOf('T-05')<0 && body.indexOf('Авто')<0 && body.indexOf('Вручную')<0;
+                  ST.rooms=prevRooms; views(); activate('conferences');
+                  return ok;
+                })(),
                 ai:!!document.getElementById('ml_chat_ai'),
                 gallery:!!document.getElementById('ml_view_gallery'),
                 chat:!!document.getElementById('ml_chat'),
@@ -610,7 +623,7 @@ def main():
             }""")
             assert r['left']=='cplan01', r
             assert r['ritualGone'] and r['noRitualGroup'] and r['saved'] and r['gone'], r
-            assert r['join'] and r['guest'] and r['glink'] and r['agenda'] and r['ai'], r
+            assert r['join'] and r['guest'] and r['glink'] and r['agenda'] and r['agendaEmpty'] and r['ai'], r
             assert r['gallery'] and r['chat'] and r['hand'] and r['poll'] and r['halls'] and r['bg'], r
             assert r['add'] and r['kinds']>=24 and r['kitchen'] and r['custom'], r
             assert 'Звук' in r['sets'] and 'Видео' in r['sets'] and 'Фон на встрече' in r['sets'], r
