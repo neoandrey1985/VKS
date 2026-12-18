@@ -22,9 +22,11 @@ $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $arg = "-NoProfile -ExecutionPolicy Bypass -File `"$Update`""
 
 $action = New-ScheduledTaskAction -Execute $ps -Argument $arg
+# Task Scheduler rejects TimeSpan.MaxValue (P99999999D...). Use ~10 years.
+$repeatFor = New-TimeSpan -Days 3650
 $triggers = @(
   (New-ScheduledTaskTrigger -AtLogOn),
-  (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -RepetitionInterval (New-TimeSpan -Minutes $EveryMinutes) -RepetitionDuration ([TimeSpan]::MaxValue))
+  (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -RepetitionInterval (New-TimeSpan -Minutes $EveryMinutes) -RepetitionDuration $repeatFor)
 )
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
