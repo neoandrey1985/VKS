@@ -178,6 +178,11 @@ public class StateService {
                 try { s.board = mapper.readTree(bdoc.data); } catch (Exception ignore) {}
             }
         });
+        boardDoc.findById(2).ifPresent(bdoc -> {
+            if (bdoc.data != null && !bdoc.data.isBlank()) {
+                try { s.roomBoards = mapper.readTree(bdoc.data); } catch (Exception ignore) {}
+            }
+        });
         return s;
     }
 
@@ -318,6 +323,11 @@ public class StateService {
         if (s.board != null && !s.board.isNull()) {
             BoardDoc bd = boardDoc.findById(1).orElseGet(() -> { BoardDoc nb = new BoardDoc(); nb.id = 1; return nb; });
             try { bd.data = mapper.writeValueAsString(s.board); } catch (Exception e) { bd.data = null; }
+            boardDoc.save(bd);
+        }
+        if (s.roomBoards != null && !s.roomBoards.isNull()) {
+            BoardDoc bd = boardDoc.findById(2).orElseGet(() -> { BoardDoc nb = new BoardDoc(); nb.id = 2; return nb; });
+            try { bd.data = mapper.writeValueAsString(s.roomBoards); } catch (Exception e) { bd.data = null; }
             boardDoc.save(bd);
         }
 
@@ -465,12 +475,32 @@ public class StateService {
             if (extra.isEmpty()) return null;
             String json = mapper.writeValueAsString(extra);
             if (json.length() <= 16000) return json;
+            trimProtocol(extra.get("protocol"));
+            json = mapper.writeValueAsString(extra);
+            if (json.length() <= 16000) return json;
             extra.remove("chat");
-            extra.remove("protocol");
+            json = mapper.writeValueAsString(extra);
+            if (json.length() <= 16000) return json;
+            trimProtocol(extra.get("protocol"));
             json = mapper.writeValueAsString(extra);
             return json.length() <= 16000 ? json : null;
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    /** Keep the latest transcript lines so a long meeting still fits the extra column. */
+    private void trimProtocol(Object raw) {
+        if (!(raw instanceof com.fasterxml.jackson.databind.node.ArrayNode arr)) return;
+        while (arr.size() > 4) arr.remove(0);
+        for (JsonNode node : arr) {
+            if (!(node instanceof com.fasterxml.jackson.databind.node.ObjectNode obj)) continue;
+            JsonNode tr = obj.get("transcript");
+            if (tr instanceof com.fasterxml.jackson.databind.node.ArrayNode lines && lines.size() > 20) {
+                com.fasterxml.jackson.databind.node.ArrayNode keep = mapper.createArrayNode();
+                for (int i = lines.size() - 20; i < lines.size(); i++) keep.add(lines.get(i));
+                obj.set("transcript", keep);
+            }
         }
     }
 

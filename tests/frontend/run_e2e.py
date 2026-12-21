@@ -76,9 +76,9 @@ def main():
             })""")
             assert r['title'] == 'Конференции ВКС', r['title']
             assert 'Конференции ВКС' in r['brand'], r['brand']
-            assert r['ids'] == ['conferences', 'profile'], r['ids']
+            assert r['ids'] == ['conferences', 'board', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.8.1', r['ver']
+            assert r['ver'] == '1.9.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -87,7 +87,7 @@ def main():
 
         # ---- 1. smoke: EVERY NAV section renders (auto-discovered) ----
         sections = page.evaluate("()=>NAV.flatMap(g=>g.items.map(i=>i[0]))")
-        assert sections == ['conferences', 'profile'], 'menu is conferences, profile: ' + str(sections)
+        assert sections == ['conferences', 'board', 'profile'], 'menu is conferences, board, profile: ' + str(sections)
         print(f'  (auto-discovered {len(sections)} sections)')
         for sid in sections:
             def t_sec(sid=sid):
@@ -727,12 +727,58 @@ def main():
               return {sched:text.indexOf('Расписание')>=0 && hasAt,
                 invite:invite.indexOf('Планёрка')>=0 && invite.indexOf('Анна')>=0 && invite.indexOf('meet=clife01')>=0,
                 proto:proto.indexOf('привет')>=0 && proto.indexOf('Анна')>=0 && proto.indexOf('да')>=0,
+                results:(()=>{
+                  const prevRooms=ST.rooms?ST.rooms.slice():[];
+                  ST.rooms=[{id:'cres01',title:'Итоги',mode:'saved',host:'admin',
+                    protocol:[{at:Date.now(),title:'Итоги',durationSec:120,who:['Анна'],summary:'Решили выпустить.',transcript:[{who:'Анна',text:'начинаем'}],actions:[]}],
+                    rec:[{sprint:0,url:'https://example.com/rec.webm'}]}];
+                  views(); activate('conferences');
+                  const card=document.querySelector('#v_conferences .conf-card');
+                  const box=card&&card.querySelector('.conf-results');
+                  const text=box?box.textContent:'';
+                  const ok=!!box && text.indexOf('Итоги встречи')>=0 && text.indexOf('Решили выпустить.')>=0
+                    && text.indexOf('Анна: начинаем')>=0 && !!box.querySelector('[data-conf-play]');
+                  ST.rooms=prevRooms; views(); activate('conferences');
+                  return ok;
+                })(),
                 ics:ics.indexOf('BEGIN:VEVENT')>=0 && ics.indexOf('Планёрка')>=0,
                 hist:text.indexOf('История встреч')>=0 && text.indexOf('Протокол и чат')>=0,
                 recs:text.indexOf('Записи')>=0 && text.indexOf('Скачать')>=0, open:open, subOk:subOk, sub:sub};
             }""")
-            assert r['sched'] and r['invite'] and r['proto'] and r['ics'] and r['hist'] and r['recs'] and r['open'] and r['subOk'], r
+            assert r['sched'] and r['invite'] and r['proto'] and r['ics'] and r['hist'] and r['recs'] and r['open'] and r['subOk'] and r['results'], r
         case('conferences: schedule, invite, history, protocol and recordings', t_meeting_lifecycle)
+
+        def t_notes_and_meet_board():
+            r = page.evaluate("""()=>{
+              const m=document.getElementById('meetlive');
+              const lobby=document.getElementById('ml_lobby');
+              const stage=document.getElementById('ml_stage');
+              m.classList.add('open'); if(lobby)lobby.hidden=true; if(stage)stage.hidden=false;
+              LIVE.ritual='cplan01'; LIVE.guest=false; LIVE.canPublish=true; LIVE.trOn=false;
+              setPerm('editor'); applyPerms();
+              mlTranscriptToggle();
+              const side=document.getElementById('ml_side');
+              const pane=document.querySelector('#ml_side [data-side-pane="tr"]');
+              const visible=!!(side && side.hidden===false && pane && pane.hidden===false);
+              const status=(document.getElementById('ml_tr_status')||{}).textContent||'';
+              LIVE.trOn=false; try{mlSpeechSync();}catch(e){}
+              const teamBefore=(ST.board&&ST.board.items||[]).length;
+              mlOpenMeetBoard();
+              const host=document.getElementById('ml_fullboard_host');
+              const boardOpen=!!(host && host.hidden===false && host.querySelector('.brd-wrap svg'));
+              const scoped=brdScopeId()==='cplan01';
+              brdAdd({id:'meet_e2e',t:'sticky',x:0,y:0,w:120,h:80,fill:'#FFE066',text:'meet',author:'test'});
+              const meetHas=!!(ST.roomBoards&&ST.roomBoards.cplan01&&(ST.roomBoards.cplan01.items||[]).some(x=>x.id==='meet_e2e'));
+              const teamSame=((ST.board&&ST.board.items)||[]).length===teamBefore;
+              mlCloseMeetBoard();
+              const closed=!!(host && host.hidden && brdScopeId()==='');
+              m.classList.remove('open'); if(stage)stage.hidden=true;
+              return {visible:visible, status:status, boardOpen:boardOpen, scoped:scoped, meetHas:meetHas, teamSame:teamSame, closed:closed,
+                fullBtn:!!document.getElementById('ml_fullboard')};
+            }""")
+            assert r['visible'] and 'конспект' in r['status'].lower(), r
+            assert r['boardOpen'] and r['scoped'] and r['meetHas'] and r['teamSame'] and r['closed'] and r['fullBtn'], r
+        case('conferences: transcript panel and meeting board stay on this room', t_notes_and_meet_board)
 
         def t_access_mobile():
             r = page.evaluate("""()=>{
@@ -1122,7 +1168,7 @@ def main():
               ok('deps',typeof depConflictList==='function'&&typeof releaseComp==='function'&&typeof scInRange==='function','deps/releases');
               activate('dash');
               return {n:ids.length,fail};}""")
-            assert r['n'] == 2, 'NAV should be conferences, profile: ' + str(r['n'])
+            assert r['n'] == 3, 'NAV should be conferences, board, profile: ' + str(r['n'])
             assert not r['fail'], 'behavioral gaps: ' + ' | '.join(r['fail'][:12])
         case('nav: behavioral checks for every NAV section + automations', t_nav_behavioral)
 
@@ -2305,7 +2351,7 @@ def main():
             assert r['lazyBefore'] > 0 and r['lazyAfter'] == 0, 'hidden sections must build on open: ' + str(r)
             assert r['allTitles'], 'every section keeps its title (assistant/search) without being built'
             assert r['covered'], 'every NAV section must be reachable from the compact menu'
-            assert r['entries'] == 2, 'compact menu should list VKS + profile, got ' + str(r['entries'])
+            assert r['entries'] == 3, 'compact menu should list conferences, board and profile, got ' + str(r['entries'])
             assert r['createHidden'], 'planning create button stays hidden'
             assert r['found'] == ['Конференции'], 'search must find conferences: ' + str(r['found'])
             assert r['qcOk'], 'quick create must add a task to the current sprint'

@@ -83,8 +83,12 @@ public class BoardSocketHandler extends TextWebSocketHandler {
     }
 
     private static String room(WebSocketSession s) {
-        Object t = s == null ? null : s.getAttributes().get("team");
-        return t == null ? "" : t.toString();
+        if (s == null) return "";
+        Object t = s.getAttributes().get("team");
+        Object b = s.getAttributes().get("board");
+        String team = t == null ? "" : t.toString();
+        String board = b == null ? "" : b.toString();
+        return team + "|" + board;
     }
 
     private void send(WebSocketSession s, String msg) {
