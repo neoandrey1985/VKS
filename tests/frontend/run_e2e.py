@@ -128,6 +128,9 @@ def main():
             assert all(ord(ch) < 128 for ch in script), 'Windows update script must stay ASCII so PowerShell 5.1 can parse it without a BOM'
             assert '0x041A' in script and 'conflicted copy' in script and "Invoke-Compose @('build')" in script, 'Windows update must remove conflict copies and build before stopping containers'
             assert script.index("Invoke-Compose @('build')") < script.index("Invoke-Compose @('down')"), 'Windows update must build before compose down'
+            assert '--noproxy' in script and 'http://localhost:8092/' in script and 'Get-ContainerPage' in script, 'Windows update must read the page without a proxy and check nginx inside the container'
+            compose = open(os.path.join(ROOT, 'docker-compose.yml'), encoding='utf-8').read()
+            assert 'AUDIT_DB_URL: jdbc:postgresql://db:5432/vks' in compose, 'API audit database must use the compose Postgres host'
         case('deploy: Dropbox conflict copies do not stop the Java image build', t_conflict_copies)
 
         # ---- 3b. assistant knows the whole app (self-training regression) ----
