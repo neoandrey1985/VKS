@@ -16,8 +16,10 @@
 #      publish proxy, so an update that is still running the previous
 #      script starts that proxy after git reset. Media stays on 7893/7894.
 #      The publish proxy also opens spare port 28092. If Windows accepts
-#      8092 and sends no HTTP response, this script releases 8092 and
-#      forwards localhost:8092 to 28092.
+#      8092 and sends no HTTP response, this script releases 8092, waits
+#      until that port is free, and forwards localhost:8092 to 28092.
+#      The forwarder retries the bind: Docker Desktop can keep 8092 busy
+#      for a few seconds after the publish container releases it.
 #      TURN ports stay in docker-compose.turn.yml:
 #      Docker Desktop can refuse those UDP ports and leave 8092 closed.
 #   5. Wait until the page APP_VERSION matches frontend\index.html
@@ -228,7 +230,38 @@ function Get-ForwardPidPath {
   return (Join-Path $env:TEMP 'vks-port-forward.pid')
 }
 
+function Get-ForwardReadyPath {
+  return (Join-Path $env:TEMP 'vks-port-forward.ready')
+}
+
+function Get-ForwardLogPath {
+  return (Join-Path $env:TEMP 'vks-port-forward.log')
+}
+
+function Show-ForwardLog {
+  $logPath = Get-ForwardLogPath
+  if (-not (Test-Path -LiteralPath $logPath)) { return }
+  Say 'Last port-forward log lines:'
+  Get-Content -LiteralPath $logPath -Tail 12 -ErrorAction SilentlyContinue | ForEach-Object { Say ("  " + $_) }
+}
+
+function Test-PortForwardAlive {
+  $pidPath = Get-ForwardPidPath
+  if (-not (Test-Path -LiteralPath $pidPath)) { return $false }
+  $raw = (Get-Content -LiteralPath $pidPath -Raw).Trim()
+  $forwardPid = 0
+  if (-not [int]::TryParse($raw, [ref]$forwardPid)) { return $false }
+  $proc = Get-Process -Id $forwardPid -ErrorAction SilentlyContinue
+  if (-not $proc) { return $false }
+  if ($proc.ProcessName -notmatch '^(powershell|pwsh)$') { return $false }
+  return $true
+}
+
 function Stop-PortForward {
+  $readyPath = Get-ForwardReadyPath
+  if (Test-Path -LiteralPath $readyPath) {
+    Remove-Item -LiteralPath $readyPath -Force -ErrorAction SilentlyContinue
+  }
   $pidPath = Get-ForwardPidPath
   if (-not (Test-Path -LiteralPath $pidPath)) { return }
   $raw = (Get-Content -LiteralPath $pidPath -Raw).Trim()
@@ -236,9 +269,21 @@ function Stop-PortForward {
   $forwardPid = 0
   if (-not [int]::TryParse($raw, [ref]$forwardPid)) { return }
   $proc = Get-Process -Id $forwardPid -ErrorAction SilentlyContinue
-  if ($proc) {
+  if ($proc -and $proc.ProcessName -match '^(powershell|pwsh)$') {
     Stop-Process -Id $forwardPid -Force -ErrorAction SilentlyContinue
   }
+}
+
+function Wait-ListenPortFree {
+  # curl exit 7 means nothing accepted the connection, so 8092 is free
+  # for the Windows forwarder. A hung Docker publish answers with 28 or 52.
+  $deadline = (Get-Date).AddSeconds(25)
+  do {
+    Invoke-CurlQuiet @('-4', '-sS', '--noproxy', '*', '--max-time', '2', '-o', 'NUL', 'http://127.0.0.1:8092/') | Out-Null
+    if ($script:CurlExit -eq 7) { return $true }
+    Start-Sleep -Milliseconds 400
+  } while ((Get-Date) -lt $deadline)
+  return $false
 }
 
 function Start-PortForward {
@@ -248,11 +293,33 @@ function Start-PortForward {
     Fail 'scripts\windows-port-forward.ps1 is missing.'
   }
   $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-  $proc = Start-Process -FilePath $powershell -ArgumentList @(
-    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $forwardScript
-  ) -WindowStyle Hidden -PassThru
+  $quoted = '"' + $forwardScript + '"'
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = $powershell
+  $psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -File $quoted"
+  $psi.UseShellExecute = $false
+  $psi.CreateNoWindow = $true
+  $psi.WorkingDirectory = $script:RepoRoot
+  $proc = [System.Diagnostics.Process]::Start($psi)
+  if (-not $proc) {
+    Say 'Could not start the port forwarder.'
+    return $false
+  }
   Set-Content -LiteralPath (Get-ForwardPidPath) -Value ([string]$proc.Id) -Encoding ASCII
-  Start-Sleep -Seconds 1
+  $readyPath = Get-ForwardReadyPath
+  $deadline = (Get-Date).AddSeconds(50)
+  do {
+    if ($proc.HasExited) {
+      Say 'Port forwarder exited before it started listening.'
+      Show-ForwardLog
+      return $false
+    }
+    if (Test-Path -LiteralPath $readyPath) { return $true }
+    Start-Sleep -Milliseconds 400
+  } while ((Get-Date) -lt $deadline)
+  Say 'Port forwarder did not start listening in time.'
+  Show-ForwardLog
+  return $false
 }
 
 function Get-ContainerPage {
@@ -387,6 +454,11 @@ do {
     if ($served -eq $version) { break }
   }
   $misses++
+  if ($forwarded -and -not (Test-PortForwardAlive)) {
+    Say 'Port forwarder stopped. Starting it again.'
+    Wait-ListenPortFree | Out-Null
+    Start-PortForward | Out-Null
+  }
   # curl exit 28 means the TCP connection stayed open and no HTTP response
   # arrived. If nginx inside the container already serves the page, publish
   # port 8092 again by recreating only the publish proxy.
@@ -414,7 +486,12 @@ do {
       if ($LASTEXITCODE -ne 0) {
         Fail 'Could not move the publish proxy to spare port 28092.'
       }
-      Start-PortForward
+      if (-not (Wait-ListenPortFree)) {
+        Say 'Port 8092 is still busy after the publish proxy released it. The forwarder will keep retrying the bind.'
+      }
+      if (-not (Start-PortForward)) {
+        Say 'Port forwarder did not stay up. The wait will start it again.'
+      }
       $forwarded = $true
       $misses = 0
     } else {
@@ -438,6 +515,7 @@ if ($served -ne $version) {
     } else {
       Say ("Spare port probe: {0}" -f $script:SpareProbe)
     }
+    if ($forwarded) { Show-ForwardLog }
   } else {
     Say 'The web container did not serve the expected page either.'
   }
