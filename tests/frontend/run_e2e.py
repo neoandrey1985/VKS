@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.5.0', r['ver']
+            assert r['ver'] == '1.6.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -665,6 +665,40 @@ def main():
             assert r['bar'] and r['clock'] and r['agenda'], 'stage bar timer/agenda missing: ' + str(r)
             assert r['queue'] and r['r1'] == 1 and r['r2'] == 2 and r['hid'] and r['keys'] and r['timerOk'] and r['hideBtn'], r
         case('conferences: timer, agenda on stage, hand queue, hide self', t_meeting_controls)
+
+        def t_meeting_lifecycle():
+            r = page.evaluate("""()=>{
+              const prev=ST.rooms;
+              ST.rooms=[{id:'clife01',title:'Планёрка',mode:'saved',host:'admin',agendaMode:'manual',agenda:[],
+                schedule:{at:'2026-12-22T10:00',who:'Анна',note:'итоги'},
+                protocol:[{at:Date.parse('2026-12-21T09:00:00Z'),sprint:0,title:'Планёрка',durationSec:600,who:['Анна','Борис'],polls:['да'],actions:['сделать'],rec:'',transcript:[]}],
+                chat:[{sprint:0,lines:[{name:'Анна',text:'привет'}]}],
+                rec:[{sprint:0,url:'https://example.com/rec.webm'}]}];
+              views(); activate('conferences');
+              let root=document.querySelector('#v_conferences');
+              const text=root?root.textContent:'';
+              const invite=confInviteText(ST.rooms[0]);
+              const proto=confProtoText(ST.rooms[0], ST.rooms[0].protocol[0]);
+              const ics=confIcsText(ST.rooms[0]);
+              const open=!!root.querySelector('.conf-life[open]');
+              const hasAt=!!root.querySelector('#v_conferences [data-life-at]');
+              setPerm('editor'); applyPerms(); views(); activate('conferences');
+              root=document.querySelector('#v_conferences');
+              const life=root&&root.querySelector('.conf-life'); if(life) life.open=true;
+              const at=root.querySelector('#v_conferences [data-life-at]');
+              if(at){at.value='2026-12-23T11:15'; at.dispatchEvent(new Event('change'));}
+              const sub=((root.querySelector('#v_conferences .conf-card h3 + p.mnote')||{}).textContent)||'';
+              const subOk=sub.indexOf('23.12.2026')>=0;
+              ST.rooms=prev; views(); activate('conferences');
+              return {sched:text.indexOf('Расписание')>=0 && hasAt,
+                invite:invite.indexOf('Планёрка')>=0 && invite.indexOf('Анна')>=0 && invite.indexOf('meet=clife01')>=0,
+                proto:proto.indexOf('привет')>=0 && proto.indexOf('Анна')>=0 && proto.indexOf('да')>=0,
+                ics:ics.indexOf('BEGIN:VEVENT')>=0 && ics.indexOf('Планёрка')>=0,
+                hist:text.indexOf('История встреч')>=0 && text.indexOf('Протокол и чат')>=0,
+                recs:text.indexOf('Записи')>=0 && text.indexOf('Скачать')>=0, open:open, subOk:subOk, sub:sub};
+            }""")
+            assert r['sched'] and r['invite'] and r['proto'] and r['ics'] and r['hist'] and r['recs'] and r['open'] and r['subOk'], r
+        case('conferences: schedule, invite, history, protocol and recordings', t_meeting_lifecycle)
 
         def t_lobby_buttons():
             r = page.evaluate("""()=>{
