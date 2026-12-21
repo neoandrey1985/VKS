@@ -175,12 +175,39 @@ function Invoke-CurlQuiet([string[]]$CurlArgs) {
 }
 
 function Get-ServedPage {
+  # curl.exe honors HTTP_PROXY. A proxy that does not bypass localhost makes
+  # the request miss nginx, so the container log stays empty and this wait
+  # fails even though the page is up. Try both loopback names.
   $tmp = Join-Path $env:TEMP 'vks-index.html'
-  if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
-  Invoke-CurlQuiet @('-fsS', '--max-time', '8', '-o', $tmp, 'http://127.0.0.1:8092/') | Out-Null
-  if ($script:CurlExit -ne 0) { return $null }
-  if (-not (Test-Path -LiteralPath $tmp)) { return $null }
-  return (Get-Content -LiteralPath $tmp -Raw -Encoding UTF8)
+  foreach ($url in @('http://127.0.0.1:8092/', 'http://localhost:8092/')) {
+    if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
+    Invoke-CurlQuiet @('-fsS', '--noproxy', '*', '--max-time', '8', '-o', $tmp, $url) | Out-Null
+    $script:LastPageUrl = $url
+    if ($script:CurlExit -ne 0) { continue }
+    if (-not (Test-Path -LiteralPath $tmp)) { continue }
+    $page = Get-Content -LiteralPath $tmp -Raw -Encoding UTF8
+    if ($page -and $page -match "APP_VERSION='([^']+)'") { return $page }
+  }
+  return $null
+}
+
+function Get-ContainerPage {
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    $output = & docker compose --project-directory $script:RepoRoot -f (Join-Path $script:RepoRoot 'docker-compose.yml') exec -T web wget -q -O - http://127.0.0.1/ 2>&1
+  } catch {
+    $output = @()
+  } finally {
+    $ErrorActionPreference = $previous
+  }
+  if ($LASTEXITCODE -ne 0) { return $null }
+  $lines = New-Object System.Collections.Generic.List[string]
+  foreach ($item in @($output)) {
+    if ($item -is [System.Management.Automation.ErrorRecord]) { continue }
+    [void]$lines.Add([string]$item)
+  }
+  return ($lines -join "`n")
 }
 
 Say '=== Update VKS (Konferentsii VKS) on Windows ==='
@@ -290,14 +317,23 @@ do {
     $served = $Matches[1]
     if ($served -eq $version) { break }
   }
-  Say ("  version {0} is not served yet, waiting..." -f $version)
+  Say ("  version {0} is not served yet, waiting... curl exit {1} from {2}" -f $version, $script:CurlExit, $script:LastPageUrl)
 } while ((Get-Date) -lt $deadline)
 
 if ($served -ne $version) {
   Say ''
-  Say 'Last log lines from api and web:'
-  & docker compose --project-directory $script:RepoRoot -f (Join-Path $script:RepoRoot 'docker-compose.yml') logs --tail 40 api web
-  Fail "The page did not serve version $version. See: docker compose logs api"
+  $inside = Get-ContainerPage
+  $insideVersion = $null
+  if ($inside -and $inside -match "APP_VERSION='([^']+)'") { $insideVersion = $Matches[1] }
+  if ($insideVersion -eq $version) {
+    Say "The web container serves version $version, but Windows could not read http://127.0.0.1:8092/ or http://localhost:8092/."
+    Say ("Last curl exit: {0} from {1}" -f $script:CurlExit, $script:LastPageUrl)
+  } else {
+    Say 'The web container did not serve the expected page either.'
+  }
+  Say 'Last log lines from web:'
+  & docker compose --project-directory $script:RepoRoot -f (Join-Path $script:RepoRoot 'docker-compose.yml') logs --tail 40 web
+  Fail "The page did not serve version $version."
 }
 
 Say '--- 7. Wait for http://127.0.0.1:8092/api/health (up to 3 min) ---'
@@ -305,7 +341,10 @@ Say 'The page is static and opens before the Java API finishes starting.'
 $healthDeadline = (Get-Date).AddMinutes(3)
 $health = $null
 do {
-  $health = Invoke-CurlQuiet @('-fsS', '--max-time', '8', 'http://127.0.0.1:8092/api/health')
+  $health = Invoke-CurlQuiet @('-fsS', '--noproxy', '*', '--max-time', '8', 'http://127.0.0.1:8092/api/health')
+  if ($script:CurlExit -ne 0 -or -not $health) {
+    $health = Invoke-CurlQuiet @('-fsS', '--noproxy', '*', '--max-time', '8', 'http://localhost:8092/api/health')
+  }
   if ($script:CurlExit -eq 0 -and $health) { break }
   $health = $null
   Say '  API is still starting, waiting...'

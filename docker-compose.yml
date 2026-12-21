@@ -25,6 +25,9 @@ services:
       DB_URL: jdbc:postgresql://db:5432/vks
       DB_USER: vks
       DB_PASSWORD: ${DB_PASSWORD:-vks}
+      # Audit defaults to localhost, which inside the api container is not Postgres.
+      # Point it at the stack database so startup does not print a refused-connection stack.
+      AUDIT_DB_URL: jdbc:postgresql://db:5432/vks
       JPA_DDL_AUTO: none
       # Security: no weak demo users by default. On a fresh DB an "admin" is created with
       # APP_ADMIN_PASSWORD (or a random password printed in `docker compose logs api`).
