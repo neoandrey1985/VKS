@@ -11,8 +11,11 @@
 #      copied .java test makes Maven fail with "duplicate class".
 #   4. Build images first, then stop the previous stack. A failed build
 #      leaves the current containers running.
-#   5. Start ONLY docker-compose.yml, which publishes port 8092
-#      and media 7893/7894. TURN ports stay in docker-compose.turn.yml:
+#   5. Start docker-compose.yml with docker-compose.windows-publish.yml.
+#      docker-compose.yml already publishes host port 8092 through the
+#      publish proxy, so an update that is still running the previous
+#      script starts that proxy after git reset. Media stays on 7893/7894.
+#      TURN ports stay in docker-compose.turn.yml:
 #      Docker Desktop can refuse those UDP ports and leave 8092 closed.
 #   5. Wait until the page APP_VERSION matches frontend\index.html
 #   6. Wait until /api/health answers. nginx serves the page before Java is up.
@@ -139,8 +142,16 @@ function Ensure-EnvFile([string]$RepoRoot) {
   return (Get-EnvValueFromText $raw 'APP_ADMIN_PASSWORD')
 }
 
+function Get-ComposeFileArgs {
+  return @(
+    '--project-directory', $script:RepoRoot,
+    '-f', (Join-Path $script:RepoRoot 'docker-compose.yml'),
+    '-f', (Join-Path $script:RepoRoot 'docker-compose.windows-publish.yml')
+  )
+}
+
 function Invoke-Compose([string[]]$ComposeArgs) {
-  & docker compose --project-directory $script:RepoRoot -f (Join-Path $script:RepoRoot 'docker-compose.yml') @ComposeArgs
+  & docker compose @(Get-ComposeFileArgs) @ComposeArgs
   if ($LASTEXITCODE -ne 0) {
     Fail "docker compose $($ComposeArgs -join ' ') exited with code $LASTEXITCODE"
   }
@@ -202,19 +213,20 @@ function Get-ContainerPage {
   $previous = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
   try {
-    $output = & docker compose --project-directory $script:RepoRoot -f (Join-Path $script:RepoRoot 'docker-compose.yml') exec -T web wget -q -O - http://127.0.0.1/ 2>&1
+    $output = & docker compose @(Get-ComposeFileArgs) exec -T web wget -q -O - http://127.0.0.1/ 2>&1
   } catch {
     $output = @()
   } finally {
     $ErrorActionPreference = $previous
   }
-  if ($LASTEXITCODE -ne 0) { return $null }
   $lines = New-Object System.Collections.Generic.List[string]
   foreach ($item in @($output)) {
     if ($item -is [System.Management.Automation.ErrorRecord]) { continue }
     [void]$lines.Add([string]$item)
   }
-  return ($lines -join "`n")
+  $page = ($lines -join "`n")
+  if ($page -and $page -match "APP_VERSION='([^']+)'") { return $page }
+  return $null
 }
 
 Say '=== Update VKS (Konferentsii VKS) on Windows ==='
@@ -296,7 +308,7 @@ Say 'If containers were started with docker-compose.host.yml, this stops them.'
 Say 'Database volumes are not deleted.'
 $hostFile = Join-Path $script:RepoRoot 'docker-compose.host.yml'
 if (Test-Path -LiteralPath $hostFile) {
-  & docker compose --project-directory $script:RepoRoot -f (Join-Path $script:RepoRoot 'docker-compose.yml') -f $hostFile down
+  & docker compose @(Get-ComposeFileArgs) -f $hostFile down
   if ($LASTEXITCODE -ne 0) {
     Fail 'Could not stop the stack that was started with docker-compose.host.yml.'
   }
@@ -308,7 +320,7 @@ if ($ResetAdmin) {
 }
 Say ''
 
-Say '--- 5. Start (docker-compose.yml only, port 8092, media 7893/7894) ---'
+Say '--- 5. Start (port 8092 via the publish proxy, media 7893/7894) ---'
 Invoke-Compose @('up', '-d')
 Say ''
 Invoke-Compose @('ps')
@@ -333,10 +345,10 @@ do {
   if (-not $recreatedWeb -and $misses -ge 3) {
     $inside = Get-ContainerPage
     if ($inside -and $inside -match "APP_VERSION='([^']+)'" -and $Matches[1] -eq $version) {
-      Say 'The web container serves the page, but Windows received no HTTP response. Recreating the web container.'
-      & docker compose --project-directory $script:RepoRoot -f (Join-Path $script:RepoRoot 'docker-compose.yml') up -d --force-recreate --no-deps web
+      Say 'The web container serves the page, but Windows received no HTTP response. Recreating the publish proxy.'
+      & docker compose @(Get-ComposeFileArgs) up -d --force-recreate --no-deps publish
       if ($LASTEXITCODE -ne 0) {
-        Fail 'Could not recreate the web container.'
+        Fail 'Could not recreate the publish proxy.'
       }
       $recreatedWeb = $true
       $misses = 0
@@ -357,7 +369,7 @@ if ($served -ne $version) {
     Say 'The web container did not serve the expected page either.'
   }
   Say 'Last log lines from web:'
-  & docker compose --project-directory $script:RepoRoot -f (Join-Path $script:RepoRoot 'docker-compose.yml') logs --tail 40 web
+  & docker compose @(Get-ComposeFileArgs) logs --tail 40 web publish
   Fail "The page did not serve version $version."
 }
 
@@ -379,7 +391,7 @@ do {
 if (-not $health) {
   Say ''
   Say 'Last log lines from api:'
-  & docker compose --project-directory $script:RepoRoot -f (Join-Path $script:RepoRoot 'docker-compose.yml') logs --tail 40 api
+  & docker compose @(Get-ComposeFileArgs) logs --tail 40 api
   Fail 'The page is already the new version and the stack was left running, but /api/health did not answer within 3 minutes. See: docker compose logs api'
 }
 
