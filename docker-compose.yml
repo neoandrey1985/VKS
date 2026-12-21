@@ -122,8 +122,20 @@ services:
       - api
       - analytics
       - livekit
+    # HTTP stays on the internal network. Host port 8092 is published by
+    # the publish proxy. On the Windows PC the web container accepted the
+    # browser connection and sent no HTTP response, while nginx inside that
+    # container served the page. The already installed update script starts
+    # this file only, so the proxy has to live here.
+
+  publish:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./scripts/windows-publish.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       - "8092:80"     # the only publicly exposed HTTP port — open http://localhost:8092
+    depends_on:
+      - web
 
 volumes:
   pgdata:

@@ -129,9 +129,16 @@ def main():
             assert '0x041A' in script and 'conflicted copy' in script and "Invoke-Compose @('build')" in script, 'Windows update must remove conflict copies and build before stopping containers'
             assert script.index("Invoke-Compose @('build')") < script.index("Invoke-Compose @('down')"), 'Windows update must build before compose down'
             assert '--noproxy' in script and 'http://localhost:8092/' in script and 'Get-ContainerPage' in script, 'Windows update must read the page without a proxy and check nginx inside the container'
-            assert "'-4'" in script and '--force-recreate --no-deps web' in script, 'Windows update must use IPv4 and republish port 8092 when the host gets no HTTP response'
+            assert "'-4'" in script and '--force-recreate --no-deps publish' in script, 'Windows update must use IPv4 and republish port 8092 when the host gets no HTTP response'
+            assert 'docker-compose.windows-publish.yml' in script, 'Windows update must publish port 8092 through the publish proxy'
+            publish = open(os.path.join(ROOT, 'docker-compose.windows-publish.yml'), encoding='utf-8').read()
+            proxy = open(os.path.join(ROOT, 'scripts', 'windows-publish.conf'), encoding='utf-8').read()
+            assert 'ports: !reset []' in publish and '8092:80' in publish, 'Windows publish file must move host port 8092 off the web container'
+            assert 'proxy_pass http://web:80' in proxy, 'Windows publish proxy must forward to the web container'
             compose = open(os.path.join(ROOT, 'docker-compose.yml'), encoding='utf-8').read()
             assert 'AUDIT_DB_URL: jdbc:postgresql://db:5432/vks' in compose, 'API audit database must use the compose Postgres host'
+            assert 'windows-publish.conf' in compose and '"8092:80"' in compose and 'publish:' in compose, 'Default compose must publish port 8092 through the publish proxy'
+            assert '"8092:80"' not in compose.split('publish:')[0], 'The web container must not publish host port 8092'
         case('deploy: Dropbox conflict copies do not stop the Java image build', t_conflict_copies)
 
         # ---- 3b. assistant knows the whole app (self-training regression) ----
