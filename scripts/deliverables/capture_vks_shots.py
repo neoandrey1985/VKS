@@ -64,6 +64,20 @@ SHOTS = {
         "const body=document.querySelector('#v_conferences .conf-set-body');"
         "if(body){body.scrollIntoView({block:'start'});window.scrollBy(0,-80);}}"
     ],
+    "room": [
+        "()=>{setPerm('editor');applyPerms();updateRoleBtn();activate('conferences');"
+        "ST.rooms=[{id:'cplan01',title:'Планёрка команды',mode:'saved',host:'admin',agendaMode:'manual',agenda:['Открыть встречу','Решения','Следующие шаги']}];"
+        "const m=document.getElementById('meetlive');"
+        "document.getElementById('ml_title').textContent='Планёрка команды';"
+        "LIVE.ritual='cplan01';LIVE.joinedAt=Date.now()-125000;LIVE.agendaIdx=0;LIVE.hideSelf=false;LIVE.canAdmin=true;"
+        "mlLobby(false);m.classList.add('open');"
+        "const grid=document.getElementById('ml_grid');if(grid){grid.innerHTML='';"
+        "[['me','Вы'],['ann','Анна'],['bor','Борис']].forEach(([id,name])=>{"
+        "const t=document.createElement('div');t.className='ml-tile';t.dataset.id=id;"
+        "t.innerHTML='<div class=\"ml-videos\"><div class=\"ml-ph\">'+name.slice(0,1)+'</div></div><div class=\"ml-name\">'+name+'</div><div class=\"ml-micbadge\">🎤</div>';"
+        "grid.appendChild(t);});}"
+        "mlAgendaPaint();mlStagePaint();mlLayout();}"
+    ],
     "conf_rights": [
         "async()=>{setPerm('editor');applyPerms();updateRoleBtn();activate('conferences');"
         "const tab=document.querySelector('#v_conferences [data-conf-set=\"rights\"]');"
