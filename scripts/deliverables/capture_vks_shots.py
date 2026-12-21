@@ -68,6 +68,7 @@ SHOTS = {
         "const prow=document.getElementById('ml_pass_row');if(prow)prow.hidden=true;"
         "const er=document.getElementById('ml_e2ee_row');if(er)er.hidden=true;"
         "mlSyncLookControls();mlLobby(true);m.classList.add('open');"
+        "if(typeof mlWinSet==='function')mlWinSet('win');"
         "const fill=document.getElementById('ml_micfill');if(fill)fill.style.width='62%';"
         "mlPaintBgGrid(document.getElementById('ml_lobby_bg'), meetPrefs().bg);}"
     ],

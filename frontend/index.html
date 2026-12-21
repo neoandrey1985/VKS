@@ -336,8 +336,20 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .ml-chat-tools .btn{flex:none}
 .ml-lobby{flex:1;min-height:0;display:flex;flex-direction:column}
 .ml-lobby[hidden]{display:none !important}
-.ml-lobby-body{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.ml-lobby-body{flex:1;min-height:0;overflow:auto;padding:12px 14px;display:grid;grid-template-columns:minmax(260px,1.05fr) minmax(260px,1fr);gap:12px 16px;align-items:start}
+.ml-lobby-preview,.ml-lobby-side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ml-lobby-toggles{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.ml-lobby-more{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--panel2)}
+.ml-lobby-more>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
+.ml-lobby-more[open]{display:flex;flex-direction:column;gap:6px}
+.ml-lobby-more:not([open])>:not(summary){display:none !important}
+.ml-lobby-more .btn{align-self:flex-start}
+#meetlive.ml-lobbying:not(.ml-max):not(.ml-min) .ml-box{width:min(920px,96vw);height:min(640px,92vh)}
+#ml_lobby_bg{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;max-height:156px;overflow:auto;padding-right:2px}
+#ml_lobby_bg .ml-bgcell{min-height:48px;border-radius:8px;font-size:11px}
+#ml_lobby_bg .ml-bgcell img,#ml_lobby_bg .ml-bgplain,#ml_lobby_bg .ml-bgplus{height:48px}
 .ml-frame{height:min(220px,32vh);aspect-ratio:16/9;width:auto;max-width:100%;margin:0 auto;background:#111;border-radius:10px;overflow:hidden;flex:none;position:relative}
+.ml-lobby-preview .ml-frame{width:100%;height:auto;max-height:min(280px,38vh);margin:0}
 .ml-frame canvas{width:100%;height:100%;display:block}
 .ml-frame video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .ml-frame.mirror canvas,.ml-frame.mirror.raw video{transform:scaleX(-1)}
@@ -440,9 +452,12 @@ html.vks-big .conf-card h3{font-size:18px}
  .ml-people,.ml-chat,.ml-side{width:min(100%,320px);position:absolute;right:0;top:0;bottom:52px;z-index:4;box-shadow:var(--shadow)}
  .ml-side{width:min(100%,360px)}
  .ml-sheet{width:min(760px,96%);top:48px;max-height:calc(100% - 108px)}
- .ml-lobby-body{padding-bottom:8px}
+ .ml-lobby-body{padding-bottom:8px;grid-template-columns:1fr}
+ .ml-lobby-toggles{grid-template-columns:1fr}
  .ml-lobby .mrow{position:sticky;bottom:0;z-index:2}
  .ml-frame{height:min(180px,28vh)}
+ .ml-lobby-preview .ml-frame{max-height:min(180px,28vh)}
+ #meetlive.ml-lobbying:not(.ml-max):not(.ml-min) .ml-box{width:100vw;height:100vh;border-radius:0}
  .ml-captions{left:4%;right:4%;top:48px;bottom:auto}
  .ml-captions p{font-size:16px}
  .ml-bar{padding-bottom:max(8px, env(safe-area-inset-bottom))}
@@ -1251,32 +1266,41 @@ body.ro .depc button,body.ro .depm select{display:none}
  </div>
  <div class="ml-lobby" id="ml_lobby" hidden>
   <div class="ml-lobby-body">
-   <div class="ml-frame" id="ml_frame"><video id="ml_prev" autoplay muted playsinline></video><canvas id="ml_prev_c" width="960" height="540"></canvas></div>
-   <label id="ml_guest_row" hidden>Ваше имя <input id="ml_guest_name" data-free maxlength="40" placeholder="Как вас представить" autocomplete="nickname"></label>
-   <p class="mnote" id="ml_guest_hint" hidden>Имя запомнится в этом браузере. Дальше достаточно нажать «Войти».</p>
-   <label id="ml_pass_row" hidden>Пароль комнаты <input id="ml_pref_pass" type="password" data-free maxlength="64" placeholder="Пароль" autocomplete="off"></label>
-   <div class="ml-microw"><span class="mnote">Уровень микрофона</span><span class="ml-micmeter" id="ml_micmeter" aria-hidden="true"><b id="ml_micfill"></b></span><button type="button" class="btn" id="ml_echo" data-free>Проверить микрофон</button></div>
-   <label><input type="checkbox" id="ml_pref_mic" data-free> Микрофон при входе</label>
-   <label><input type="checkbox" id="ml_pref_big" data-free> Крупный текст</label>
-   <label><input type="checkbox" id="ml_pref_cam" data-free> Камера при входе</label>
-   <label><input type="checkbox" id="ml_pref_mirror" data-free> Зеркальный предпросмотр</label>
-   <label><input type="checkbox" id="ml_pref_noise" data-free checked> Шумоподавление</label>
-   <label><input type="checkbox" id="ml_pref_lowcpu" data-free> Экономия CPU (ниже качество видео)</label>
-   <label><input type="checkbox" id="ml_pref_autoq" data-free checked> Снижать качество при слабой сети</label>
-   <label><input type="checkbox" id="ml_pref_shareaudio" data-free checked> Звук системы при демонстрации экрана</label>
-   <button type="button" class="btn" id="ml_diag_btn" data-free>Проверить связь</button>
-   <p class="ml-diag mnote" id="ml_diag" hidden></p>
-   <label><input type="checkbox" id="ml_pref_audioonly" data-free> Запись только звука</label>
-   <label><input type="checkbox" id="ml_pref_e2ee" data-free> Сквозное шифрование (E2EE)</label>
-   <label id="ml_e2ee_row" hidden>Ключ E2EE <input id="ml_pref_e2eekey" type="password" data-free maxlength="128" placeholder="Общий пароль комнаты" autocomplete="off"></label>
-   <label>Масштаб <input type="range" id="ml_pref_zoom" min="100" max="160" step="5" data-free> <span id="ml_zoom_lab">100%</span></label>
-   <p class="mnote" style="margin:4px 0 0">Фон</p>
-   <div class="ml-bggrid" id="ml_lobby_bg" data-free></div>
-   <select id="ml_pref_bg" data-free hidden aria-hidden="true"></select>
-   <label>Камера <select id="ml_pref_camid" data-free></select></label>
-   <label>Микрофон <select id="ml_pref_micid" data-free></select></label>
-   <label>Динамик <select id="ml_pref_spkid" data-free></select></label>
-   <button type="button" class="btn" id="ml_test_spk" data-free>Тест динамика</button>
+   <div class="ml-lobby-preview">
+    <div class="ml-frame" id="ml_frame"><video id="ml_prev" autoplay muted playsinline></video><canvas id="ml_prev_c" width="960" height="540"></canvas></div>
+    <label id="ml_guest_row" hidden>Ваше имя <input id="ml_guest_name" data-free maxlength="40" placeholder="Как вас представить" autocomplete="nickname"></label>
+    <p class="mnote" id="ml_guest_hint" hidden>Имя запомнится в этом браузере. Дальше достаточно нажать «Войти».</p>
+    <label id="ml_pass_row" hidden>Пароль комнаты <input id="ml_pref_pass" type="password" data-free maxlength="64" placeholder="Пароль" autocomplete="off"></label>
+    <div class="ml-microw"><span class="mnote">Уровень микрофона</span><span class="ml-micmeter" id="ml_micmeter" aria-hidden="true"><b id="ml_micfill"></b></span><button type="button" class="btn" id="ml_echo" data-free>Проверить микрофон</button></div>
+    <div class="ml-lobby-toggles">
+     <label><input type="checkbox" id="ml_pref_mic" data-free> Микрофон при входе</label>
+     <label><input type="checkbox" id="ml_pref_cam" data-free> Камера при входе</label>
+     <label><input type="checkbox" id="ml_pref_mirror" data-free> Зеркальный предпросмотр</label>
+     <label><input type="checkbox" id="ml_pref_noise" data-free checked> Шумоподавление</label>
+    </div>
+   </div>
+   <div class="ml-lobby-side">
+    <p class="mnote" style="margin:0">Фон</p>
+    <div class="ml-bggrid" id="ml_lobby_bg" data-free></div>
+    <select id="ml_pref_bg" data-free hidden aria-hidden="true"></select>
+    <label>Камера <select id="ml_pref_camid" data-free></select></label>
+    <label>Микрофон <select id="ml_pref_micid" data-free></select></label>
+    <label>Динамик <select id="ml_pref_spkid" data-free></select></label>
+    <button type="button" class="btn" id="ml_test_spk" data-free>Тест динамика</button>
+    <details class="ml-lobby-more" id="ml_lobby_more">
+     <summary>Дополнительно</summary>
+     <label><input type="checkbox" id="ml_pref_big" data-free> Крупный текст</label>
+     <label><input type="checkbox" id="ml_pref_lowcpu" data-free> Экономия CPU (ниже качество видео)</label>
+     <label><input type="checkbox" id="ml_pref_autoq" data-free checked> Снижать качество при слабой сети</label>
+     <label><input type="checkbox" id="ml_pref_shareaudio" data-free checked> Звук системы при демонстрации экрана</label>
+     <button type="button" class="btn" id="ml_diag_btn" data-free>Проверить связь</button>
+     <p class="ml-diag mnote" id="ml_diag" hidden></p>
+     <label><input type="checkbox" id="ml_pref_audioonly" data-free> Запись только звука</label>
+     <label><input type="checkbox" id="ml_pref_e2ee" data-free> Сквозное шифрование (E2EE)</label>
+     <label id="ml_e2ee_row" hidden>Ключ E2EE <input id="ml_pref_e2eekey" type="password" data-free maxlength="128" placeholder="Общий пароль комнаты" autocomplete="off"></label>
+     <label>Масштаб <input type="range" id="ml_pref_zoom" min="100" max="160" step="5" data-free> <span id="ml_zoom_lab">100%</span></label>
+    </details>
+   </div>
   </div>
   <div class="mrow"><button type="button" class="btn primary" id="ml_enter">Войти</button><button type="button" class="btn" id="ml_lobby_cancel">Отмена</button></div>
  </div>
@@ -2651,7 +2675,8 @@ function vksFaqSeed(){return [
   {id:'Q-08',category:'Вход и профиль',q:'Чем отличаются роли Просмотр, Редактор и Администратор?',a:'Просмотр — чтение. Редактор создаёт комнаты и ведёт встречу. Администратор — полный доступ, включая пользователей.'},
   {id:'Q-09',category:'Интерфейс',q:'Как свернуть боковое меню?',a:'Кнопка-гамбургер (☰) в шапке сворачивает список разделов на компьютере; на телефоне она открывает выдвижное меню. Состояние запоминается.'},
   {id:'Q-10',category:'Интерфейс',q:'Где частые вопросы и документы?',a:'«Справка → FAQ» — ответы в приложении. «Справка → Support» — файлы для скачивания.'},
-  {id:'Q-11',category:'Интерфейс',q:'Следуют ли лобби и комната теме приложения?',a:'Да. Кнопка ◐ в шапке и в окне встречи переключает светлую и тёмную тему. Сцена с видео остаётся тёмной.'}];}
+  {id:'Q-11',category:'Интерфейс',q:'Следуют ли лобби и комната теме приложения?',a:'Да. Кнопка ◐ в шапке и в окне встречи переключает светлую и тёмную тему. Сцена с видео остаётся тёмной.'},
+  {id:'Q-12',category:'Конференции',q:'Как устроено окно входа в комнату?',a:'Лобби открывается компактным окном: слева камера и основные переключатели, справа фон и устройства. Редкие пункты — в «Дополнительно». После «Войти» комната разворачивается на весь экран.'}];}
 function ensureVksFaq(d){if(!d)return;const seed=vksFaqSeed();
  if(!Array.isArray(d.faq)||!d.faq.length){d.faq=seed;return;}
  const planning=d.faq.some(x=>/RICE|MoSCoW|focus factor|Бэклог|Параметры|ёмкость спринта/i.test(String(x.category||'')+' '+String(x.q||'')+' '+String(x.a||'')));
@@ -7604,7 +7629,8 @@ function mlSyncLocal(){const p=LIVE.room&&LIVE.room.localParticipant;if(!p)retur
  mlDevBtn('ml_mic',LIVE.micDenied?'denied':(mic?'on':'off'));mlDevBtn('ml_cam',LIVE.camDenied?'denied':(cam?'on':'off'));mlPaint(p);}
 function mlLobby(on){const l=document.getElementById('ml_lobby');const g=document.getElementById('ml_stage');const b=document.querySelector('#meetlive .ml-bar');const v=document.getElementById('ml_views');
  if(l)l.hidden=!on;if(g)g.hidden=!!on;if(b)b.style.display=on?'none':'';if(v)v.hidden=!!on;
- const bar=document.getElementById('ml_stagebar');if(bar)bar.hidden=!!on;if(!on)mlStagePaint();}
+ const bar=document.getElementById('ml_stagebar');if(bar)bar.hidden=!!on;if(!on)mlStagePaint();
+ const m=document.getElementById('meetlive');if(m)m.classList.toggle('ml-lobbying',!!on);}
 function mlOrdered(){const me=LIVE.room&&LIVE.room.localParticipant&&LIVE.room.localParticipant.identity;const tiles=mlTiles();
  tiles.sort((a,b)=>(a.dataset.id===me?0:1)-(b.dataset.id===me?0:1));return tiles;}
 function mlVisibleTiles(){const me=mlMeId();return mlOrdered().filter(t=>!(LIVE.hideSelf&&t.dataset.id===me));}
@@ -8089,6 +8115,7 @@ async function mlConnect(){mlStopPreview();mlLobby(false);
  let data;
  try{const r=await fetch(mlTokenQuery(id,LIVE.hold),{headers:hdrs(false)});if(r.status===410)throw new Error('guest_link_expired');if(!r.ok)throw new Error(String(r.status));data=await r.json();}
  catch(e){mlStatus('');modal.classList.remove('open');toast(String(e&&e.message)==='guest_link_expired'?'Гостевая ссылка больше не действует':'Не удалось получить доступ в комнату');return;}
+ if(typeof mlWinMode==='function'&&mlWinMode()==='win')mlWinSet('max');
  if(LIVE.room){try{LIVE.room.disconnect();}catch(err){}}
  LIVE.canPublish=!!data.canPublish;LIVE.canAdmin=!!data.canAdmin;LIVE.on=false;LIVE.rec=null;LIVE.micDenied=false;LIVE.camDenied=false;LIVE.knocks=[];LIVE.chatUnread=0;LIVE.hands=LIVE.hands||{};LIVE.netQ={};LIVE.pinId='';LIVE.pins=[];LIVE.protocolSaved=false;LIVE.joinedAt=Date.now();LIVE.agendaIdx=LIVE.agendaIdx||0;mlClockStart();
  mlChatLoad();
@@ -8240,7 +8267,7 @@ async function openLiveMeet(id,opts){
  const gname=document.getElementById('ml_guest_name');if(gname)gname.value=LIVE.guestName||'';
  const big=document.getElementById('ml_pref_big');if(big)big.checked=!!pref.bigText;
  mlSyncLookControls();
- mlClosePops();mlLobby(true);modal.classList.add('open');if(typeof mlWinSet==='function')mlWinSet('max');mlPreview();
+ mlClosePops();mlLobby(true);modal.classList.add('open');if(typeof mlWinSet==='function')mlWinSet('win');mlPreview();
  if(LIVE.guest&&gname)setTimeout(()=>{try{gname.focus();}catch(e){}},30);
 }
 function mlOpenDeepLink(){const id=mlHashRoom();if(!id)return false;
@@ -9398,13 +9425,15 @@ const NAV=[
  {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.11.1';const APP_DATE='2026-12-21';
+const APP_VERSION='1.12.0';const APP_DATE='2026-12-21';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.12.0',date:'2026-12-21',items:[
+  'Лобби: компактное окно входа. Камера и основные переключатели слева, фон и устройства справа, редкие пункты в «Дополнительно». После входа комната открывается на весь экран.']},
 {v:'1.11.1',date:'2026-12-21',items:[
   'Окно встречи: «Свернуть», «Восстановить» и «Закрыть» — значки минус, два квадрата и крестик, как у окна.']},
 {v:'1.11.0',date:'2026-12-21',items:[
@@ -11208,7 +11237,7 @@ const TOUR=[
  {v:'board',h:'Доска',p:'Бесконечный холст команды: стикеры, шаблоны, схемы и совместная работа. Из комнаты открывается доска этой встречи.',d:9000},
  {v:'conferences',h:'Комнаты',p:'Сохранённые и мгновенные комнаты. Расписание, приглашение, история, протокол с чатом и записи. «Присоединиться», «Войти как гость» или гостевая ссылка.',d:10000},
  {v:'profile',h:'Мой профиль',p:'Аватар, мои комнаты, настройки встречи, тема, плотность, стартовая страница и смена пароля.',d:9000},
- {v:'conferences',h:'Встреча',p:'Лобби: камера, уровень микрофона, проверка голосом и фон. Лобби и комната следуют теме приложения. В комнате — субтитры, конспект в панели, доска встречи, запись. Сверху окна — тема и значки: минус, два квадрата и крестик. После выхода на карточке комнаты — видео, протокол и саммари.',d:10000},
+ {v:'conferences',h:'Встреча',p:'Лобби — компактное окно входа: камера слева, фон и устройства справа, редкие пункты в «Дополнительно». Лобби и комната следуют теме приложения. В комнате — субтитры, конспект в панели, доска встречи, запись. Сверху окна — тема и значки: минус, два квадрата и крестик. После выхода на карточке комнаты — видео, протокол и саммари.',d:10000},
  {v:'support',h:'Справка',p:'FAQ отвечает на частые вопросы. Support отдаёт руководства, презентацию и остальные документы комплекта.',d:9000},
 ];
 let TS={i:0,timer:0,playing:false,t0:0,built:false};

@@ -1,4 +1,4 @@
-const CACHE = 'vks-shell-1.11.1';
+const CACHE = 'vks-shell-1.12.0';
 const SHELL = ['./', './index.html', './favicon.svg', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
