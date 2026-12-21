@@ -546,6 +546,19 @@ if (-not $health) {
   Fail 'The page is already the new version and the stack was left running, but /api/health did not answer within 3 minutes. See: docker compose logs api'
 }
 
+$apply = Get-EnvValue (Join-Path $script:RepoRoot '.env') 'APP_ADMIN_PASSWORD_APPLY'
+if ($apply -eq '1') {
+  Say '--- 8. Apply admin password from .env ---'
+  $resetScript = Join-Path $script:RepoRoot 'scripts\reset_admin_password.ps1'
+  if (-not (Test-Path -LiteralPath $resetScript)) {
+    Fail 'scripts\reset_admin_password.ps1 is missing.'
+  }
+  & $resetScript
+  if ($LASTEXITCODE -ne 0) {
+    Fail 'Could not apply the admin password from .env.'
+  }
+}
+
 Say ''
 Say '=== Done ==='
 Say "Open:     http://127.0.0.1:8092/"

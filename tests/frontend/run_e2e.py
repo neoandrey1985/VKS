@@ -143,6 +143,9 @@ def main():
             assert all(ord(ch) < 128 for ch in script), 'Windows update script must stay ASCII after the forwarder recovery changes'
             assert 'Wait-ListenPortFree' in script and 'Test-PortForwardAlive' in script and 'vks-port-forward.ready' in script, 'Windows update must wait until port 8092 is free and restart the forwarder if it stops'
             assert '28092' in script and 'windows-port-forward.ps1' in script and 'docker-compose.windows-forward.yml' in script, 'Windows update must forward port 8092 when only the spare port answers'
+            reset = open(os.path.join(ROOT, 'scripts', 'reset_admin_password.ps1'), encoding='utf-8-sig').read()
+            assert all(ord(ch) < 128 for ch in reset) and 'pbkdf2$120000$' in reset and 'APP_ADMIN_PASSWORD' in reset, 'Admin password reset script must stay ASCII and write the PBKDF2 hash'
+            assert 'reset_admin_password.ps1' in script and 'APP_ADMIN_PASSWORD_APPLY' in script, 'Windows update must apply a requested admin password without wiping the database'
             compose = open(os.path.join(ROOT, 'docker-compose.yml'), encoding='utf-8').read()
             assert 'AUDIT_DB_URL: jdbc:postgresql://db:5432/vks' in compose, 'API audit database must use the compose Postgres host'
             assert 'windows-publish.conf' in compose and '"8092:80"' in compose and 'publish:' in compose, 'Default compose must publish port 8092 through the publish proxy'
