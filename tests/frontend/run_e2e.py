@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.10.0', r['ver']
+            assert r['ver'] == '1.11.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -837,6 +837,50 @@ def main():
             assert r['contrast']>=4.5, r
         case('conferences: window buttons and wide chat input', t_meet_window_and_chat_input)
 
+        def t_meet_follows_theme():
+            r = page.evaluate(r"""()=>{
+              const parse=s=>{const m=String(s||'').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);return m?[+m[1],+m[2],+m[3]]:[0,0,0];};
+              const lum=c=>{const a=c.map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2];};
+              const prev=document.documentElement.getAttribute('data-theme');
+              const saved=localStorage.getItem('ui_theme');
+              const m=document.getElementById('meetlive');
+              const lobby=document.getElementById('ml_lobby');
+              const stage=document.getElementById('ml_stage');
+              const box=document.querySelector('#meetlive .ml-box');
+              const head=document.querySelector('#meetlive .ml-head');
+              const chat=document.getElementById('ml_chat_in');
+              m.classList.add('open'); if(lobby)lobby.hidden=false; if(stage)stage.hidden=true;
+              const snap=theme=>{
+                document.documentElement.setAttribute('data-theme',theme);
+                const lb=lobby||box, cs=getComputedStyle(lb), inp=chat?getComputedStyle(chat):null;
+                const bg=lum(parse(cs.backgroundColor)), fg=lum(parse(cs.color));
+                const hcs=head?getComputedStyle(head):cs;
+                const headBg=lum(parse(hcs.backgroundColor)), headFg=lum(parse(hcs.color));
+                const contrast=inp?((Math.max(lum(parse(inp.color)),lum(parse(inp.backgroundColor)))+0.05)/(Math.min(lum(parse(inp.color)),lum(parse(inp.backgroundColor)))+0.05)):0;
+                return {bg:Math.round(bg*1000)/1000, fg:Math.round(fg*1000)/1000,
+                        headBg:Math.round(headBg*1000)/1000, headFg:Math.round(headFg*1000)/1000,
+                        contrast:Math.round(contrast*100)/100,
+                        boxBg:getComputedStyle(box).backgroundColor, lobbyBg:cs.backgroundColor};
+              };
+              const light=snap('light'), dark=snap('dark');
+              document.documentElement.setAttribute('data-theme','light');
+              const themeBtn=document.getElementById('ml_theme');
+              if(themeBtn)themeBtn.click();
+              const toggled=document.documentElement.getAttribute('data-theme');
+              const stillOpen=m.classList.contains('open');
+              m.classList.remove('open'); if(lobby)lobby.hidden=true;
+              if(saved==null)localStorage.removeItem('ui_theme'); else localStorage.setItem('ui_theme',saved);
+              if(prev)document.documentElement.setAttribute('data-theme',prev); else document.documentElement.removeAttribute('data-theme');
+              return {light, dark, toggled, stillOpen, hasThemeBtn:!!themeBtn};
+            }""")
+            assert r['light']['bg'] > 0.7 and r['light']['fg'] < 0.3, 'light theme must paint a light lobby: ' + str(r)
+            assert r['dark']['bg'] < 0.2 and r['dark']['fg'] > 0.6, 'dark theme must paint a dark lobby: ' + str(r)
+            assert r['light']['headBg'] > 0.7 and r['light']['headFg'] < 0.3, 'light theme must paint a light room chrome: ' + str(r)
+            assert r['dark']['headBg'] < 0.2 and r['dark']['headFg'] > 0.6, 'dark theme must paint a dark room chrome: ' + str(r)
+            assert r['light']['contrast'] >= 4.5 and r['dark']['contrast'] >= 4.5, 'chat contrast in both themes: ' + str(r)
+            assert r['hasThemeBtn'] and r['stillOpen'] and r['toggled']=='dark', 'meeting theme button must switch theme without closing: ' + str(r)
+        case('conferences: lobby and room follow the app theme', t_meet_follows_theme)
+
         def t_access_mobile():
             r = page.evaluate("""()=>{
               const man=document.querySelector('link[rel=manifest]');
@@ -866,7 +910,7 @@ def main():
         case('conferences: captions, network bars, mic check, large text, guest name, pwa', t_access_mobile)
 
         def t_room_media_facilitation():
-            r = page.evaluate("""()=>{
+            r = page.evaluate(r"""()=>{
               const need=['ml_diag_btn','ml_pref_autoq','ml_pref_shareaudio','ml_board','ml_chat_to','ml_actions','ml_joins','ml_boardbar'];
               const missing=need.filter(id=>!document.getElementById(id));
               ST.rooms=[{id:'cplan18',title:'Планёрка',mode:'saved',host:'admin',agenda:['Открыть','Решить'],guestHours:2,guestUntil:Date.now()+3600*1000}];
@@ -875,8 +919,13 @@ def main():
               const inp=document.getElementById('ml_action_in');if(inp)inp.value='Анна пришлёт итог';
               mlActionAdd();
               const act=document.querySelector('#ml_actions label span');
-              const rgb=act?((getComputedStyle(act).color.match(/\d+/g)||[]).map(Number)):[];
-              const actLight=rgb.length>=3 && (rgb[0]+rgb[1]+rgb[2])>=480;
+              const parse=s=>{const m=String(s||'').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);return m?[+m[1],+m[2],+m[3]]:[0,0,0];};
+              const lum=c=>{const a=c.map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2];};
+              const acs=act?getComputedStyle(act):null;
+              const host=act?(act.closest('.ml-side')||act.closest('.ml-box')||act.parentElement):null;
+              const hcs=host?getComputedStyle(host):null;
+              const L1=acs?lum(parse(acs.color)):0, L2=hcs?lum(parse(hcs.backgroundColor)):1;
+              const actContrast=Math.round(((Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05))*100)/100;
               mlJoinNote('Анна','join');
               mlChatPush('только тебе','Борис',false,null,'me');
               mlAutoQuality('poor');
@@ -892,13 +941,13 @@ def main():
               return {missing, done:!!(LIVE.agendaDone&&LIVE.agendaDone[0]), action:(LIVE.actions||[]).length,
                 join:(LIVE.joins||[]).length, priv:!!(LIVE.chats||[]).some(m=>m.to==='me'), q, boardOn,
                 link:link.indexOf('until=')>=0, expired, dead, diag:typeof mlDiagnose==='function',
-                diagOpen:diagSrc.indexOf('8092')>=0 && diagSrc.indexOf('7894')>=0, actLight};
+                diagOpen:diagSrc.indexOf('8092')>=0 && diagSrc.indexOf('7894')>=0, actContrast};
             }""")
             assert isinstance(r, dict), str(r)
             assert not r['missing'], r
             assert r['done'] and r['action']==1 and r['join']>=1 and r['priv'] and r['q']=='low', r
             assert r['boardOn'] and r['link'] and (not r['expired']) and r['dead'] and r['diag'] and r['diagOpen'], r
-            assert r['actLight'], r
+            assert r['actContrast']>=4.5, r
         case('conferences: screen audio, quality drop, board, actions, private chat, guest expiry', t_room_media_facilitation)
 
         def t_lobby_buttons():
