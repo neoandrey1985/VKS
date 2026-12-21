@@ -1,6 +1,9 @@
 package com.planirovanie.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.planirovanie.entity.ConfRoom;
+import com.planirovanie.repo.ConfRoomRepo;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -26,16 +29,43 @@ public class MeetingService {
     private final String apiSecret;
     private final long ttlSeconds;
     private final Path recordingsDir;
+    private final ConfRoomRepo confRooms;
 
     public MeetingService(
             @Value("${app.meetings.api-key:vks}") String apiKey,
             @Value("${app.meetings.api-secret:vks-livekit-dev-secret-32bytes!}") String apiSecret,
             @Value("${app.meetings.ttl-seconds:14400}") long ttlSeconds,
-            @Value("${app.meetings.recordings-dir:data/recordings}") String recordingsDir) {
+            @Value("${app.meetings.recordings-dir:data/recordings}") String recordingsDir,
+            ConfRoomRepo confRooms) {
         this.apiKey = apiKey;
         this.apiSecret = apiSecret;
         this.ttlSeconds = ttlSeconds;
         this.recordingsDir = Path.of(recordingsDir).toAbsolutePath().normalize();
+        this.confRooms = confRooms;
+    }
+
+    /** Guest link is closed when the instant room ended or the guest window passed. Missing room stays open. */
+    public boolean guestLinkOpen(String roomId) {
+        if (!customId(roomId) || confRooms == null) return true;
+        return confRooms.findById(roomId).map(this::roomOpenForGuest).orElse(true);
+    }
+
+    private boolean roomOpenForGuest(ConfRoom row) {
+        long now = System.currentTimeMillis();
+        if (row.exp != null && row.exp > 0 && row.exp <= now) return false;
+        Long until = guestUntil(row.extra);
+        return until == null || until <= 0 || until > now;
+    }
+
+    private Long guestUntil(String extra) {
+        if (extra == null || extra.isBlank()) return null;
+        try {
+            JsonNode n = json.readTree(extra).get("guestUntil");
+            if (n == null || n.isNull() || !n.canConvertToLong()) return null;
+            return n.asLong();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     public static void checkRitual(String ritual) {

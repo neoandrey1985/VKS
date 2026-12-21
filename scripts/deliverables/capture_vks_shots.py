@@ -85,6 +85,8 @@ SHOTS = {
         "LIVE.netQ={me:'excellent',ann:'good',bor:'poor'};"
         "document.querySelectorAll('#ml_grid .ml-tile').forEach(t=>mlNetBadge(t,t.dataset.id));"
         "mlCaptionPaint('Анна','Субтитры поверх видео');"
+        "LIVE.agendaDone={0:true};LIVE.actions=[{id:'a1',text:'Анна пришлёт итог',done:false}];LIVE.joins=[{at:Date.now(),who:'Анна',dir:'join'}];"
+        "const side=document.getElementById('ml_side');if(side)side.hidden=false;"
         "mlAgendaPaint();mlStagePaint();mlLayout();}"
     ],
     "conf_rights": [

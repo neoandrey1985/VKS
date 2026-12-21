@@ -19,9 +19,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /** In-app ritual rooms: a LiveKit token and a recording stored for the current team or its stream. */
 @RestController
@@ -64,6 +68,9 @@ public class MeetingController {
             identity = "guest-" + slug + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
             if (display.isBlank()) display = "Гость";
         }
+        if (guest && custom != null && !meetings.guestLinkOpen(custom)) {
+            throw new ResponseStatusException(HttpStatus.GONE, "guest_link_expired");
+        }
         String live;
         try {
             live = custom != null
@@ -81,6 +88,46 @@ public class MeetingController {
                 "identity", identity,
                 "name", display,
                 "guest", guest);
+    }
+
+    /** Ports the browser should reach, including the embedded TURN relay. */
+    @GetMapping("/net")
+    public Map<String, Object> net() {
+        return Map.of(
+                "signal", "/rtc",
+                "tcp", 7893,
+                "udp", 7894,
+                "turnUdp", 7895,
+                "turn", true,
+                "relayFrom", 7896,
+                "relayTo", 7903);
+    }
+
+    /** Recordings already stored for this team and room. */
+    @GetMapping("/recordings")
+    public List<Map<String, Object>> list(@RequestParam String ritual, HttpServletRequest req) throws Exception {
+        try {
+            MeetingService.checkRoomId(ritual);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown ritual");
+        }
+        Path dir = meetings.scopeDir(scopeOf(ritual, req));
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (Stream<Path> files = Files.list(dir)) {
+            files.filter(Files::isRegularFile).map(p -> p.getFileName().toString())
+                    .filter(MeetingService::recordingNameOk)
+                    .filter(name -> ritual.equals(MeetingService.ritualOfRecording(name)))
+                    .sorted()
+                    .forEach(name -> {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("name", name);
+                        row.put("path", "api/meetings/recordings/" + name);
+                        try { row.put("bytes", Files.size(dir.resolve(name))); }
+                        catch (Exception e) { row.put("bytes", 0); }
+                        out.add(row);
+                    });
+        }
+        return out;
     }
 
     @PostMapping(value = "/recordings", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

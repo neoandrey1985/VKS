@@ -71,6 +71,11 @@ public final class Dtos {
         public com.fasterxml.jackson.databind.JsonNode protocol;
         public com.fasterxml.jackson.databind.JsonNode chat;
         public com.fasterxml.jackson.databind.JsonNode polls;
+        public com.fasterxml.jackson.databind.JsonNode agendaDone;
+        public com.fasterxml.jackson.databind.JsonNode actions;
+        public com.fasterxml.jackson.databind.JsonNode joins;
+        public Integer guestHours;
+        public Long guestUntil;
         public Long exp;
         public List<MeetingRec> rec;
     }

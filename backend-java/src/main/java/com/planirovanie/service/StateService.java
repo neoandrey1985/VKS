@@ -458,7 +458,7 @@ public class StateService {
         try {
             Map<String, Object> extra = new LinkedHashMap<>();
             var tree = mapper.valueToTree(room);
-            for (String key : List.of("needHost", "webinar", "passGuests", "pass", "agendaMode", "agenda", "schedule", "protocol", "chat", "polls")) {
+            for (String key : List.of("needHost", "webinar", "passGuests", "pass", "agendaMode", "agenda", "schedule", "protocol", "chat", "polls", "agendaDone", "actions", "joins", "guestHours", "guestUntil")) {
                 JsonNode value = tree.get(key);
                 if (value != null && !value.isNull()) extra.put(key, value);
             }
