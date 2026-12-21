@@ -15,6 +15,9 @@
 #      docker-compose.yml already publishes host port 8092 through the
 #      publish proxy, so an update that is still running the previous
 #      script starts that proxy after git reset. Media stays on 7893/7894.
+#      The publish proxy also opens spare port 28092. If Windows accepts
+#      8092 and sends no HTTP response, this script releases 8092 and
+#      forwards localhost:8092 to 28092.
 #      TURN ports stay in docker-compose.turn.yml:
 #      Docker Desktop can refuse those UDP ports and leave 8092 closed.
 #   5. Wait until the page APP_VERSION matches frontend\index.html
@@ -209,6 +212,49 @@ function Get-ServedPage {
   return $null
 }
 
+function Get-SparePage {
+  $tmp = Join-Path $env:TEMP 'vks-spare.html'
+  if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
+  Invoke-CurlQuiet @('-4', '-fsS', '--noproxy', '*', '--max-time', '8', '-o', $tmp, 'http://127.0.0.1:28092/') | Out-Null
+  $script:SpareProbe = ("http://127.0.0.1:28092/={0}" -f $script:CurlExit)
+  if ($script:CurlExit -ne 0) { return $null }
+  if (-not (Test-Path -LiteralPath $tmp)) { return $null }
+  $page = Get-Content -LiteralPath $tmp -Raw -Encoding UTF8
+  if ($page -and $page -match "APP_VERSION='([^']+)'") { return $page }
+  return $null
+}
+
+function Get-ForwardPidPath {
+  return (Join-Path $env:TEMP 'vks-port-forward.pid')
+}
+
+function Stop-PortForward {
+  $pidPath = Get-ForwardPidPath
+  if (-not (Test-Path -LiteralPath $pidPath)) { return }
+  $raw = (Get-Content -LiteralPath $pidPath -Raw).Trim()
+  Remove-Item -LiteralPath $pidPath -Force -ErrorAction SilentlyContinue
+  $forwardPid = 0
+  if (-not [int]::TryParse($raw, [ref]$forwardPid)) { return }
+  $proc = Get-Process -Id $forwardPid -ErrorAction SilentlyContinue
+  if ($proc) {
+    Stop-Process -Id $forwardPid -Force -ErrorAction SilentlyContinue
+  }
+}
+
+function Start-PortForward {
+  Stop-PortForward
+  $forwardScript = Join-Path $script:RepoRoot 'scripts\windows-port-forward.ps1'
+  if (-not (Test-Path -LiteralPath $forwardScript)) {
+    Fail 'scripts\windows-port-forward.ps1 is missing.'
+  }
+  $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  $proc = Start-Process -FilePath $powershell -ArgumentList @(
+    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $forwardScript
+  ) -WindowStyle Hidden -PassThru
+  Set-Content -LiteralPath (Get-ForwardPidPath) -Value ([string]$proc.Id) -Encoding ASCII
+  Start-Sleep -Seconds 1
+}
+
 function Get-ContainerPage {
   $previous = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
@@ -306,6 +352,7 @@ Say ''
 Say '--- 4. Stop the previous stack ---'
 Say 'If containers were started with docker-compose.host.yml, this stops them.'
 Say 'Database volumes are not deleted.'
+Stop-PortForward
 $hostFile = Join-Path $script:RepoRoot 'docker-compose.host.yml'
 if (Test-Path -LiteralPath $hostFile) {
   & docker compose @(Get-ComposeFileArgs) -f $hostFile down
@@ -331,6 +378,7 @@ $deadline = (Get-Date).AddMinutes($ExpectedWaitMin)
 $served = $null
 $misses = 0
 $recreatedWeb = $false
+$forwarded = $false
 do {
   Start-Sleep -Seconds 4
   $page = Get-ServedPage
@@ -341,7 +389,7 @@ do {
   $misses++
   # curl exit 28 means the TCP connection stayed open and no HTTP response
   # arrived. If nginx inside the container already serves the page, publish
-  # port 8092 again by recreating only the web container.
+  # port 8092 again by recreating only the publish proxy.
   if (-not $recreatedWeb -and $misses -ge 3) {
     $inside = Get-ContainerPage
     if ($inside -and $inside -match "APP_VERSION='([^']+)'" -and $Matches[1] -eq $version) {
@@ -352,6 +400,25 @@ do {
       }
       $recreatedWeb = $true
       $misses = 0
+    }
+  }
+  # A separate publish container can hit the same hung host port 8092.
+  # Spare port 28092 is a different Docker publish. If that port answers,
+  # release 8092 and forward localhost:8092 to 28092 on Windows itself.
+  if ($recreatedWeb -and -not $forwarded -and $misses -ge 3) {
+    $spare = Get-SparePage
+    if ($spare -and $spare -match "APP_VERSION='([^']+)'" -and $Matches[1] -eq $version) {
+      Say 'Spare port 28092 serves the page. Forwarding localhost:8092 to 28092.'
+      $forwardFile = Join-Path $script:RepoRoot 'docker-compose.windows-forward.yml'
+      & docker compose @(Get-ComposeFileArgs) -f $forwardFile up -d --force-recreate --no-deps publish
+      if ($LASTEXITCODE -ne 0) {
+        Fail 'Could not move the publish proxy to spare port 28092.'
+      }
+      Start-PortForward
+      $forwarded = $true
+      $misses = 0
+    } else {
+      Say ("  spare port is not served yet, waiting... {0}" -f $script:SpareProbe)
     }
   }
   Say ("  version {0} is not served yet, waiting... {1}" -f $version, $script:PageProbe)
@@ -365,6 +432,12 @@ if ($served -ne $version) {
   if ($insideVersion -eq $version) {
     Say "The web container serves version $version, but Windows could not read http://127.0.0.1:8092/ or http://localhost:8092/."
     Say ("Last curl exit: {0} from {1}" -f $script:CurlExit, $script:LastPageUrl)
+    $spare = Get-SparePage
+    if ($spare) {
+      Say 'Spare port 28092 served the page, but localhost:8092 still did not.'
+    } else {
+      Say ("Spare port probe: {0}" -f $script:SpareProbe)
+    }
   } else {
     Say 'The web container did not serve the expected page either.'
   }

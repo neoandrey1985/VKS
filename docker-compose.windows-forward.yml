@@ -1,0 +1,6 @@
+# Windows recovery. Docker keeps the spare host port 28092 and releases 8092
+# so windows-port-forward.ps1 can accept the browser on 8092.
+services:
+  publish:
+    ports: !override
+      - "28092:80"

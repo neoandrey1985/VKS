@@ -133,8 +133,13 @@ def main():
             assert 'docker-compose.windows-publish.yml' in script, 'Windows update must publish port 8092 through the publish proxy'
             publish = open(os.path.join(ROOT, 'docker-compose.windows-publish.yml'), encoding='utf-8').read()
             proxy = open(os.path.join(ROOT, 'scripts', 'windows-publish.conf'), encoding='utf-8').read()
-            assert 'ports: !reset []' in publish and '8092:80' in publish, 'Windows publish file must move host port 8092 off the web container'
+            assert 'ports: !reset []' in publish and '8092:80' in publish and '28092:80' in publish, 'Windows publish file must move host port 8092 off the web container and open spare port 28092'
             assert 'proxy_pass http://web:80' in proxy, 'Windows publish proxy must forward to the web container'
+            forward = open(os.path.join(ROOT, 'docker-compose.windows-forward.yml'), encoding='utf-8').read()
+            relay = open(os.path.join(ROOT, 'scripts', 'windows-port-forward.ps1'), encoding='utf-8-sig').read()
+            assert 'ports: !override' in forward and '"28092:80"' in forward and '"8092:80"' not in forward, 'Windows recovery must release port 8092 and keep spare port 28092'
+            assert 'VksPortForward' in relay and all(ord(ch) < 128 for ch in relay), 'Windows port forwarder must stay ASCII and relay localhost connections'
+            assert '28092' in script and 'windows-port-forward.ps1' in script and 'docker-compose.windows-forward.yml' in script, 'Windows update must forward port 8092 when only the spare port answers'
             compose = open(os.path.join(ROOT, 'docker-compose.yml'), encoding='utf-8').read()
             assert 'AUDIT_DB_URL: jdbc:postgresql://db:5432/vks' in compose, 'API audit database must use the compose Postgres host'
             assert 'windows-publish.conf' in compose and '"8092:80"' in compose and 'publish:' in compose, 'Default compose must publish port 8092 through the publish proxy'
