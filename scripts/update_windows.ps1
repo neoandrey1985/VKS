@@ -1,4 +1,4 @@
-﻿# Update the Windows Dropbox clone of VKS (Конференции ВКС) to origin/main
+﻿# Update the Windows Dropbox clone of VKS (Konferentsii VKS) to origin/main
 # and rebuild the stack so a browser can open http://127.0.0.1:8092/
 #
 # Run from any folder:
@@ -232,11 +232,17 @@ Say ''
 Say '--- 2. Remove Dropbox conflict copies ---'
 # git reset --hard leaves untracked files. A conflict copy of a .java test
 # is compiled beside the original and Maven stops with "duplicate class".
-# Maven then stops with a duplicate class and the image build fails.
+# Windows PowerShell 5.1 reads a UTF-8 file without a BOM as the ANSI code page,
+# so this script stays ASCII. The Russian conflict marker is built from char codes.
+$ruConflict = -join @(
+  [char]0x041A, [char]0x043E, [char]0x043D, [char]0x0444, [char]0x043B, [char]0x0438, [char]0x043A,
+  [char]0x0442, [char]0x0443, [char]0x044E, [char]0x0449, [char]0x0430, [char]0x044F, ' ',
+  [char]0x043A, [char]0x043E, [char]0x043F, [char]0x0438, [char]0x044F
+)
 $conflicts = @(Get-ChildItem -LiteralPath $script:RepoRoot -Recurse -File -Force -ErrorAction SilentlyContinue |
   Where-Object {
     $_.FullName -notmatch '[\\/]\.git[\\/]' -and
-    ($_.Name -like '*Конфликтующая копия*' -or $_.Name -like '*conflicted copy*')
+    ($_.Name.IndexOf($ruConflict, [StringComparison]::Ordinal) -ge 0 -or $_.Name -like '*conflicted copy*')
   })
 foreach ($item in $conflicts) {
   Say ("Removing " + $item.FullName.Substring($script:RepoRoot.Length).TrimStart('\', '/'))

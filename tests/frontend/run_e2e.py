@@ -122,10 +122,11 @@ def main():
         def t_conflict_copies():
             docker = open(os.path.join(ROOT, 'backend-java', 'Dockerfile'), encoding='utf-8').read()
             ignore = open(os.path.join(ROOT, 'backend-java', '.dockerignore'), encoding='utf-8').read()
-            script = open(os.path.join(ROOT, 'scripts', 'update_windows.ps1'), encoding='utf-8').read()
+            script = open(os.path.join(ROOT, 'scripts', 'update_windows.ps1'), encoding='utf-8-sig').read()
             assert 'Конфликтующая копия' in docker and 'find src' in docker, 'Java image must drop Dropbox conflict copies before Maven'
             assert 'Конфликтующая' in ignore, 'Java build context must ignore Dropbox conflict copies'
-            assert 'Конфликтующая копия' in script and "Invoke-Compose @('build')" in script, 'Windows update must remove conflict copies and build before stopping containers'
+            assert all(ord(ch) < 128 for ch in script), 'Windows update script must stay ASCII so PowerShell 5.1 can parse it without a BOM'
+            assert '0x041A' in script and 'conflicted copy' in script and "Invoke-Compose @('build')" in script, 'Windows update must remove conflict copies and build before stopping containers'
             assert script.index("Invoke-Compose @('build')") < script.index("Invoke-Compose @('down')"), 'Windows update must build before compose down'
         case('deploy: Dropbox conflict copies do not stop the Java image build', t_conflict_copies)
 
