@@ -59,6 +59,7 @@ SHOTS = {
         "const prow=document.getElementById('ml_pass_row');if(prow)prow.hidden=true;"
         "const er=document.getElementById('ml_e2ee_row');if(er)er.hidden=true;"
         "mlSyncLookControls();mlLobby(true);m.classList.add('open');"
+        "const fill=document.getElementById('ml_micfill');if(fill)fill.style.width='62%';"
         "mlPaintBgGrid(document.getElementById('ml_lobby_bg'), meetPrefs().bg);}"
     ],
     "conf_bg": [
@@ -81,6 +82,9 @@ SHOTS = {
         "const t=document.createElement('div');t.className='ml-tile';t.dataset.id=id;"
         "t.innerHTML='<div class=\"ml-videos\"><div class=\"ml-ph\">'+name.slice(0,1)+'</div></div><div class=\"ml-name\">'+name+'</div><div class=\"ml-micbadge\">🎤</div>';"
         "grid.appendChild(t);});}"
+        "LIVE.netQ={me:'excellent',ann:'good',bor:'poor'};"
+        "document.querySelectorAll('#ml_grid .ml-tile').forEach(t=>mlNetBadge(t,t.dataset.id));"
+        "mlCaptionPaint('Анна','Субтитры поверх видео');"
         "mlAgendaPaint();mlStagePaint();mlLayout();}"
     ],
     "conf_rights": [

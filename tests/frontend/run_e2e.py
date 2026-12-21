@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.6.0', r['ver']
+            assert r['ver'] == '1.7.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -699,6 +699,34 @@ def main():
             }""")
             assert r['sched'] and r['invite'] and r['proto'] and r['ics'] and r['hist'] and r['recs'] and r['open'] and r['subOk'], r
         case('conferences: schedule, invite, history, protocol and recordings', t_meeting_lifecycle)
+
+        def t_access_mobile():
+            r = page.evaluate("""()=>{
+              const man=document.querySelector('link[rel=manifest]');
+              const tile=document.createElement('div');tile.className='ml-tile';tile.dataset.id='ann';
+              LIVE.netQ={ann:'poor'}; mlNetBadge(tile,'ann');
+              const net=tile.querySelector('.ml-net');
+              const bars=net?net.querySelectorAll('i').length:0;
+              mlCaptionPaint('Анна','слышно хорошо');
+              const cap=document.getElementById('ml_captions');
+              const line=(document.getElementById('ml_caption_line')||{}).textContent||'';
+              const shown=!!cap && cap.hidden===false && line.indexOf('Анна')>=0 && line.indexOf('слышно')>=0;
+              mlSetBig(true); const big=document.documentElement.classList.contains('vks-big');
+              mlSetBig(false);
+              mlGuestNameSet('Гость Тест'); const saved=mlGuestNameGet()==='Гость Тест';
+              const echo=!!document.getElementById('ml_echo');
+              const meter=!!document.getElementById('ml_micmeter');
+              const cc=!!document.getElementById('ml_cc');
+              const hint=!!document.getElementById('ml_guest_hint');
+              if(cap)cap.hidden=true;
+              return {manifest:!!man && (man.getAttribute('href')||'').indexOf('manifest')>=0,
+                bars:bars, poor:!!net && net.classList.contains('poor'), shown:shown, big:big, saved:saved,
+                echo:echo, meter:meter, cc:cc, hint:hint, sw:typeof navigator.serviceWorker!=='undefined'};
+            }""")
+            assert isinstance(r, dict), str(r)
+            assert r['manifest'] and r['bars']==3 and r['poor'] and r['shown'] and r['big'] and r['saved'], r
+            assert r['echo'] and r['meter'] and r['cc'] and r['hint'], r
+        case('conferences: captions, network bars, mic check, large text, guest name, pwa', t_access_mobile)
 
         def t_lobby_buttons():
             r = page.evaluate("""()=>{
