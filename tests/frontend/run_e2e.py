@@ -118,6 +118,17 @@ def main():
             assert ok, 'APP_VERSION != CHANGELOG[0].v'
         case('versioning: APP_VERSION matches changelog head', t_ver)
 
+        # ---- 3a. Dropbox conflict copies must not break the Windows image build ----
+        def t_conflict_copies():
+            docker = open(os.path.join(ROOT, 'backend-java', 'Dockerfile'), encoding='utf-8').read()
+            ignore = open(os.path.join(ROOT, 'backend-java', '.dockerignore'), encoding='utf-8').read()
+            script = open(os.path.join(ROOT, 'scripts', 'update_windows.ps1'), encoding='utf-8').read()
+            assert 'Конфликтующая копия' in docker and 'find src' in docker, 'Java image must drop Dropbox conflict copies before Maven'
+            assert 'Конфликтующая' in ignore, 'Java build context must ignore Dropbox conflict copies'
+            assert 'Конфликтующая копия' in script and "Invoke-Compose @('build')" in script, 'Windows update must remove conflict copies and build before stopping containers'
+            assert script.index("Invoke-Compose @('build')") < script.index("Invoke-Compose @('down')"), 'Windows update must build before compose down'
+        case('deploy: Dropbox conflict copies do not stop the Java image build', t_conflict_copies)
+
         # ---- 3b. assistant knows the whole app (self-training regression) ----
         def t_assistant():
             page.evaluate("()=>activate('dash')")

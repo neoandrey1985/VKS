@@ -1,0 +1,4 @@
+# Dropbox conflict copies sit next to the real sources and break javac
+# with "duplicate class" when the image copies src.
+**/*Конфликтующая*
+**/*conflicted copy*
