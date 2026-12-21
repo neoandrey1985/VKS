@@ -76,18 +76,18 @@ def main():
             })""")
             assert r['title'] == 'Конференции ВКС', r['title']
             assert 'Конференции ВКС' in r['brand'], r['brand']
-            assert r['ids'] == ['conferences', 'board', 'profile'], r['ids']
+            assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.9.1', r['ver']
+            assert r['ver'] == '1.10.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
-            assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
+            assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
             assert r['key'] == 'vksapp:t1', r['key']
-        case('product: conferences app, profile + VKS only, separate storage key', t_product)
+        case('product: conferences app, help section, separate storage key', t_product)
 
         # ---- 1. smoke: EVERY NAV section renders (auto-discovered) ----
         sections = page.evaluate("()=>NAV.flatMap(g=>g.items.map(i=>i[0]))")
-        assert sections == ['conferences', 'board', 'profile'], 'menu is conferences, board, profile: ' + str(sections)
+        assert sections == ['conferences', 'board', 'profile', 'faq', 'support'], 'menu is conferences, board, profile, faq, support: ' + str(sections)
         print(f'  (auto-discovered {len(sections)} sections)')
         for sid in sections:
             def t_sec(sid=sid):
@@ -517,6 +517,24 @@ def main():
             assert not r['hasAdmin'], 'Admin guide must NOT be in Support'
             assert not r['streams'], 'Support must not list streams leftovers: ' + str(r.get('names'))
         case('support: documents listed, admin guide excluded', t_support)
+
+        def t_help_faq():
+            r = page.evaluate("""()=>{
+              activate('faq');
+              const html=(document.getElementById('v_faq')||{}).innerHTML||'';
+              const qs=(ST.faq||[]).map(x=>String(x.q||'')+' '+String(x.a||'')+' '+String(x.category||'')).join(' | ');
+              const planning=/RICE|MoSCoW|focus factor|ёмкость спринта/i.test(qs);
+              const vks=/Конференц|гостем|Support|Справк/i.test(qs);
+              const migrated=migrate({faq:[{id:'Q-01',category:'Планирование',q:'Чем отличаются RICE и MoSCoW?',a:'focus factor'}]});
+              const kept=migrate({faq:[{id:'Q-99',category:'Конференции',q:'Свой вопрос про комнату',a:'Ответ редактора'}]});
+              return {htmlHas: /FAQ|вопрос/i.test(html), planning, vks, n:(ST.faq||[]).length,
+                      migratedVks:(migrated.faq||[]).some(x=>/Конференц/i.test(String(x.q||'')+String(x.a||''))),
+                      migratedPlanning:(migrated.faq||[]).some(x=>/RICE|MoSCoW/i.test(String(x.q||'')+String(x.a||''))),
+                      keptCustom:(kept.faq||[]).some(x=>x.id==='Q-99')};}""")
+            assert r['htmlHas'] and r['vks'] and not r['planning'] and r['n'] >= 8, 'FAQ should be conference help: ' + str(r)
+            assert r['migratedVks'] and not r['migratedPlanning'], 'planning FAQ must migrate to VKS questions: ' + str(r)
+            assert r['keptCustom'], 'custom conference FAQ must stay: ' + str(r)
+        case('help: FAQ is conference questions and migrates planning seed', t_help_faq)
 
         # ---- 10b. flow and acceptance on existing screens ----
         def t_flow_acceptance():
@@ -1207,7 +1225,7 @@ def main():
               ok('deps',typeof depConflictList==='function'&&typeof releaseComp==='function'&&typeof scInRange==='function','deps/releases');
               activate('dash');
               return {n:ids.length,fail};}""")
-            assert r['n'] == 3, 'NAV should be conferences, board, profile: ' + str(r['n'])
+            assert r['n'] == 5, 'NAV should be conferences, board, profile, faq, support: ' + str(r['n'])
             assert not r['fail'], 'behavioral gaps: ' + ' | '.join(r['fail'][:12])
         case('nav: behavioral checks for every NAV section + automations', t_nav_behavioral)
 
@@ -2104,8 +2122,8 @@ def main():
                       names:NAV.map(g=>g.g)};}""")
             assert r['n'] == r['uniq'], 'duplicate NAV ids: ' + str(r['dups'])
             assert not r['missing'], 'NAV ids without a v_ container: ' + str(r['missing'])
-            assert r['groups'] == 2, 'expected ВКС and Аккаунт: ' + str(r['names'])
-            assert r['names'] == ['ВКС', 'Аккаунт'], 'menu groups: ' + str(r['names'])
+            assert r['groups'] == 3, 'expected ВКС, Аккаунт and Справка: ' + str(r['names'])
+            assert r['names'] == ['ВКС', 'Аккаунт', 'Справка'], 'menu groups: ' + str(r['names'])
         case('nav: unique ids, containers, regrouped blocks', t_nav)
 
         # ---- 32. Streams & teams (local mode): isolation, templates, switching, request context ----
@@ -2390,7 +2408,7 @@ def main():
             assert r['lazyBefore'] > 0 and r['lazyAfter'] == 0, 'hidden sections must build on open: ' + str(r)
             assert r['allTitles'], 'every section keeps its title (assistant/search) without being built'
             assert r['covered'], 'every NAV section must be reachable from the compact menu'
-            assert r['entries'] == 3, 'compact menu should list conferences, board and profile, got ' + str(r['entries'])
+            assert r['entries'] == 4, 'compact menu should list conferences, board, profile and help, got ' + str(r['entries'])
             assert r['createHidden'], 'planning create button stays hidden'
             assert r['found'] == ['Конференции'], 'search must find conferences: ' + str(r['found'])
             assert r['qcOk'], 'quick create must add a task to the current sprint'

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Снимки «Конференции ВКС» → build/shots/*.jpg (2160×1215).
 
-Снимает только экраны текущего меню: конференции, доска, профиль, вход, лобби, фон.
+Снимает только экраны текущего меню: конференции, доска, профиль, FAQ, Support, вход, лобби, фон.
 Демо-стримы не нужны — UI VKS без планирования.
 
 Usage: python3 scripts/deliverables/capture_vks_shots.py [имя ...]
@@ -46,6 +46,12 @@ SHOTS = {
         "()=>{AUTH.mode='server';AUTH.token='demo';AUTH.username='admin';AUTH.user='Администратор';"
         "AUTH.role='ADMIN';AUTH.member='Администратор';setPerm('admin');applyPerms();updateRoleBtn();"
         "views();activate('profile');window.scrollTo(0,0);}"
+    ],
+    "faq": [
+        "()=>{setPerm('editor');applyPerms();updateRoleBtn();views();activate('faq');window.scrollTo(0,0);}"
+    ],
+    "support": [
+        "()=>{setPerm('editor');applyPerms();updateRoleBtn();views();activate('support');window.scrollTo(0,0);}"
     ],
     "login": [
         "()=>{activate('conferences');window.scrollTo(0,0);openLogin();}"

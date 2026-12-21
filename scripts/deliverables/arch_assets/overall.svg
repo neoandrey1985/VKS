@@ -19,7 +19,7 @@
  <!-- Browser -->
  <rect x="860" y="170" width="440" height="96" rx="16" fill="#E4EBFB" stroke="#2D5BE3" stroke-width="2"/>
  <text x="1080" y="212" text-anchor="middle" class="lbl">🌐 Браузер / клиент</text>
- <text x="1080" y="245" text-anchor="middle" class="sub">SPA · меню ВКС и профиль</text>
+ <text x="1080" y="245" text-anchor="middle" class="sub">SPA · конференции, доска, профиль, справка</text>
 
  <!-- nginx -->
  <rect x="560" y="330" width="1040" height="92" rx="16" fill="#F2F5FA" stroke="#2D5BE3" stroke-width="2.5"/>
