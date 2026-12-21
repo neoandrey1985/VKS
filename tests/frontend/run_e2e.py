@@ -129,6 +129,7 @@ def main():
             assert '0x041A' in script and 'conflicted copy' in script and "Invoke-Compose @('build')" in script, 'Windows update must remove conflict copies and build before stopping containers'
             assert script.index("Invoke-Compose @('build')") < script.index("Invoke-Compose @('down')"), 'Windows update must build before compose down'
             assert '--noproxy' in script and 'http://localhost:8092/' in script and 'Get-ContainerPage' in script, 'Windows update must read the page without a proxy and check nginx inside the container'
+            assert "'-4'" in script and '--force-recreate --no-deps web' in script, 'Windows update must use IPv4 and republish port 8092 when the host gets no HTTP response'
             compose = open(os.path.join(ROOT, 'docker-compose.yml'), encoding='utf-8').read()
             assert 'AUDIT_DB_URL: jdbc:postgresql://db:5432/vks' in compose, 'API audit database must use the compose Postgres host'
         case('deploy: Dropbox conflict copies do not stop the Java image build', t_conflict_copies)
