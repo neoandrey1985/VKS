@@ -7,8 +7,11 @@
 # Steps:
 #   1. Find %USERPROFILE%\Dropbox\VKS
 #   2. Make that clone identical to origin/main (docs, video, frontend)
-#   3. Stop a stack previously started WITH docker-compose.host.yml
-#   4. Build and start ONLY docker-compose.yml, which publishes port 8092
+#   3. Remove Dropbox conflict copies. git reset --hard leaves them, and a
+#      copied .java test makes Maven fail with "duplicate class".
+#   4. Build images first, then stop the previous stack. A failed build
+#      leaves the current containers running.
+#   5. Start ONLY docker-compose.yml, which publishes port 8092
 #      and media 7893/7894. TURN ports stay in docker-compose.turn.yml:
 #      Docker Desktop can refuse those UDP ports and leave 8092 closed.
 #   5. Wait until the page APP_VERSION matches frontend\index.html
@@ -226,7 +229,29 @@ Say "Commit: $head"
 Say "Version in source: $version"
 Say ''
 
-Say '--- 2. Stop the previous stack ---'
+Say '--- 2. Remove Dropbox conflict copies ---'
+# git reset --hard leaves untracked files. A conflict copy of a .java test
+# is compiled beside the original and Maven stops with "duplicate class".
+# Maven then stops with a duplicate class and the image build fails.
+$conflicts = @(Get-ChildItem -LiteralPath $script:RepoRoot -Recurse -File -Force -ErrorAction SilentlyContinue |
+  Where-Object {
+    $_.FullName -notmatch '[\\/]\.git[\\/]' -and
+    ($_.Name -like '*Конфликтующая копия*' -or $_.Name -like '*conflicted copy*')
+  })
+foreach ($item in $conflicts) {
+  Say ("Removing " + $item.FullName.Substring($script:RepoRoot.Length).TrimStart('\', '/'))
+  Remove-Item -LiteralPath $item.FullName -Force
+}
+if ($conflicts.Count -eq 0) { Say 'No Dropbox conflict copies.' }
+Say ''
+
+Say '--- 3. Build images before stopping the running stack ---'
+Say 'A failed build leaves the current containers in place.'
+Say 'The first build after an update can take several minutes.'
+Invoke-Compose @('build')
+Say ''
+
+Say '--- 4. Stop the previous stack ---'
 Say 'If containers were started with docker-compose.host.yml, this stops them.'
 Say 'Database volumes are not deleted.'
 $hostFile = Join-Path $script:RepoRoot 'docker-compose.host.yml'
@@ -243,14 +268,13 @@ if ($ResetAdmin) {
 }
 Say ''
 
-Say '--- 3. Build and start (docker-compose.yml only, port 8092, media 7893/7894) ---'
-Say 'The first build after an update can take several minutes.'
-Invoke-Compose @('up', '-d', '--build')
+Say '--- 5. Start (docker-compose.yml only, port 8092, media 7893/7894) ---'
+Invoke-Compose @('up', '-d')
 Say ''
 Invoke-Compose @('ps')
 Say ''
 
-Say "--- 4. Wait for http://127.0.0.1:8092/ (up to $ExpectedWaitMin min) ---"
+Say "--- 6. Wait for http://127.0.0.1:8092/ (up to $ExpectedWaitMin min) ---"
 $deadline = (Get-Date).AddMinutes($ExpectedWaitMin)
 $served = $null
 do {
@@ -270,7 +294,7 @@ if ($served -ne $version) {
   Fail "The page did not serve version $version. See: docker compose logs api"
 }
 
-Say '--- 5. Wait for http://127.0.0.1:8092/api/health (up to 3 min) ---'
+Say '--- 7. Wait for http://127.0.0.1:8092/api/health (up to 3 min) ---'
 Say 'The page is static and opens before the Java API finishes starting.'
 $healthDeadline = (Get-Date).AddMinutes(3)
 $health = $null
