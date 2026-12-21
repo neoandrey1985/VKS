@@ -78,7 +78,8 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.4.1', r['ver']
+            assert r['ver'] == '1.4.2', r['ver']
+            assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
             assert r['key'] == 'vksapp:t1', r['key']
@@ -1866,7 +1867,7 @@ def main():
               const fresh=JSON.parse(localStorage.getItem(stKey(tid)));
               const blankOk=fresh.tasks.length===0&&(fresh.dod||[]).length===t1Dod&&fresh.params.name==='Касса';
               await switchTeam(tid);
-              const switched=curTeam()===tid&&ST.tasks.length===0&&/Платежи › Касса/.test(document.getElementById('teamsw_l').textContent);
+              const switched=curTeam()===tid&&ST.tasks.length===0&&!document.getElementById('teamsw');
               ST.tasks.push({id:'T-K1',title:'Задача кассы',role:'Backend',type:'Задача',est:3,status:'В работе',sprint:1});save();
               const isolated=JSON.parse(localStorage.getItem(stKey(tid))).tasks.length===1&&JSON.parse(localStorage.getItem(stKey('t1'))).tasks.length===t1Tasks;
               const ctx=hdrs(false)['X-Team-Id']===tid&&brdWSUrl().includes('team='+tid);
@@ -1910,15 +1911,10 @@ def main():
             page.evaluate("""async()=>{const m=document.getElementById('meetlive');const lobby=document.getElementById('ml_lobby');
               if(lobby)lobby.hidden=true;if(m)m.classList.remove('open');
               setPerm('admin');applyPerms();await orgAddTeam('Вторая','s1','empty');}""")
-            page.click('#teamsw')
-            n = page.evaluate("()=>document.querySelectorAll('#teampop [data-team]').length")
-            assert n == 2, 'switcher should list 2 teams, got ' + str(n)
-            goorg = page.evaluate("()=>!!document.querySelector('#teampop [data-goorg]')")
-            assert not goorg, 'Стримы и команды link must stay out of the switcher'
-            page.click('#teampop [data-team="t2"]')
-            page.wait_for_function("()=>curTeam()==='t2'")
-            opened = page.evaluate("()=>document.getElementById('teamdm').classList.contains('open')")
-            assert not opened, 'switcher should close after choosing a team'
+            gone = page.evaluate("()=>!document.getElementById('teamsw') && !document.getElementById('teamdm')")
+            assert gone, 'header Stream/Team switcher must stay hidden on VKS'
+            page.evaluate("""async()=>{await switchTeam('t2');}""")
+            assert page.evaluate("()=>curTeam()==='t2'")
             page.evaluate("""async()=>{await switchTeam('t1');await orgDelTeam('t2');}""")
             assert page.evaluate("()=>curTeam()==='t1'&&ORG.teams.length===1")
         case('org: header switcher lists teams and switches', t_org_switcher)
@@ -2188,9 +2184,8 @@ def main():
               document.getElementById('profbtn').click();const opened=CURV==='profile';
               const tabs=[...document.querySelectorAll('#v_profile > .hub-tabs [data-hubv]')].map(b=>b.dataset.hubv);
               const me=ST.team[0].name;
-              const sel=document.querySelector('#prof_root [data-pf=me]');sel.value=me;sel.dispatchEvent(new Event('change',{bubbles:true}));
-              await new Promise(r=>setTimeout(r,80));
-              const stored=lsGetS(KEY(),'')===me&&mdMe()===me;
+              const sel=document.querySelector('#prof_root [data-pf=me]');
+              const stored=!sel && (document.getElementById('prof_root').textContent||'').indexOf('Я в команде')<0;
               const head=[...document.querySelectorAll('#prof_root .md-h')].map(x=>x.textContent);
               const cardsOk=['Кто я','Мои комнаты','Встреча по умолчанию','Настройки'].every(x=>head.some(h=>h.indexOf(x)===0||h===x));
               const noPlan=!head.some(x=>/Моя работа|Моё время|Упоминания|стримы/.test(x));
@@ -2224,7 +2219,7 @@ def main():
             assert isinstance(r, dict), 'profile failed: ' + str(r)
             assert not r['errs'], 'page errors: ' + str(r['errs'][:3])
             assert r['opened'] and r['tabs'] == [], 'profile opens from the user menu as its own section: ' + str(r)
-            assert r['stored'], 'member binding stored after choice'
+            assert r['stored'], 'profile must not show «Я в команде»'
             assert r['cardsOk'] and r['noPlan'], 'profile cards for VKS: ' + str(r)
             assert r['avBtn'] and r['avColor'] and r['micSaved'], 'avatar + meet defaults: ' + str(r)
             assert r['localPw'] and r['dense'], 'local mode: no password form; settings toggle density'
@@ -2239,13 +2234,14 @@ def main():
             r = page.evaluate("""()=>{const keepAuth=Object.assign({},AUTH);
              try{setPerm('viewer');applyPerms();AUTH.mode='server';AUTH.token='demo';AUTH.username='v';AUTH.user='Наблюдатель';AUTH.role='VIEWER';
               views();activate('profile');const me=document.querySelector('#prof_root [data-pf=me]'),pw=document.querySelector('#prof_root [data-pw=old]'),btn=document.querySelector('#prof_root [data-pf=pw]');
-              const prof=!!me&&!me.disabled&&!!pw&&!pw.readOnly&&!!btn&&btn.offsetParent!==null;
+              const dens=document.querySelector('#prof_root [data-pf=dense]');
+              const prof=!me&&!!dens&&!dens.disabled&&!!pw&&!pw.readOnly&&!!btn&&btn.offsetParent!==null;
               activate('myday');const mm=document.querySelector('#myday_root [data-md=me]');const md=!!mm&&!mm.disabled;
               activate('hgantt');const hf=document.querySelector('#hg_root [data-hgf]');const hg=!!hf&&!hf.disabled;
               activate('backlog');const data=[...document.querySelectorAll('#v_backlog td input, #v_backlog td select')].every(e=>e.disabled||e.readOnly);
               return {prof,md,hg,data};}
              finally{Object.assign(AUTH,keepAuth);setPerm('editor');applyPerms();views();activate('dash');}}""")
-            assert r['prof'], 'profile: member select, password fields and button usable for VIEWER'
+            assert r['prof'], 'profile: no member select; password and settings usable for VIEWER'
             assert r['md'] and r['hg'], 'my day «Я —» and Gantt fact toggle usable for VIEWER: ' + str(r)
             assert r['data'], 'project data stays read-only for VIEWER'
         case('viewer: personal controls stay usable, data read-only', t_viewer_free)
