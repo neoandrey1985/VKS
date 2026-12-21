@@ -14,6 +14,14 @@ rtc:
   use_ice_lite: true
   allow_tcp_fallback: true
   node_ip: 127.0.0.1
+# Встроенный TURN: запасной путь, если прямой UDP 7894 не проходит.
+# Релей держим на коротком диапазоне — Docker Desktop на Windows не пробрасывает широкий UDP.
+turn:
+  enabled: true
+  domain: localhost
+  udp_port: 7895
+  relay_range_start: 7896
+  relay_range_end: 7903
 keys:
   vks: vks-livekit-dev-secret-32bytes!
 logging:

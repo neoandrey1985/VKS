@@ -56,6 +56,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         String path = req.getRequestURI();
         // Always-public endpoints.
         if (path.endsWith("/api/health")) return true;
+        if ("GET".equals(method) && path.endsWith("/api/meetings/net")) return true;
         if (path.endsWith("/api/auth/login")) return true;
         if (path.endsWith("/api/auth/providers")) return true;
         if (path.endsWith("/api/auth/negotiate")) return true;   // SPNEGO: 401+Negotiate or session
@@ -136,6 +137,8 @@ public class AuthInterceptor implements HandlerInterceptor {
         req.setAttribute("teamRole", "GUEST");
         req.setAttribute("teamStreamId", team.get().streamId);
         req.setAttribute("streamRole", "");
+        // Room expiry lives in the team schema. Open it before the token handler reads conf_rooms.
+        TenantContext.set(OrgService.tenantOf(team.get()));
         return true;
     }
 

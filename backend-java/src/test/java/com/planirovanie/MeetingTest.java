@@ -174,4 +174,46 @@ class MeetingTest {
                         .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void guestLinkExpiryServerRecordingsAndTurnPorts() throws Exception {
+        JsonNode net = om.readTree(mvc.perform(get("/api/meetings/net"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals(7893, net.get("tcp").asInt());
+        assertEquals(7894, net.get("udp").asInt());
+        assertEquals(7895, net.get("turnUdp").asInt());
+        assertTrue(net.get("turn").asBoolean());
+
+        String editor = login("editor", "editor123");
+        JsonNode state = om.readTree(mvc.perform(get("/api/state")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var body = om.createObjectNode();
+        body.set("state", state.get("state"));
+        var rooms = (com.fasterxml.jackson.databind.node.ArrayNode) body.with("state").withArray("rooms");
+        var expired = rooms.addObject();
+        expired.put("id", "cguest01");
+        expired.put("title", "Гостевая");
+        expired.put("mode", "saved");
+        expired.put("guestUntil", 1);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/state")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsBytes(body)))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/meetings/token").param("room", "cguest01").param("name", "Гость")
+                        .header("X-Team-Id", "t1"))
+                .andExpect(status().isGone());
+        mvc.perform(get("/api/meetings/token").param("room", "cguest01")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk());
+
+        JsonNode listed = om.readTree(mvc.perform(get("/api/meetings/recordings").param("ritual", "daily")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertTrue(listed.isArray());
+        mvc.perform(get("/api/meetings/recordings").param("ritual", "daily").header("X-Team-Id", "t1"))
+                .andExpect(status().isUnauthorized());
+    }
 }

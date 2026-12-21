@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.7.0', r['ver']
+            assert r['ver'] == '1.8.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -727,6 +727,40 @@ def main():
             assert r['manifest'] and r['bars']==3 and r['poor'] and r['shown'] and r['big'] and r['saved'], r
             assert r['echo'] and r['meter'] and r['cc'] and r['hint'], r
         case('conferences: captions, network bars, mic check, large text, guest name, pwa', t_access_mobile)
+
+        def t_room_media_facilitation():
+            r = page.evaluate("""()=>{
+              const need=['ml_diag_btn','ml_pref_autoq','ml_pref_shareaudio','ml_board','ml_chat_to','ml_actions','ml_joins','ml_boardbar'];
+              const missing=need.filter(id=>!document.getElementById(id));
+              ST.rooms=[{id:'cplan18',title:'Планёрка',mode:'saved',host:'admin',agenda:['Открыть','Решить'],guestHours:2,guestUntil:Date.now()+3600*1000}];
+              LIVE.ritual='cplan18';LIVE.canAdmin=true;LIVE.agendaDone={};LIVE.actions=[];LIVE.joins=[];LIVE.chats=[];
+              mlAgendaToggle(0);
+              const inp=document.getElementById('ml_action_in');if(inp)inp.value='Анна пришлёт итог';
+              mlActionAdd();
+              const act=document.querySelector('#ml_actions label span');
+              const rgb=act?((getComputedStyle(act).color.match(/\d+/g)||[]).map(Number)):[];
+              const actLight=rgb.length>=3 && (rgb[0]+rgb[1]+rgb[2])>=480;
+              mlJoinNote('Анна','join');
+              mlChatPush('только тебе','Борис',false,null,'me');
+              mlAutoQuality('poor');
+              const q=LIVE.videoQ;
+              mlBoardToggle();
+              const link=mlGuestTabUrl('cplan18');
+              const expired=mlGuestExpired('cplan18');
+              ST.rooms[0].guestUntil=1;
+              const dead=mlGuestExpired('cplan18');
+              const boardOn=!!LIVE.boardOn;
+              mlBoardToggle();
+              return {missing, done:!!(LIVE.agendaDone&&LIVE.agendaDone[0]), action:(LIVE.actions||[]).length,
+                join:(LIVE.joins||[]).length, priv:!!(LIVE.chats||[]).some(m=>m.to==='me'), q, boardOn,
+                link:link.indexOf('until=')>=0, expired, dead, diag:typeof mlDiagnose==='function', actLight};
+            }""")
+            assert isinstance(r, dict), str(r)
+            assert not r['missing'], r
+            assert r['done'] and r['action']==1 and r['join']>=1 and r['priv'] and r['q']=='low', r
+            assert r['boardOn'] and r['link'] and (not r['expired']) and r['dead'] and r['diag'], r
+            assert r['actLight'], r
+        case('conferences: screen audio, quality drop, board, actions, private chat, guest expiry', t_room_media_facilitation)
 
         def t_lobby_buttons():
             r = page.evaluate("""()=>{

@@ -208,7 +208,7 @@ def main():
     doc.add_heading("1. Общая архитектура", level=1)
     doc.add_paragraph(
         "nginx (:8092) раздаёт SPA и проксирует /api и сигналинг LiveKit (/rtc). "
-        "Токены комнат выдаёт Java API; медиа идёт на 7893/tcp и 7894/udp."
+        "Токены комнат выдаёт Java API; медиа идёт на 7893/tcp и 7894/udp, запасной TURN — 7895/udp."
     )
     img(doc, BUILD / "architecture.jpg")
     doc.add_heading("Компоненты", level=2)
@@ -219,14 +219,14 @@ def main():
             ["Веб-интерфейс (SPA)", "Vanilla JS, один index.html", "Конференции, лобби, фон, профиль", "через nginx :8092"],
             ["nginx (web)", "nginx", "статика, /docs, reverse-proxy, /rtc", ":8092 — публичный"],
             ["API (api)", "Java 17, Spring Boot", "auth, /api/state, токены комнат, записи", "внутренний"],
-            ["LiveKit", "livekit-server", "видеокомнаты", "7893/tcp, 7894/udp"],
+            ["LiveKit", "livekit-server", "видеокомнаты", "7893/tcp, 7894/udp, TURN 7895/udp"],
             ["БД (db)", "PostgreSQL 16 · vks", "комнаты, prefs, учётки, изоляция команд", "внутренний, pgdata"],
         ],
     )
 
     doc.add_heading("2. Архитектура микросервисов", level=1)
     doc.add_paragraph(
-        "Сервисы docker-compose в одной сети. Наружу — HTTP :8092 и медиа LiveKit 7893/tcp · 7894/udp; "
+        "Сервисы docker-compose в одной сети. Наружу — HTTP :8092, медиа LiveKit 7893/tcp · 7894/udp и TURN 7895/udp; "
         "сигналинг через nginx /rtc."
     )
     img(doc, BUILD / "micro.jpg")
@@ -237,7 +237,7 @@ def main():
         [
             ["web", "./frontend (nginx)", "api, livekit", "8092:80", "SPA, /docs, /rtc"],
             ["api", "./backend-java (Spring Boot)", "db (healthy)", "внутр.", "REST, auth, Flyway, JWT комнат"],
-            ["livekit", "livekit/livekit-server", "—", "7893/tcp, 7894/udp", "Видео; ключ LIVEKIT_API_KEY"],
+            ["livekit", "livekit/livekit-server", "—", "7893/tcp, 7894/udp, 7895/udp", "Видео и TURN; ключ LIVEKIT_API_KEY"],
             ["db", "postgres:16", "—", "внутр.", "БД vks, pgdata"],
         ],
     )
@@ -297,7 +297,7 @@ def main():
         "Браузер → nginx (:8092) → SPA.",
         "SPA ↔ API: вход, профиль, GET/PUT /api/state (X-Team-Id).",
         "SPA ↔ API: GET /api/meetings/token — JWT LiveKit.",
-        "SPA ↔ LiveKit: сигналинг /rtc, медиа 7893/tcp и 7894/udp.",
+        "SPA ↔ LiveKit: сигналинг /rtc, медиа 7893/tcp и 7894/udp, TURN 7895/udp.",
         "Записи встреч — том api (MEETINGS_RECORDINGS_DIR).",
         "API → PostgreSQL БД vks (Flyway).",
     ]:
