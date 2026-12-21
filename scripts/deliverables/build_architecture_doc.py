@@ -216,7 +216,7 @@ def main():
         doc,
         ["Компонент", "Технология", "Роль", "Доступ"],
         [
-            ["Веб-интерфейс (SPA)", "Vanilla JS, один index.html", "Конференции, лобби, фон, профиль", "через nginx :8092"],
+            ["Веб-интерфейс (SPA)", "Vanilla JS, один index.html", "Конференции, доска, профиль, справка", "через nginx :8092"],
             ["nginx (web)", "nginx", "статика, /docs, reverse-proxy, /rtc", ":8092 — публичный"],
             ["API (api)", "Java 17, Spring Boot", "auth, /api/state, токены комнат, записи", "внутренний"],
             ["LiveKit", "livekit-server", "видеокомнаты", "7893/tcp, 7894/udp, TURN 7895/udp"],
