@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.11.1', r['ver']
+            assert r['ver'] == '1.12.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -991,6 +991,32 @@ def main():
             page.evaluate("""()=>{const m=document.getElementById('meetlive');const lobby=document.getElementById('ml_lobby');
               if(lobby)lobby.hidden=true;if(m)m.classList.remove('open');}""")
         case('conferences: join and room buttons stay inside the dialog', t_lobby_buttons)
+
+        def t_lobby_compact_window():
+            r = page.evaluate("""()=>{
+              const m=document.getElementById('meetlive');
+              mlLobby(true); m.classList.add('open'); mlWinSet('win');
+              const box=m.querySelector('.ml-box').getBoundingClientRect();
+              const preview=document.querySelector('.ml-lobby-preview').getBoundingClientRect();
+              const side=document.querySelector('.ml-lobby-side').getBoundingClientRect();
+              const more=document.getElementById('ml_lobby_more');
+              const enter=document.getElementById('ml_enter').getBoundingClientRect();
+              const cols=getComputedStyle(document.querySelector('.ml-lobby-body')).gridTemplateColumns.split(' ').filter(Boolean).length;
+              const compact=!m.classList.contains('ml-max') && box.width<=Math.min(960, window.innerWidth*0.98) && box.height<=Math.min(680, window.innerHeight*0.96);
+              const sideBySide=preview.right<=side.left+2 && Math.abs(preview.top-side.top)<24;
+              const diag=document.getElementById('ml_diag_btn');
+              const moreClosed=more && !more.open && diag.getBoundingClientRect().height===0;
+              if(more)more.open=true;
+              const moreOpen=more && more.open && diag.getBoundingClientRect().height>10;
+              if(more)more.open=false;
+              const enterIn=enter.top>=box.top && enter.bottom<=box.bottom+1;
+              m.classList.remove('open'); mlLobby(false); mlWinReset();
+              return {compact, sideBySide, cols, moreClosed, moreOpen, enterIn,
+                boxW:Math.round(box.width), boxH:Math.round(box.height), vw:window.innerWidth, vh:window.innerHeight};
+            }""")
+            assert r['compact'] and r['sideBySide'] and r['cols']>=2, r
+            assert r['moreClosed'] and r['moreOpen'] and r['enterIn'], r
+        case('conferences: lobby is a compact two-column window', t_lobby_compact_window)
 
         def t_lobby_hidden_and_raw_preview():
             r = page.evaluate("""()=>{
