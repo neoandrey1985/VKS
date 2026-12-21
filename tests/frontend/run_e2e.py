@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.11.0', r['ver']
+            assert r['ver'] == '1.11.1', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -808,7 +808,15 @@ def main():
               const minBtn=document.getElementById('ml_win_min');
               const restBtn=document.getElementById('ml_win_restore');
               const closeBtn=document.getElementById('ml_win_close');
-              const labels=[minBtn,restBtn,closeBtn].map(b=>b?b.textContent.trim():'').join('|');
+              const labels=[minBtn,restBtn,closeBtn].map(b=>b?b.getAttribute('aria-label'):'').join('|');
+              const icons=[minBtn,restBtn,closeBtn].every(b=>b&&b.querySelector('svg')&&!/[А-Яа-я]/.test(b.textContent||''));
+              const restoreGlyph=(restBtn?restBtn.querySelectorAll('svg path').length:0)===2;
+              const parseI=s=>{const m=String(s||'').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);return m?[+m[1],+m[2],+m[3]]:[0,0,0];};
+              const lumI=c=>{const a=c.map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2];};
+              const head=document.querySelector('#meetlive .ml-head');
+              const hcs=head?getComputedStyle(head):null, ccs=closeBtn?getComputedStyle(closeBtn):null;
+              const iconContrast=(hcs&&ccs)?((Math.max(lumI(parseI(ccs.color)),lumI(parseI(hcs.backgroundColor)))+0.05)/(Math.min(lumI(parseI(ccs.color)),lumI(parseI(hcs.backgroundColor)))+0.05)):0;
+              const closeBg=ccs?ccs.backgroundColor:'';
               mlWinMin();
               const minimized=m.classList.contains('ml-min') && getComputedStyle(stage).display==='none';
               mlWinRestore();
@@ -827,11 +835,14 @@ def main():
               const fg=cs?parse(cs.color):[0,0,0], bg=cs?parse(cs.backgroundColor):[255,255,255];
               const L1=lum(fg), L2=lum(bg); const contrast=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05);
               mlWinReset(); m.classList.remove('open'); if(stage)stage.hidden=true; if(chat)chat.hidden=true;
-              return {labels:labels, minimized:minimized, restored:restored, windowed:windowed, maximized:maximized,
+              return {labels:labels, icons:icons, restoreGlyph:restoreGlyph, iconContrast:Math.round(iconContrast*100)/100, closeBg:closeBg,
+                minimized:minimized, restored:restored, windowed:windowed, maximized:maximized,
                 inputW:Math.round(box.width), inputH:Math.round(box.height), chatW:Math.round(chatBox.width),
                 contrast:Math.round(contrast*100)/100, color:cs?cs.color:'', bg:cs?cs.backgroundColor:''};
             }""")
             assert r['labels']=='Свернуть|Восстановить|Закрыть', r
+            assert r['icons'] and r['restoreGlyph'], r
+            assert r['iconContrast']>=4.5, r
             assert r['minimized'] and r['restored'] and r['windowed'] and r['maximized'], r
             assert r['inputH']>=36 and r['inputW']>=180 and r['inputW']>=r['chatW']-28, r
             assert r['contrast']>=4.5, r

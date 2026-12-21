@@ -213,11 +213,17 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .ml-stage-clock{font-variant-numeric:tabular-nums;font-weight:700}
 .ml-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .ml-head h3{margin:0;font-size:16px}
-.ml-winbtns{display:flex;gap:4px;flex:none;margin-left:8px}
+.ml-winbtns{display:flex;gap:0;align-items:center;flex:none;margin-left:8px}
 .ml-head .ml-views{margin-left:auto}
 .ml-head .ml-views[hidden]+.ml-winbtns{margin-left:auto}
 .ml-winbtns .btn{padding:4px 8px;font-size:12px;min-width:32px}
-#ml_win_close{background:#c62828;border-color:#c62828;color:#fff}
+.ml-cap{width:46px;height:32px;padding:0;border:0;background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:0;flex:none}
+.ml-cap svg{width:12px;height:12px;stroke:currentColor;stroke-width:1.35;fill:none;stroke-linecap:square;stroke-linejoin:miter}
+.ml-cap:hover,.ml-cap:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.ml-cap-close:hover,.ml-cap-close:focus-visible{background:#c42b1c;color:#fff}
+#meetlive .ml-cap{background:transparent;border:0;color:var(--ink)}
+#meetlive .ml-cap:hover,#meetlive .ml-cap:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+#meetlive .ml-cap-close:hover,#meetlive .ml-cap-close:focus-visible{background:#c42b1c;color:#fff}
 #meetlive.ml-max .ml-box{width:100vw;height:100vh;max-height:100vh;border-radius:0}
 #meetlive.ml-min{background:transparent;align-items:flex-end;justify-content:flex-end;padding:16px;pointer-events:none}
 #meetlive.ml-min .ml-box{pointer-events:auto;width:min(380px,94vw);height:auto;max-height:none;border-radius:12px}
@@ -1238,9 +1244,9 @@ body.ro .depc button,body.ro .depm select{display:none}
   </div>
   <div class="ml-winbtns" id="ml_winbtns">
    <button type="button" class="btn" id="ml_theme" data-free title="Светлая / тёмная тема" aria-label="Тема">◐</button>
-   <button type="button" class="btn" id="ml_win_min" data-free title="Свернуть" aria-label="Свернуть">Свернуть</button>
-   <button type="button" class="btn" id="ml_win_restore" data-free title="Восстановить" aria-label="Восстановить">Восстановить</button>
-   <button type="button" class="btn" id="ml_win_close" data-free title="Закрыть" aria-label="Закрыть">Закрыть</button>
+   <button type="button" class="ml-cap" id="ml_win_min" data-free title="Свернуть" aria-label="Свернуть"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8"/></svg></button>
+   <button type="button" class="ml-cap" id="ml_win_restore" data-free title="Восстановить" aria-label="Восстановить"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.2 1.5H10.5V7.8"/><path d="M1.5 4.2h6.3v6.3H1.5z"/></svg></button>
+   <button type="button" class="ml-cap ml-cap-close" id="ml_win_close" data-free title="Закрыть" aria-label="Закрыть"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.7 1.7l6.6 6.6M8.3 1.7L1.7 8.3"/></svg></button>
   </div>
  </div>
  <div class="ml-lobby" id="ml_lobby" hidden>
@@ -2639,7 +2645,7 @@ function vksFaqSeed(){return [
   {id:'Q-02',category:'Начало работы',q:'Как быстро найти раздел или действие?',a:'Нажмите Ctrl/⌘+K — откроется командная палитра. В меню: «Конференции», «Доска», «Мой профиль» и «Справка».'},
   {id:'Q-03',category:'Конференции',q:'Как войти в комнату гостем?',a:'На карточке комнаты нажмите «Войти как гость» или откройте гостевую ссылку. Укажите имя и в лобби нажмите «Войти».'},
   {id:'Q-04',category:'Конференции',q:'Где скачать руководства и презентацию?',a:'Раздел «Справка → Support»: быстрый старт, руководства, runbook, матрица ролей, API, сценарий обучения, Release Notes и презентация. Руководство администратора в этот список не входит.'},
-  {id:'Q-05',category:'Конференции',q:'Как свернуть, восстановить или закрыть окно встречи?',a:'Сверху справа в комнате: «Свернуть», «Восстановить» и «Закрыть». Свёрнутая карточка оставляет звонок на связи.'},
+  {id:'Q-05',category:'Конференции',q:'Как свернуть, восстановить или закрыть окно встречи?',a:'Сверху справа в окне встречи: минус сворачивает, два квадрата восстанавливают или разворачивают, крестик закрывает. Подсказка появляется при наведении. Свёрнутая карточка оставляет звонок на связи.'},
   {id:'Q-06',category:'Конференции',q:'Как написать в чат комнаты?',a:'Откройте чат на нижней панели. Строка сообщения занимает всю ширину. Можно писать всем или выбранному участнику; AI спрашивает ассистента.'},
   {id:'Q-07',category:'Вход и профиль',q:'Где сменить аватар, тему и пароль?',a:'«Аккаунт → Мой профиль»: аватар, мои комнаты, настройки встречи, тема, плотность, стартовая страница и пароль. Тема также переключается кнопкой ◐ в шапке и применяется к лобби и комнате.'},
   {id:'Q-08',category:'Вход и профиль',q:'Чем отличаются роли Просмотр, Редактор и Администратор?',a:'Просмотр — чтение. Редактор создаёт комнаты и ведёт встречу. Администратор — полный доступ, включая пользователей.'},
@@ -2651,7 +2657,10 @@ function ensureVksFaq(d){if(!d)return;const seed=vksFaqSeed();
  const planning=d.faq.some(x=>/RICE|MoSCoW|focus factor|Бэклог|Параметры|ёмкость спринта/i.test(String(x.category||'')+' '+String(x.q||'')+' '+String(x.a||'')));
  if(planning){d.faq=seed;return;}
  const have=new Set(d.faq.map(x=>x&&x.id));
- seed.forEach(x=>{if(x&&x.id&&!have.has(x.id))d.faq.push(x);});}
+ seed.forEach(x=>{if(x&&x.id&&!have.has(x.id))d.faq.push(x);});
+ const q05=d.faq.find(x=>x&&x.id==='Q-05');
+ if(q05&&q05.a==='Сверху справа в комнате: «Свернуть», «Восстановить» и «Закрыть». Свёрнутая карточка оставляет звонок на связи.'){
+  const fresh=seed.find(x=>x&&x.id==='Q-05'); if(fresh)q05.a=fresh.a;}}
 function cpm(tasks){const dur={},pred={},ids=tasks.map(t=>t.id),idset=new Set(ids);
  tasks.forEach(t=>{dur[t.id]=num(t.est);const dp=(t.dep&&String(t.dep).trim());pred[t.id]=depList(t).filter(p=>p!==t.id&&idset.has(p));});
  const EF={},ES={};ids.forEach(i=>{EF[i]=0;ES[i]=0;});
@@ -9389,13 +9398,15 @@ const NAV=[
  {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.11.0';const APP_DATE='2026-12-21';
+const APP_VERSION='1.11.1';const APP_DATE='2026-12-21';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.11.1',date:'2026-12-21',items:[
+  'Окно встречи: «Свернуть», «Восстановить» и «Закрыть» — значки минус, два квадрата и крестик, как у окна.']},
 {v:'1.11.0',date:'2026-12-21',items:[
   'Лобби и комната следуют светлой или тёмной теме приложения. Кнопка ◐ в шапке и в окне встречи переключает тему.']},
 {v:'1.10.0',date:'2026-12-21',items:[
@@ -11197,7 +11208,7 @@ const TOUR=[
  {v:'board',h:'Доска',p:'Бесконечный холст команды: стикеры, шаблоны, схемы и совместная работа. Из комнаты открывается доска этой встречи.',d:9000},
  {v:'conferences',h:'Комнаты',p:'Сохранённые и мгновенные комнаты. Расписание, приглашение, история, протокол с чатом и записи. «Присоединиться», «Войти как гость» или гостевая ссылка.',d:10000},
  {v:'profile',h:'Мой профиль',p:'Аватар, мои комнаты, настройки встречи, тема, плотность, стартовая страница и смена пароля.',d:9000},
- {v:'conferences',h:'Встреча',p:'Лобби: камера, уровень микрофона, проверка голосом и фон. Лобби и комната следуют теме приложения. В комнате — субтитры, конспект в панели, доска встречи, запись. Сверху окна — тема, свернуть, восстановить и закрыть. После выхода на карточке комнаты — видео, протокол и саммари.',d:10000},
+ {v:'conferences',h:'Встреча',p:'Лобби: камера, уровень микрофона, проверка голосом и фон. Лобби и комната следуют теме приложения. В комнате — субтитры, конспект в панели, доска встречи, запись. Сверху окна — тема и значки: минус, два квадрата и крестик. После выхода на карточке комнаты — видео, протокол и саммари.',d:10000},
  {v:'support',h:'Справка',p:'FAQ отвечает на частые вопросы. Support отдаёт руководства, презентацию и остальные документы комплекта.',d:9000},
 ];
 let TS={i:0,timer:0,playing:false,t0:0,built:false};
