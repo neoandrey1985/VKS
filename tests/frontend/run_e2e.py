@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.12.0', r['ver']
+            assert r['ver'] == '1.13.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -681,7 +681,7 @@ def main():
             assert r['add'] and r['kinds']>=24 and r['kitchen'] and r['custom'], r
             assert 'Звук' in r['sets'] and 'Видео' in r['sets'] and 'Фон на встрече' in r['sets'], r
             assert 'Права участников' in r['sets'] and 'Реакции' in r['sets'], r
-            assert r['sheet']=='Звук|Видео|Фон на встрече|Права участников|Реакции', r
+            assert r['sheet']=='Звук|Видео|Фон на встрече|Аватар|Права участников|Реакции', r
             assert r['reacts']>=32 and r['rights']['locked'] and r['rights']['mic'] and r['rights']['chat'] and r['rights']['shown']>=32, r
         case('conferences: saved rooms, guest join/link, no ritual cards', t_conferences_section)
 
@@ -1017,6 +1017,43 @@ def main():
             assert r['compact'] and r['sideBySide'] and r['cols']>=2, r
             assert r['moreClosed'] and r['moreOpen'] and r['enterIn'], r
         case('conferences: lobby is a compact two-column window', t_lobby_compact_window)
+
+        def t_meeting_avatar():
+            r = page.evaluate("""async ()=>{
+              meetPrefs().lowCpu=false; meetPrefs().avatar='none'; meetPrefs().bg='none'; meetPrefs().zoom=100; save();
+              mlPaintAvGrids();
+              const ids=[...document.querySelectorAll('#ml_lobby_av [data-av]')].map(b=>b.getAttribute('data-av'));
+              const file=document.getElementById('ml_av_file');
+              const btn=document.getElementById('ml_avatar_btn');
+              const pane=document.querySelector('[data-set-pane="avatar"]');
+              document.querySelector('#ml_lobby_av [data-av="mira"]').click();
+              const chosen=meetPrefs().avatar;
+              const look=mlNeedLook();
+              let rendered=false, stageErr='';
+              try{
+                const mod=await import('./vendor/avatar/stage.js');
+                const stage=mod.createStage();
+                await stage.setPreset('mira');
+                const shot=stage.render(320,180,null);
+                const ctx=document.createElement('canvas').getContext('2d');
+                const probe=document.createElement('canvas'); probe.width=32; probe.height=18;
+                const pctx=probe.getContext('2d');
+                pctx.drawImage(shot,0,0,32,18);
+                const px=pctx.getImageData(0,0,32,18).data;
+                let ink=0; for(let i=3;i<px.length;i+=4){ if(px[i]>20) ink++; }
+                rendered=ink>30;
+                stage.dispose();
+              }catch(e){ stageErr=String(e&&e.message||e); }
+              meetPrefs().lowCpu=true;
+              const hidden=mlAvatarOn()===false;
+              meetPrefs().lowCpu=false; meetPrefs().avatar='none'; save(); mlPaintAvGrids();
+              return {ids, accept:file&&file.accept, btn:!!btn, pane:!!pane, chosen, look, hidden, rendered, stageErr};
+            }""")
+            assert r['chosen']=='mira' and r['look'] and r['hidden'], r
+            assert r['btn'] and r['pane'] and '.vrm' in (r['accept'] or ''), r
+            assert r['ids']==['none','mira','ken','lina','ren','own'], r
+            assert r['rendered'], r
+        case('conferences: avatar picker replaces the camera with a character', t_meeting_avatar)
 
         def t_lobby_hidden_and_raw_preview():
             r = page.evaluate("""()=>{

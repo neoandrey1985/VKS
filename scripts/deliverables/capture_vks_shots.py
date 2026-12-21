@@ -9,16 +9,25 @@ Deps: playwright, pillow
 """
 from __future__ import annotations
 
+import functools
 import pathlib
 import sys
+import threading
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "build" / "shots"
-APP = (ROOT / "frontend" / "index.html").as_uri()
 OUT.mkdir(parents=True, exist_ok=True)
+
+
+def serve_frontend():
+    handler = functools.partial(SimpleHTTPRequestHandler, directory=str(ROOT / "frontend"))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{httpd.server_address[1]}/"
 
 RESET = (
     "()=>{['loginmodal','accmodal','usersmodal','meetlive'].forEach(id=>{"
@@ -57,12 +66,13 @@ SHOTS = {
         "()=>{activate('conferences');window.scrollTo(0,0);openLogin();}"
     ],
     "lobby": [
-        "()=>{setPerm('editor');applyPerms();updateRoleBtn();activate('conferences');"
+        "async()=>{setPerm('editor');applyPerms();updateRoleBtn();activate('conferences');"
         "const m=document.getElementById('meetlive');"
         "document.getElementById('ml_title').textContent='Планёрка команды';"
         "mlStatus('Проверьте камеру и микрофон');"
-        "meetPrefs().bg='lake';meetPrefs().camOn=true;meetPrefs().micOn=true;meetPrefs().mirror=true;"
-        "document.getElementById('ml_pref_mic').checked=true;document.getElementById('ml_pref_cam').checked=true;"
+        "meetPrefs().bg='none';meetPrefs().avatar='mira';meetPrefs().lowCpu=false;"
+        "meetPrefs().camOn=false;meetPrefs().micOn=true;meetPrefs().mirror=true;"
+        "document.getElementById('ml_pref_mic').checked=true;document.getElementById('ml_pref_cam').checked=false;"
         "document.getElementById('ml_pref_mirror').checked=true;"
         "const grow=document.getElementById('ml_guest_row');if(grow)grow.hidden=true;"
         "const prow=document.getElementById('ml_pass_row');if(prow)prow.hidden=true;"
@@ -70,7 +80,10 @@ SHOTS = {
         "mlSyncLookControls();mlLobby(true);m.classList.add('open');"
         "if(typeof mlWinSet==='function')mlWinSet('win');"
         "const fill=document.getElementById('ml_micfill');if(fill)fill.style.width='62%';"
-        "mlPaintBgGrid(document.getElementById('ml_lobby_bg'), meetPrefs().bg);}"
+        "mlPaintBgGrid(document.getElementById('ml_lobby_bg'), meetPrefs().bg);"
+        "if(typeof mlPaintAvGrids==='function')mlPaintAvGrids();"
+        "if(typeof mlPreview==='function')await mlPreview();"
+        "await new Promise(r=>setTimeout(r,1400));}"
     ],
     "conf_bg": [
         "async()=>{setPerm('editor');applyPerms();updateRoleBtn();activate('conferences');"
@@ -130,6 +143,7 @@ def save_shot(pg, name: str) -> None:
 
 def main() -> None:
     want = sys.argv[1:] or list(SHOTS)
+    app = serve_frontend()
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for name in want:
@@ -137,7 +151,7 @@ def main() -> None:
                 raise SystemExit(f"unknown shot: {name}; known: {', '.join(SHOTS)}")
             ctx = browser.new_context(viewport={"width": 1440, "height": 810}, device_scale_factor=1.5)
             pg = ctx.new_page()
-            pg.goto(APP)
+            pg.goto(app)
             pg.wait_for_function("() => typeof activate === 'function' && typeof NAV !== 'undefined'")
             pg.wait_for_timeout(400)
             pg.evaluate(RESET)
