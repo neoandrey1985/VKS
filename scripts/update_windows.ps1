@@ -177,17 +177,24 @@ function Invoke-CurlQuiet([string[]]$CurlArgs) {
 function Get-ServedPage {
   # curl.exe honors HTTP_PROXY. A proxy that does not bypass localhost makes
   # the request miss nginx, so the container log stays empty and this wait
-  # fails even though the page is up. Try both loopback names.
+  # fails even though the page is up. -4 keeps localhost on IPv4: a hung
+  # ::1 publish accepts the browser connection and then sends nothing.
   $tmp = Join-Path $env:TEMP 'vks-index.html'
+  $probe = New-Object System.Collections.Generic.List[string]
   foreach ($url in @('http://127.0.0.1:8092/', 'http://localhost:8092/')) {
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
-    Invoke-CurlQuiet @('-fsS', '--noproxy', '*', '--max-time', '8', '-o', $tmp, $url) | Out-Null
+    Invoke-CurlQuiet @('-4', '-fsS', '--noproxy', '*', '--max-time', '8', '-o', $tmp, $url) | Out-Null
     $script:LastPageUrl = $url
+    [void]$probe.Add(("{0}={1}" -f $url, $script:CurlExit))
     if ($script:CurlExit -ne 0) { continue }
     if (-not (Test-Path -LiteralPath $tmp)) { continue }
     $page = Get-Content -LiteralPath $tmp -Raw -Encoding UTF8
-    if ($page -and $page -match "APP_VERSION='([^']+)'") { return $page }
+    if ($page -and $page -match "APP_VERSION='([^']+)'") {
+      $script:PageProbe = ($probe -join ', ')
+      return $page
+    }
   }
+  $script:PageProbe = ($probe -join ', ')
   return $null
 }
 
@@ -310,6 +317,8 @@ Say ''
 Say "--- 6. Wait for http://127.0.0.1:8092/ (up to $ExpectedWaitMin min) ---"
 $deadline = (Get-Date).AddMinutes($ExpectedWaitMin)
 $served = $null
+$misses = 0
+$recreatedWeb = $false
 do {
   Start-Sleep -Seconds 4
   $page = Get-ServedPage
@@ -317,7 +326,23 @@ do {
     $served = $Matches[1]
     if ($served -eq $version) { break }
   }
-  Say ("  version {0} is not served yet, waiting... curl exit {1} from {2}" -f $version, $script:CurlExit, $script:LastPageUrl)
+  $misses++
+  # curl exit 28 means the TCP connection stayed open and no HTTP response
+  # arrived. If nginx inside the container already serves the page, publish
+  # port 8092 again by recreating only the web container.
+  if (-not $recreatedWeb -and $misses -ge 3) {
+    $inside = Get-ContainerPage
+    if ($inside -and $inside -match "APP_VERSION='([^']+)'" -and $Matches[1] -eq $version) {
+      Say 'The web container serves the page, but Windows received no HTTP response. Recreating the web container.'
+      & docker compose --project-directory $script:RepoRoot -f (Join-Path $script:RepoRoot 'docker-compose.yml') up -d --force-recreate --no-deps web
+      if ($LASTEXITCODE -ne 0) {
+        Fail 'Could not recreate the web container.'
+      }
+      $recreatedWeb = $true
+      $misses = 0
+    }
+  }
+  Say ("  version {0} is not served yet, waiting... {1}" -f $version, $script:PageProbe)
 } while ((Get-Date) -lt $deadline)
 
 if ($served -ne $version) {
@@ -341,9 +366,9 @@ Say 'The page is static and opens before the Java API finishes starting.'
 $healthDeadline = (Get-Date).AddMinutes(3)
 $health = $null
 do {
-  $health = Invoke-CurlQuiet @('-fsS', '--noproxy', '*', '--max-time', '8', 'http://127.0.0.1:8092/api/health')
+  $health = Invoke-CurlQuiet @('-4', '-fsS', '--noproxy', '*', '--max-time', '8', 'http://127.0.0.1:8092/api/health')
   if ($script:CurlExit -ne 0 -or -not $health) {
-    $health = Invoke-CurlQuiet @('-fsS', '--noproxy', '*', '--max-time', '8', 'http://localhost:8092/api/health')
+    $health = Invoke-CurlQuiet @('-4', '-fsS', '--noproxy', '*', '--max-time', '8', 'http://localhost:8092/api/health')
   }
   if ($script:CurlExit -eq 0 -and $health) { break }
   $health = $null
