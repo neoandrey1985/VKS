@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.8.0', r['ver']
+            assert r['ver'] == '1.8.1', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -751,14 +751,16 @@ def main():
               const dead=mlGuestExpired('cplan18');
               const boardOn=!!LIVE.boardOn;
               mlBoardToggle();
+              const diagSrc=String(mlDiagnose);
               return {missing, done:!!(LIVE.agendaDone&&LIVE.agendaDone[0]), action:(LIVE.actions||[]).length,
                 join:(LIVE.joins||[]).length, priv:!!(LIVE.chats||[]).some(m=>m.to==='me'), q, boardOn,
-                link:link.indexOf('until=')>=0, expired, dead, diag:typeof mlDiagnose==='function', actLight};
+                link:link.indexOf('until=')>=0, expired, dead, diag:typeof mlDiagnose==='function',
+                diagOpen:diagSrc.indexOf('8092')>=0 && diagSrc.indexOf('7894')>=0, actLight};
             }""")
             assert isinstance(r, dict), str(r)
             assert not r['missing'], r
             assert r['done'] and r['action']==1 and r['join']>=1 and r['priv'] and r['q']=='low', r
-            assert r['boardOn'] and r['link'] and (not r['expired']) and r['dead'] and r['diag'], r
+            assert r['boardOn'] and r['link'] and (not r['expired']) and r['dead'] and r['diag'] and r['diagOpen'], r
             assert r['actLight'], r
         case('conferences: screen audio, quality drop, board, actions, private chat, guest expiry', t_room_media_facilitation)
 

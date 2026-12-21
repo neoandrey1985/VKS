@@ -72,7 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build & start stack
-        run: docker compose up -d --build
+        run: docker compose -f docker-compose.yml -f docker-compose.turn.yml up -d --build
       - name: Wait for services
         run: |
           set -e
@@ -129,7 +129,7 @@ jobs:
           curl -sI http://localhost:8092/ | grep -qi 'Content-Security-Policy'
       - name: Dump logs on failure
         if: failure()
-        run: docker compose logs
+        run: docker compose -f docker-compose.yml -f docker-compose.turn.yml logs
       - name: Tear down
         if: always()
-        run: docker compose down -v
+        run: docker compose -f docker-compose.yml -f docker-compose.turn.yml down -v

@@ -9,6 +9,8 @@
 #   2. Make that clone identical to origin/main (docs, video, frontend)
 #   3. Stop a stack previously started WITH docker-compose.host.yml
 #   4. Build and start ONLY docker-compose.yml, which publishes port 8092
+#      and media 7893/7894. TURN ports stay in docker-compose.turn.yml:
+#      Docker Desktop can refuse those UDP ports and leave 8092 closed.
 #   5. Wait until the page APP_VERSION matches frontend\index.html
 #   6. Wait until /api/health answers. nginx serves the page before Java is up.
 #
@@ -241,7 +243,7 @@ if ($ResetAdmin) {
 }
 Say ''
 
-Say '--- 3. Build and start (docker-compose.yml only, port 8092) ---'
+Say '--- 3. Build and start (docker-compose.yml only, port 8092, media 7893/7894) ---'
 Say 'The first build after an update can take several minutes.'
 Invoke-Compose @('up', '-d', '--build')
 Say ''

@@ -1,7 +1,7 @@
 # Конференции ВКС — agent & contributor guide
 
 Отдельное приложение видеокомнат. В меню пользователь видит только конференции (ВКС) и «Мой профиль».
-Порт **8092**, медиа LiveKit **7893/tcp** и **7894/udp**, TURN **7895/udp**, релей **7896–7903/udp**, база `vks`, ключ браузера `vksapp:`.
+Порт **8092**, медиа LiveKit **7893/tcp** и **7894/udp**. TURN **7895/udp** и релей **7896–7903/udp** публикует `docker-compose.turn.yml`. Windows-обновление поднимает только `docker-compose.yml`, чтобы страница на `:8092` открывалась, даже если Docker Desktop не занимает эти UDP-порты. База `vks`, ключ браузера `vksapp:`.
 «Управление стримами» остаётся на 8090 и 7891/7892. Репозиторий: github.com/neoandrey1985/VKS.
 Dropbox-клон: `C:\Users\Андрей\Dropbox\VKS` (https://www.dropbox.com/home/VKS).
 
@@ -66,9 +66,9 @@ Dropbox-клон: `C:\Users\Андрей\Dropbox\VKS` (https://www.dropbox.com/h
 ## Build / run
 
 ```bash
-make up            # собрать и запустить весь стек на http://localhost:8092
+make up            # собрать и запустить весь стек на http://localhost:8092, с портами TURN
 make build         # только собрать образы
-docker compose down
+docker compose -f docker-compose.yml -f docker-compose.turn.yml down
 ```
 
 Локальный предпросмотр только фронтенда: `python -m http.server 4190 --directory frontend`.
@@ -142,7 +142,7 @@ make test-frontend   # frontend:  python tests/frontend/run_e2e.py     (Playwrig
   - После sync **проверь** через Dropbox MCP `get_file_metadata`: размер
     `/VKS/frontend/docs/…` (pptx/mp4) должен совпасть с файлами в репозитории.
 - **Обязательно обновляй локально развёрнутое приложение** до только что выпущенной версии в том же цикле:
-  пересобери и перезапусти стек (`docker compose up -d --build`), убедись что UI на
+  пересобери и перезапусти стек (`docker compose -f docker-compose.yml -f docker-compose.turn.yml up -d --build`), убедись что UI на
   http://localhost:8092 отдаёт новый `APP_VERSION`. Релиз не завершён, пока локальный инстанс не обновлён.
   В Cloud Agent VM, если bridge между контейнерами не работает:  
   `docker compose -f docker-compose.yml -f docker-compose.host.yml up -d --build`.
