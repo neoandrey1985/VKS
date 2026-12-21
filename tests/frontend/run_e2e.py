@@ -139,6 +139,9 @@ def main():
             relay = open(os.path.join(ROOT, 'scripts', 'windows-port-forward.ps1'), encoding='utf-8-sig').read()
             assert 'ports: !override' in forward and '"28092:80"' in forward and '"8092:80"' not in forward, 'Windows recovery must release port 8092 and keep spare port 28092'
             assert 'VksPortForward' in relay and all(ord(ch) < 128 for ch in relay), 'Windows port forwarder must stay ASCII and relay localhost connections'
+            assert 'BindWithRetry' in relay and 'vks-port-forward.ready' in relay and 'vks-port-forward.log' in relay, 'Windows port forwarder must retry the bind and record that it is listening'
+            assert all(ord(ch) < 128 for ch in script), 'Windows update script must stay ASCII after the forwarder recovery changes'
+            assert 'Wait-ListenPortFree' in script and 'Test-PortForwardAlive' in script and 'vks-port-forward.ready' in script, 'Windows update must wait until port 8092 is free and restart the forwarder if it stops'
             assert '28092' in script and 'windows-port-forward.ps1' in script and 'docker-compose.windows-forward.yml' in script, 'Windows update must forward port 8092 when only the spare port answers'
             compose = open(os.path.join(ROOT, 'docker-compose.yml'), encoding='utf-8').read()
             assert 'AUDIT_DB_URL: jdbc:postgresql://db:5432/vks' in compose, 'API audit database must use the compose Postgres host'
