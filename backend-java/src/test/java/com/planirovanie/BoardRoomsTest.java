@@ -58,4 +58,19 @@ class BoardRoomsTest {
         assertTrue(bob.stream().anyMatch(m -> m.contains("\"type\":\"leave\"")));
         assertFalse(eve.stream().anyMatch(m -> m.contains("\"type\":\"leave\"")));
     }
+
+    @Test
+    void meetingBoardsStayApart() throws Exception {
+        BoardSocketHandler h = new BoardSocketHandler();
+        List<String> team = new ArrayList<>(), meet = new ArrayList<>();
+        WebSocketSession a = fake(team, "Ann", "t1");
+        WebSocketSession b = fake(meet, "Bob", "t1");
+        b.getAttributes().put("board", "clife01");
+        h.afterConnectionEstablished(a);
+        h.afterConnectionEstablished(b);
+        h.handleTextMessage(b, new TextMessage("{\"type\":\"op\",\"op\":\"upsert\",\"item\":{\"id\":\"m1\",\"t\":\"sticky\"}}"));
+        assertFalse(team.stream().anyMatch(m -> m.contains("m1")), "team board must not receive a meeting board op");
+        h.handleTextMessage(a, new TextMessage("{\"type\":\"op\",\"op\":\"upsert\",\"item\":{\"id\":\"tboard\",\"t\":\"sticky\"}}"));
+        assertFalse(meet.stream().anyMatch(m -> m.contains("tboard")), "meeting board must not receive a team board op");
+    }
 }

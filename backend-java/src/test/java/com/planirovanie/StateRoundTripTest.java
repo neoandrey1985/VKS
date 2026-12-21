@@ -59,7 +59,8 @@ class StateRoundTripTest {
                     {"id":"b-backend","name":"Backend","filter":{"type":"role","value":"Backend"},"cols":["To Do","В работе","Готово"]}],
           "board":{"cam":{"x":80,"y":80,"z":1.5},"items":[
              {"id":"bi1","t":"sticky","x":10,"y":20,"w":160,"h":140,"fill":"#FFE066","text":"Идея","author":"A","votes":2},
-             {"id":"bi2","t":"conn","x1":0,"y1":0,"x2":90,"y2":0}]}
+             {"id":"bi2","t":"conn","x1":0,"y1":0,"x2":90,"y2":0}]},
+          "roomBoards":{"cmeet01":{"cam":{"x":40,"y":40,"z":1},"items":[{"id":"mb1","t":"sticky","x":8,"y":8,"w":120,"h":80,"text":"Встреча"}]}}
         }}""";
 
     /** Same state envelope with an explicit baseVersion for concurrency checks. */
@@ -188,7 +189,8 @@ class StateRoundTripTest {
            .andExpect(jsonPath("$.state.board.cam.z").value(1.5))
            .andExpect(jsonPath("$.state.board.items[0].t").value("sticky"))
            .andExpect(jsonPath("$.state.board.items[0].votes").value(2))
-           .andExpect(jsonPath("$.state.board.items[1].t").value("conn"));
+           .andExpect(jsonPath("$.state.board.items[1].t").value("conn"))
+           .andExpect(jsonPath("$.state.roomBoards.cmeet01.items[0].text").value("Встреча"));
 
         // second PUT bumps the version (no baseVersion => backward-compatible, always accepted)
         mvc.perform(put("/api/state").contentType(MediaType.APPLICATION_JSON).content(STATE))

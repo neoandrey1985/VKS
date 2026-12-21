@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Снимки «Конференции ВКС» → build/shots/*.jpg (2160×1215).
 
-Снимает только экраны текущего меню: конференции, профиль, вход, лобби, фон.
+Снимает только экраны текущего меню: конференции, доска, профиль, вход, лобби, фон.
 Демо-стримы не нужны — UI VKS без планирования.
 
 Usage: python3 scripts/deliverables/capture_vks_shots.py [имя ...]
@@ -35,9 +35,12 @@ SHOTS = {
         "()=>{setPerm('editor');applyPerms();updateRoleBtn();"
         "ST.rooms=[{id:'cplan01',title:'Планёрка команды',mode:'saved',host:'admin',agendaMode:'manual',agenda:['Открыть встречу','Решения'],"
         "schedule:{at:'2026-12-22T10:00',who:'Анна, Борис',note:'Итоги спринта'},"
-        "protocol:[{at:Date.parse('2026-12-21T09:00:00'),sprint:0,title:'Планёрка команды',durationSec:1500,who:['Анна','Борис'],polls:[],actions:[],rec:'',transcript:[]}],"
+        "protocol:[{at:Date.parse('2026-12-21T09:00:00'),sprint:0,title:'Планёрка команды',durationSec:1500,who:['Анна','Борис'],polls:[],actions:[],rec:'',transcript:[{who:'Анна',text:'Открываем планёрку'}],summary:'Договорились закрыть итоги спринта.'}],"
         "chat:[{sprint:0,lines:[{name:'Анна',text:'Спасибо'}]}],rec:[{sprint:0,url:'api/meetings/recordings/demo.webm'}]}];"
         "views();activate('conferences');const life=document.querySelector('.conf-life');if(life){life.open=true;life.scrollIntoView({block:'start'});window.scrollBy(0,-72);}}"
+    ],
+    "board": [
+        "()=>{setPerm('editor');applyPerms();updateRoleBtn();views();activate('board');window.scrollTo(0,0);}"
     ],
     "profile": [
         "()=>{AUTH.mode='server';AUTH.token='demo';AUTH.username='admin';AUTH.user='Администратор';"

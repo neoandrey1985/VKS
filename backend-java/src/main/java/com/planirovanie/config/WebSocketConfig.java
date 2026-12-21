@@ -54,6 +54,13 @@ public class WebSocketConfig implements WebSocketConfigurer {
                 Optional<OrgTeam> team = org.team(param(q, "team"));
                 if (team.isEmpty()) { res.setStatusCode(HttpStatus.NOT_FOUND); return false; }
                 attrs.put("team", team.get().id);
+                String board = param(q, "board");
+                if (board == null) board = "";
+                if (!board.matches("[A-Za-z0-9_-]{0,40}")) {
+                    res.setStatusCode(HttpStatus.BAD_REQUEST);
+                    return false;
+                }
+                attrs.put("board", board);
                 if (authEnabled) {
                     Optional<UserSession> us = (token == null || token.isBlank()) ? Optional.empty() : auth.resolve(token);
                     if (us.isEmpty()) {                 // reject unauthenticated / expired handshakes
