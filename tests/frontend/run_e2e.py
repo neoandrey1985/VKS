@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.9.0', r['ver']
+            assert r['ver'] == '1.9.1', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -779,6 +779,45 @@ def main():
             assert r['visible'] and 'конспект' in r['status'].lower(), r
             assert r['boardOpen'] and r['scoped'] and r['meetHas'] and r['teamSame'] and r['closed'] and r['fullBtn'], r
         case('conferences: transcript panel and meeting board stay on this room', t_notes_and_meet_board)
+
+        def t_meet_window_and_chat_input():
+            r = page.evaluate(r"""()=>{
+              const m=document.getElementById('meetlive');
+              const lobby=document.getElementById('ml_lobby');
+              const stage=document.getElementById('ml_stage');
+              m.classList.add('open'); if(lobby)lobby.hidden=true; if(stage)stage.hidden=false;
+              mlWinSet('max');
+              const minBtn=document.getElementById('ml_win_min');
+              const restBtn=document.getElementById('ml_win_restore');
+              const closeBtn=document.getElementById('ml_win_close');
+              const labels=[minBtn,restBtn,closeBtn].map(b=>b?b.textContent.trim():'').join('|');
+              mlWinMin();
+              const minimized=m.classList.contains('ml-min') && getComputedStyle(stage).display==='none';
+              mlWinRestore();
+              const restored=mlWinMode()==='max' && !m.classList.contains('ml-min');
+              mlWinRestore();
+              const windowed=mlWinMode()==='win';
+              mlWinRestore();
+              const maximized=mlWinMode()==='max';
+              const chat=document.getElementById('ml_chat'); if(chat)chat.hidden=false;
+              const inp=document.getElementById('ml_chat_in');
+              const box=inp?inp.getBoundingClientRect():{width:0,height:0};
+              const chatBox=chat?chat.getBoundingClientRect():{width:0};
+              const cs=inp?getComputedStyle(inp):null;
+              const parse=s=>{const m=String(s||'').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);return m?[+m[1],+m[2],+m[3]]:[0,0,0];};
+              const lum=c=>{const a=c.map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2];};
+              const fg=cs?parse(cs.color):[0,0,0], bg=cs?parse(cs.backgroundColor):[255,255,255];
+              const L1=lum(fg), L2=lum(bg); const contrast=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05);
+              mlWinReset(); m.classList.remove('open'); if(stage)stage.hidden=true; if(chat)chat.hidden=true;
+              return {labels:labels, minimized:minimized, restored:restored, windowed:windowed, maximized:maximized,
+                inputW:Math.round(box.width), inputH:Math.round(box.height), chatW:Math.round(chatBox.width),
+                contrast:Math.round(contrast*100)/100, color:cs?cs.color:'', bg:cs?cs.backgroundColor:''};
+            }""")
+            assert r['labels']=='Свернуть|Восстановить|Закрыть', r
+            assert r['minimized'] and r['restored'] and r['windowed'] and r['maximized'], r
+            assert r['inputH']>=36 and r['inputW']>=180 and r['inputW']>=r['chatW']-28, r
+            assert r['contrast']>=4.5, r
+        case('conferences: window buttons and wide chat input', t_meet_window_and_chat_input)
 
         def t_access_mobile():
             r = page.evaluate("""()=>{
