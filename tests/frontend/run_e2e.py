@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'profile'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.4.2', r['ver']
+            assert r['ver'] == '1.5.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -632,6 +632,39 @@ def main():
             assert r['sheet']=='Звук|Видео|Фон на встрече|Права участников|Реакции', r
             assert r['reacts']>=32 and r['rights']['locked'] and r['rights']['mic'] and r['rights']['chat'] and r['rights']['shown']>=32, r
         case('conferences: saved rooms, guest join/link, no ritual cards', t_conferences_section)
+
+        def t_meeting_controls():
+            r = page.evaluate("""()=>{
+              const m=document.getElementById('meetlive');
+              const lobby=document.getElementById('ml_lobby');
+              const stage=document.getElementById('ml_stage');
+              m.classList.add('open'); if(lobby)lobby.hidden=true; if(stage)stage.hidden=false;
+              LIVE.ritual='cplan01'; LIVE.joinedAt=Date.now()-65000; LIVE.agendaIdx=0; LIVE.hideSelf=false; LIVE.hands={};
+              const prevRooms=ST.rooms?ST.rooms.slice():[];
+              ST.rooms=[{id:'cplan01',title:'Планёрка',mode:'saved',agendaMode:'manual',agenda:['Открыть','Решения']}];
+              mlAgendaPaint(); mlSideTimer('start'); mlSideTimer('pause');
+              const blockers=document.getElementById('ml_blockers');
+              const sideText=(document.getElementById('ml_side')||{}).textContent||'';
+              const bar=document.getElementById('ml_stagebar');
+              const clock=(document.getElementById('ml_stage_clock')||{}).textContent||'';
+              const agenda=(document.getElementById('ml_stage_agenda')||{}).textContent||'';
+              LIVE.hands={a:1,b:2}; const q=mlHandQueue().join(','); const r1=mlHandRank('a'); const r2=mlHandRank('b');
+              LIVE.hideSelf=false; mlToggleSelf(); const hid=LIVE.hideSelf;
+              mlToggleSelf();
+              const keys=/Space|mlPtt/.test(String(mlPtt)) && typeof mlPtt==='function';
+              const timerOk=typeof mlSideTimer==='function';
+              try{mlSideTimer('reset');}catch(e){return 'ERR:'+e.message;}
+              ST.rooms=prevRooms; m.classList.remove('open'); if(stage)stage.hidden=true; if(lobby)lobby.hidden=true;
+              return {blockers:!!blockers, sideBlockers:sideText.indexOf('Блокеры')>=0,
+                bar:!!bar && bar.hidden===false, clock:/^[0-9]{2}:[0-9]{2}$/.test(clock),
+                agenda:agenda.indexOf('Открыть')>=0, queue:q==='a,b', r1:r1, r2:r2, hid:hid, keys:keys, timerOk:timerOk,
+                hideBtn:!!document.getElementById('ml_hideself_btn')};
+            }""")
+            assert isinstance(r, dict), str(r)
+            assert not r['blockers'] and not r['sideBlockers'], 'meeting panel still shows blockers: ' + str(r)
+            assert r['bar'] and r['clock'] and r['agenda'], 'stage bar timer/agenda missing: ' + str(r)
+            assert r['queue'] and r['r1'] == 1 and r['r2'] == 2 and r['hid'] and r['keys'] and r['timerOk'] and r['hideBtn'], r
+        case('conferences: timer, agenda on stage, hand queue, hide self', t_meeting_controls)
 
         def t_lobby_buttons():
             r = page.evaluate("""()=>{
