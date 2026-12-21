@@ -1,0 +1,11 @@
+# Publish LiveKit TURN on hosts that can bind the extra UDP ports.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.turn.yml up -d --build
+# Windows update starts docker-compose.yml alone, so the page stays reachable
+# even when Docker Desktop refuses UDP 7895–7903.
+
+services:
+  livekit:
+    ports:
+      - "7895:7895/udp"
+      - "7896-7903:7896-7903/udp"

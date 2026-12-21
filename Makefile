@@ -1,4 +1,4 @@
-COMPOSE ?= docker compose
+COMPOSE ?= docker compose -f docker-compose.yml -f docker-compose.turn.yml
 
 .PHONY: help up up-d down clean logs ps build test test-java test-python test-frontend seed
 

@@ -1,7 +1,7 @@
 # Конференции ВКС
 
 Приложение видеокомнат. В меню — **Конференции** и **Мой профиль**.
-Порт **8092**, медиа LiveKit **7893/tcp** и **7894/udp**, TURN **7895/udp**, релей **7896–7903/udp**, база `vks`, ключ браузера `vksapp:`.
+Порт **8092**, медиа LiveKit **7893/tcp** и **7894/udp**. TURN **7895/udp** и релей **7896–7903/udp** публикует `docker-compose.turn.yml`. На Windows страница открывается через `docker-compose.yml` без этих UDP-портов. База `vks`, ключ браузера `vksapp:`.
 
 Стек: Java (Spring Boot), PostgreSQL, nginx, LiveKit.
 UI — один SPA (`frontend/index.html`).

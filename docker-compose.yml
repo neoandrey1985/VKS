@@ -106,10 +106,12 @@ services:
     ports:
       # Signaling stays on nginx :8092 (/rtc). These ports carry the media itself.
       # 7893/7894: 7891/7892 belong to «Управление стримами», 7881/7882 to «Планирование».
+      # TURN 7895 and relay 7896–7903 are published by docker-compose.turn.yml.
+      # Docker Desktop on Windows can refuse those extra UDP ports and then
+      # livekit never starts, so http://localhost:8092 stays closed.
+      # scripts/update_windows.ps1 starts this file only.
       - "7893:7893"
       - "7894:7894/udp"
-      - "7895:7895/udp"
-      - "7896-7903:7896-7903/udp"
 
   web:
     build: ./frontend

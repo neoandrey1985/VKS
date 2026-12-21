@@ -27,7 +27,7 @@ TODAY = date.today().isoformat()
 APP = "Конференции ВКС"
 SFX = "Конференции_ВКС"
 PORT = "8092"
-MEDIA = "7893/tcp, 7894/udp, TURN 7895/udp и релей 7896–7903/udp"
+MEDIA = "7893/tcp и 7894/udp; TURN 7895/udp и релей 7896–7903/udp публикует docker-compose.turn.yml"
 SHOTS = ROOT / "build" / "shots"
 ARCH = ROOT / "build" / "arch"
 

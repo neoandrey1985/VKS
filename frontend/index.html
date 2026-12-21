@@ -7783,7 +7783,8 @@ function mlAutoQuality(q){if(!meetPrefs().autoQuality)return;
 async function mlDiagnose(){const box=document.getElementById('ml_diag');if(box){box.hidden=false;box.textContent='Проверяю связь…';}
  const lines=[];lines.push(navigator.onLine?'Сеть браузера: есть':'Сеть браузера: нет');
  lines.push(window.RTCPeerConnection?'WebRTC: доступен':'WebRTC: нет');
- try{const r=await fetch('api/meetings/net');const n=await r.json();lines.push('Сигналинг '+n.signal+' · TCP '+n.tcp+' · UDP '+n.udp);lines.push(n.turn?('TURN UDP '+n.turnUdp+' · релей '+n.relayFrom+'–'+n.relayTo):'TURN выключен');}
+ try{const r=await fetch('api/meetings/net');const n=await r.json();lines.push('Сигналинг '+n.signal+' · TCP '+n.tcp+' · UDP '+n.udp);lines.push(n.turn?('TURN UDP '+n.turnUdp+' · релей '+n.relayFrom+'–'+n.relayTo):'TURN выключен');
+   lines.push('Страница открывается через порт 8092. Медиа на этой машине: TCP 7893 и UDP 7894.');}
  catch(e){lines.push('Сервер связи не ответил');}
  if(LIVE.room){lines.push('Комната: '+(LIVE.room.state||'подключена'));const me=mlMeId();lines.push('Качество: '+(mlNetLabel((LIVE.netQ||{})[me])||'ещё нет оценки'));}
  else lines.push('Комната ещё не открыта — проверка до входа.');
@@ -9252,13 +9253,16 @@ const NAV=[
  {g:'Аккаунт',items:[['profile','Мой профиль','👤']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.8.0';const APP_DATE='2026-12-21';
+const APP_VERSION='1.8.1';const APP_DATE='2026-12-21';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.8.1',date:'2026-12-21',items:[
+  'Запуск на Windows: страница снова открывается на порту 8092. Медиа остаются на 7893 и 7894.',
+  'Порты TURN публикует отдельный файл docker-compose.turn.yml, когда компьютер может их занять.']},
 {v:'1.8.0',date:'2026-12-21',items:[
   'Встреча: звук системы при демонстрации экрана, автоснижение качества, проверка связи и TURN.',
   'Повестка с отметками и действиями, доска комнаты, личные сообщения, журнал входа. Гостевая ссылка может истекать. Запись хранится на сервере.']},
