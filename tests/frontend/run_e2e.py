@@ -76,18 +76,18 @@ def main():
             })""")
             assert r['title'] == 'Конференции ВКС', r['title']
             assert 'Конференции ВКС' in r['brand'], r['brand']
-            assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support'], r['ids']
+            assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.14.0', r['ver']
+            assert r['ver'] == '1.15.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
-            assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
+            assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
             assert r['key'] == 'vksapp:t1', r['key']
         case('product: conferences app, help section, separate storage key', t_product)
 
         # ---- 1. smoke: EVERY NAV section renders (auto-discovered) ----
         sections = page.evaluate("()=>NAV.flatMap(g=>g.items.map(i=>i[0]))")
-        assert sections == ['conferences', 'board', 'profile', 'faq', 'support'], 'menu is conferences, board, profile, faq, support: ' + str(sections)
+        assert sections == ['conferences', 'board', 'profile', 'faq', 'support', 'audit'], 'menu is conferences, board, profile, faq, support, audit: ' + str(sections)
         print(f'  (auto-discovered {len(sections)} sections)')
         for sid in sections:
             def t_sec(sid=sid):
@@ -535,6 +535,22 @@ def main():
             assert r['migratedVks'] and not r['migratedPlanning'], 'planning FAQ must migrate to VKS questions: ' + str(r)
             assert r['keptCustom'], 'custom conference FAQ must stay: ' + str(r)
         case('help: FAQ is conference questions and migrates planning seed', t_help_faq)
+
+        def t_help_audit():
+            page.evaluate("()=>{setPerm('editor');applyPerms();activate('audit')}")
+            page.wait_for_timeout(150)
+            r = page.evaluate("""()=>{
+              const v=document.getElementById('v_audit');
+              const html=(v&&v.innerHTML)||'';
+              const help=(NAV2.team.find(e=>e[0]==='h_help')||[])[3]||[];
+              return {active:!!(v&&v.classList.contains('active')),
+                      title:/Журнал событий/.test(html),
+                      history:/История изменений/.test(html),
+                      note:/администратору/.test(html),
+                      help};}""")
+            assert r['active'] and r['title'] and r['history'] and r['note'], 'event log should open from Help: ' + str(r)
+            assert r['help'] == ['faq', 'support', 'audit'], 'Help hub should include the event log: ' + str(r['help'])
+        case('help: event log shows change history', t_help_audit)
 
         # ---- 10b. flow and acceptance on existing screens ----
         def t_flow_acceptance():
@@ -1385,7 +1401,7 @@ def main():
               ok('deps',typeof depConflictList==='function'&&typeof releaseComp==='function'&&typeof scInRange==='function','deps/releases');
               activate('dash');
               return {n:ids.length,fail};}""")
-            assert r['n'] == 5, 'NAV should be conferences, board, profile, faq, support: ' + str(r['n'])
+            assert r['n'] == 6, 'NAV should be conferences, board, profile, faq, support, audit: ' + str(r['n'])
             assert not r['fail'], 'behavioral gaps: ' + ' | '.join(r['fail'][:12])
         case('nav: behavioral checks for every NAV section + automations', t_nav_behavioral)
 

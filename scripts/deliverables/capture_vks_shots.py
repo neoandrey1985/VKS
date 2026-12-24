@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Снимки «Конференции ВКС» → build/shots/*.jpg (2160×1215).
 
-Снимает только экраны текущего меню: конференции, доска, профиль, FAQ, Support, вход, лобби, фон.
+Снимает только экраны текущего меню: конференции, доска, профиль, FAQ, Support, журнал событий, вход, лобби, фон.
 Демо-стримы не нужны — UI VKS без планирования.
 
 Usage: python3 scripts/deliverables/capture_vks_shots.py [имя ...]
@@ -61,6 +61,9 @@ SHOTS = {
     ],
     "support": [
         "()=>{setPerm('editor');applyPerms();updateRoleBtn();views();activate('support');window.scrollTo(0,0);}"
+    ],
+    "audit": [
+        "()=>{setPerm('admin');applyPerms();updateRoleBtn();views();activate('audit');window.scrollTo(0,0);}"
     ],
     "login": [
         "()=>{activate('conferences');window.scrollTo(0,0);openLogin();}"
