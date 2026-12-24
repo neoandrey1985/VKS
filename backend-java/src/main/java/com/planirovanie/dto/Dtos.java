@@ -42,6 +42,11 @@ public final class Dtos {
         public Boolean webinar;
         public Boolean passGuests;
         public String pass;
+        public Boolean transcribeOn;
+        public Boolean protocolOn;
+        public String recDest;
+        public String transcriptFile;
+        public String protocolFile;
         public String agendaMode;
         public List<String> agenda;
         public com.fasterxml.jackson.databind.JsonNode schedule;
@@ -65,6 +70,11 @@ public final class Dtos {
         public Boolean webinar;
         public Boolean passGuests;
         public String pass;
+        public Boolean transcribeOn;
+        public Boolean protocolOn;
+        public String recDest;
+        public String transcriptFile;
+        public String protocolFile;
         public String agendaMode;
         public List<String> agenda;
         public com.fasterxml.jackson.databind.JsonNode schedule;
@@ -95,6 +105,7 @@ public final class Dtos {
         public String spkId;
         public Integer zoom;
         public String bg;
+        public String recDest;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

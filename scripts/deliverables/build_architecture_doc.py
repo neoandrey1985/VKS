@@ -218,7 +218,7 @@ def main():
         [
             ["Веб-интерфейс (SPA)", "Vanilla JS, один index.html", "Конференции, доска, профиль, справка", "через nginx :8092"],
             ["nginx (web)", "nginx", "статика, /docs, reverse-proxy, /rtc", ":8092 — публичный"],
-            ["API (api)", "Java 17, Spring Boot", "auth, /api/state, токены комнат, записи", "внутренний"],
+            ["API (api)", "Java 17, Spring Boot", "auth, /api/state, токены комнат, записи, транскрипт и протокол", "внутренний"],
             ["LiveKit", "livekit-server", "видеокомнаты", "7893/tcp, 7894/udp, TURN 7895/udp"],
             ["БД (db)", "PostgreSQL 16 · vks", "комнаты, prefs, учётки, изоляция команд", "внутренний, pgdata"],
         ],
@@ -239,10 +239,11 @@ def main():
             ["api", "./backend-java (Spring Boot)", "db (healthy)", "внутр.", "REST, auth, Flyway, JWT комнат"],
             ["livekit", "livekit/livekit-server", "—", "7893/tcp, 7894/udp, 7895/udp", "Видео и TURN; ключ LIVEKIT_API_KEY"],
             ["db", "postgres:16", "—", "внутр.", "БД vks, pgdata"],
+            ["analytics", "FastAPI, faster-whisper", "—", "внутр.", "Полная расшифровка записи на сервере ВКС"],
         ],
     )
     doc.add_paragraph(
-        "Сервис analytics (FastAPI) может быть в compose, но в UI «Конференций» не используется."
+        "Сервис analytics принимает запись от API и строит полный транскрипт локальной моделью. Аудио и текст остаются на сервере ВКС."
     )
 
     doc.add_heading("3. База данных конференций", level=1)
@@ -297,8 +298,10 @@ def main():
         "Браузер → nginx (:8092) → SPA.",
         "SPA ↔ API: вход, профиль, GET/PUT /api/state (X-Team-Id).",
         "SPA ↔ API: GET /api/meetings/token — JWT LiveKit.",
+        "SPA ↔ API: POST /api/meetings/notes и POST /api/meetings/transcribe — транскрипт и протокол встречи.",
         "SPA ↔ LiveKit: сигналинг /rtc, медиа 7893/tcp и 7894/udp, TURN 7895/udp.",
-        "Записи встреч — том api (MEETINGS_RECORDINGS_DIR).",
+        "Записи встреч — том api (MEETINGS_RECORDINGS_DIR). Рядом лежат файлы транскрипта и протокола.",
+        "API → analytics: POST /analytics/transcribe по записи на сервере, если транскрипция была включена.",
         "API → PostgreSQL БД vks (Flyway).",
     ]:
         doc.add_paragraph(line, style="List Bullet")

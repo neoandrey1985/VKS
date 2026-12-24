@@ -70,6 +70,8 @@ app:
     api-secret: ${LIVEKIT_API_SECRET:vks-livekit-dev-secret-32bytes!}
     ttl-seconds: ${LIVEKIT_TTL_SECONDS:14400}
     recordings-dir: ${MEETINGS_RECORDINGS_DIR:data/recordings}
+    # Empty in unit tests: the browser draft stays the transcript. Compose points this at analytics.
+    analytics-url: ${MEETINGS_ANALYTICS_URL:}
   audit:
     # Event/audit logging into a SEPARATE PostgreSQL database. If that DB is unreachable,
     # logging self-disables and the app keeps running. Create it once: CREATE DATABASE vks_audit;
