@@ -216,4 +216,58 @@ class MeetingTest {
         mvc.perform(get("/api/meetings/recordings").param("ritual", "daily").header("X-Team-Id", "t1"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void transcriptAndProtocolStayNextToTheRecording() throws Exception {
+        String editor = login("editor", "editor123");
+        String viewer = login("viewer", "viewer123");
+        byte[] audio = new byte[]{0x1a, 0x45, 0x3f, 0x7a, 1, 2, 3};
+        MockMultipartFile rec = new MockMultipartFile("file", "a.webm", "video/webm", audio);
+        JsonNode saved = om.readTree(mvc.perform(multipart("/api/meetings/recordings")
+                        .file(rec).param("ritual", "daily").param("sprint", "2")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        String recording = saved.get("name").asText();
+
+        MockMultipartFile proto = new MockMultipartFile("file", "p.txt", "text/plain",
+                "Протокол: планёрка\nУчастники: Анна".getBytes(StandardCharsets.UTF_8));
+        JsonNode protoSaved = om.readTree(mvc.perform(multipart("/api/meetings/notes")
+                        .file(proto).param("ritual", "daily").param("sprint", "2").param("kind", "protocol")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        String protoName = protoSaved.get("name").asText();
+        assertTrue(protoName.endsWith("-protocol.txt"), protoName);
+        String protoText = mvc.perform(get("/api/meetings/notes/" + protoName)
+                        .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(protoText.contains("Анна"), protoText);
+
+        JsonNode job = om.readTree(mvc.perform(post("/api/meetings/transcribe")
+                        .param("ritual", "daily")
+                        .param("recording", recording)
+                        .param("title", "Дэйли")
+                        .param("recStart", "1700000000000")
+                        .param("draft", "[{\"at\":1700000001000,\"who\":\"Анна\",\"text\":\"начинаем\"}]")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        String trName = job.get("name").asText();
+        assertTrue(trName.endsWith("-transcript.txt"), trName);
+        assertEquals(recording.substring(0, recording.length() - 5) + "-transcript.txt", trName);
+        String draft = mvc.perform(get("/api/meetings/notes/" + trName)
+                        .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(draft.contains("Анна: начинаем"), draft);
+        JsonNode st = om.readTree(mvc.perform(get("/api/meetings/notes/" + trName + "/status")
+                        .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals("draft", st.get("status").asText());
+
+        mvc.perform(multipart("/api/meetings/notes")
+                        .file(proto).param("ritual", "daily").param("sprint", "2").param("kind", "protocol")
+                        .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/meetings/notes/not-a-note.txt")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
+                .andExpect(status().isBadRequest());
+    }
 }

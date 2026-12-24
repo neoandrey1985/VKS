@@ -55,6 +55,7 @@ services:
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-vks}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-vks-livekit-dev-secret-32bytes!}
       MEETINGS_RECORDINGS_DIR: /data/recordings
+      MEETINGS_ANALYTICS_URL: http://analytics:8000
       # Integrations (all optional; off until set). Slack + full Atlassian product suite.
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
       SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
@@ -96,9 +97,15 @@ services:
       # Analytics data endpoints require the same bearer session token as the Java API.
       ANALYTICS_AUTH_ENABLED: ${ANALYTICS_AUTH_ENABLED:-true}
       ANALYTICS_CORS_ORIGINS: ${APP_ALLOWED_ORIGINS:-*}
+      WHISPER_MODEL: ${WHISPER_MODEL:-base}
+      WHISPER_CACHE: /data/whisper
+      WHISPER_DEVICE: cpu
+      WHISPER_COMPUTE: int8
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - whisper:/data/whisper
     # No published port: analytics is reached only through nginx (web) on the internal network.
 
   livekit:
@@ -140,3 +147,4 @@ services:
 volumes:
   pgdata:
   recordings:
+  whisper:

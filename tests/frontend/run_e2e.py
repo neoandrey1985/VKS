@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.13.0', r['ver']
+            assert r['ver'] == '1.14.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -744,7 +744,7 @@ def main():
               ST.rooms=prev; views(); activate('conferences');
               return {sched:text.indexOf('Расписание')>=0 && hasAt,
                 invite:invite.indexOf('Планёрка')>=0 && invite.indexOf('Анна')>=0 && invite.indexOf('meet=clife01')>=0,
-                proto:proto.indexOf('привет')>=0 && proto.indexOf('Анна')>=0 && proto.indexOf('да')>=0,
+                proto:proto.indexOf('Протокол')>=0 && proto.indexOf('Анна')>=0 && proto.indexOf('да')>=0,
                 results:(()=>{
                   const prevRooms=ST.rooms?ST.rooms.slice():[];
                   ST.rooms=[{id:'cres01',title:'Итоги',mode:'saved',host:'admin',
@@ -754,13 +754,15 @@ def main():
                   const card=document.querySelector('#v_conferences .conf-card');
                   const box=card&&card.querySelector('.conf-results');
                   const text=box?box.textContent:'';
+                  const tabs=box? [...box.querySelectorAll('[data-meet-tab]')].map(b=>b.textContent).join('|') : '';
                   const ok=!!box && text.indexOf('Итоги встречи')>=0 && text.indexOf('Решили выпустить.')>=0
-                    && text.indexOf('Анна: начинаем')>=0 && !!box.querySelector('[data-conf-play]');
+                    && text.indexOf('Анна: начинаем')>=0 && !!box.querySelector('[data-conf-play]')
+                    && tabs==='Транскрипт|Протокол|Запись' && !!box.querySelector('[data-tr-dl]') && !!box.querySelector('[data-pr-dl]');
                   ST.rooms=prevRooms; views(); activate('conferences');
                   return ok;
                 })(),
                 ics:ics.indexOf('BEGIN:VEVENT')>=0 && ics.indexOf('Планёрка')>=0,
-                hist:text.indexOf('История встреч')>=0 && text.indexOf('Протокол и чат')>=0,
+                hist:text.indexOf('История встреч')>=0 && text.indexOf('Протокол')>=0 && text.indexOf('Транскрипт')>=0,
                 recs:text.indexOf('Записи')>=0 && text.indexOf('Скачать')>=0, open:open, subOk:subOk, sub:sub};
             }""")
             assert r['sched'] and r['invite'] and r['proto'] and r['ics'] and r['hist'] and r['recs'] and r['open'] and r['subOk'] and r['results'], r
@@ -772,7 +774,7 @@ def main():
               const lobby=document.getElementById('ml_lobby');
               const stage=document.getElementById('ml_stage');
               m.classList.add('open'); if(lobby)lobby.hidden=true; if(stage)stage.hidden=false;
-              LIVE.ritual='cplan01'; LIVE.guest=false; LIVE.canPublish=true; LIVE.trOn=false;
+              LIVE.ritual='cplan01'; LIVE.guest=false; LIVE.canPublish=true; LIVE.canAdmin=true; LIVE.trOn=false;
               setPerm('editor'); applyPerms();
               mlTranscriptToggle();
               const side=document.getElementById('ml_side');
@@ -794,7 +796,7 @@ def main():
               return {visible:visible, status:status, boardOpen:boardOpen, scoped:scoped, meetHas:meetHas, teamSame:teamSame, closed:closed,
                 fullBtn:!!document.getElementById('ml_fullboard')};
             }""")
-            assert r['visible'] and 'конспект' in r['status'].lower(), r
+            assert r['visible'] and 'транскрип' in r['status'].lower(), r
             assert r['boardOpen'] and r['scoped'] and r['meetHas'] and r['teamSame'] and r['closed'] and r['fullBtn'], r
         case('conferences: transcript panel and meeting board stay on this room', t_notes_and_meet_board)
 
@@ -1054,6 +1056,41 @@ def main():
             assert r['ids']==['none','mira','ken','lina','ren','own'], r
             assert r['rendered'], r
         case('conferences: avatar picker replaces the camera with a character', t_meeting_avatar)
+
+        def t_meeting_transcript_protocol():
+            r = page.evaluate("""()=>{
+              const tr=document.getElementById('ml_tr_go');
+              const pr=document.getElementById('ml_proto_go');
+              const pop=document.getElementById('ml_recpop');
+              const dests=pop? [...pop.querySelectorAll('[data-rec-dest]')].map(b=>b.getAttribute('data-rec-dest')).join('|') : '';
+              const banners=!!document.getElementById('ml_tr_banner') && !!document.getElementById('ml_proto_banner');
+              LIVE.canAdmin=true; LIVE.trOn=false; LIVE.protoOn=true; LIVE.ritual='cplan01';
+              const prevRooms=ST.rooms?ST.rooms.slice():[];
+              ST.rooms=[{id:'cplan01',title:'Планёрка',mode:'saved',host:'admin',protocolOn:true,transcribeOn:false,recDest:'both'}];
+              mlSetTranscript(true,false); const trOn=LIVE.trOn && !document.getElementById('ml_tr_banner').hidden;
+              mlSetProtocol(false,false); const protoOff=!LIVE.protoOn && document.getElementById('ml_proto_banner').hidden;
+              mlRememberRecDest('local'); const dest=mlRecDestOf();
+              const pol=meetPolicy('cplan01');
+              const prevSave=window.confSaveFile; let saved='';
+              window.confSaveFile=(name,text)=>{saved=String(text||'');};
+              ST.rooms=[{id:'cplan01',title:'Планёрка',mode:'saved',host:'admin',protocolOn:true,transcribeOn:false,recDest:'both',
+                protocol:[
+                  {at:Date.parse('2026-12-20T09:00:00Z'),title:'Первая',durationSec:60,who:['Анна'],transcript:[{who:'Анна',text:'первая встреча'}],actions:[]},
+                  {at:Date.parse('2026-12-21T09:00:00Z'),title:'Вторая',durationSec:60,who:['Борис'],transcript:[{who:'Борис',text:'вторая встреча'}],actions:[]}
+                ]}];
+              views(); activate('conferences');
+              const life=document.querySelector('#v_conferences .conf-life'); if(life) life.open=true;
+              const trBtns=[...document.querySelectorAll('#v_conferences [data-life-tr]')];
+              if(trBtns[1]) trBtns[1].click();
+              window.confSaveFile=prevSave;
+              ST.rooms=prevRooms; LIVE.trOn=false; LIVE.protoOn=true; LIVE.canAdmin=false; mlFeatBanner(); views(); activate('conferences');
+              return {tr:!!tr, pr:!!pr, dests, banners, trOn, protoOff, dest, polDest:pol.recDest, polProto:pol.protocolOn!==false, histN:trBtns.length, saved};
+            }""")
+            assert r['tr'] and r['pr'] and r['banners'], r
+            assert r['dests']=='server|local|both', r
+            assert r['trOn'] and r['protoOff'] and r['dest']=='local' and r['polDest']=='local' and r['polProto'], r
+            assert r['histN']==2 and 'первая встреча' in r['saved'] and 'вторая встреча' not in r['saved'], r
+        case('conferences: transcript, protocol and recording destination', t_meeting_transcript_protocol)
 
         def t_lobby_hidden_and_raw_preview():
             r = page.evaluate("""()=>{

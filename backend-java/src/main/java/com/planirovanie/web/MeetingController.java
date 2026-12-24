@@ -2,6 +2,7 @@ package com.planirovanie.web;
 
 import com.planirovanie.entity.UserSession;
 import com.planirovanie.service.MeetingService;
+import com.planirovanie.service.TranscriptService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -33,9 +35,11 @@ import java.util.stream.Stream;
 public class MeetingController {
 
     private final MeetingService meetings;
+    private final TranscriptService transcripts;
 
-    public MeetingController(MeetingService meetings) {
+    public MeetingController(MeetingService meetings, TranscriptService transcripts) {
         this.meetings = meetings;
+        this.transcripts = transcripts;
     }
 
     @GetMapping("/token")
@@ -171,6 +175,163 @@ public class MeetingController {
                 .contentType(MediaType.parseMediaType("video/webm"))
                 .header("Content-Disposition", "attachment; filename=\"" + name + "\"")
                 .body(new FileSystemResource(dest));
+    }
+
+    /** Transcript and protocol files stored next to the recordings of this team. */
+    @GetMapping("/notes")
+    public List<Map<String, Object>> listNotes(@RequestParam String ritual, HttpServletRequest req) throws Exception {
+        try {
+            MeetingService.checkRoomId(ritual);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown ritual");
+        }
+        Path dir = meetings.scopeDir(scopeOf(ritual, req));
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (Stream<Path> files = Files.list(dir)) {
+            files.filter(Files::isRegularFile).map(p -> p.getFileName().toString())
+                    .filter(MeetingService::noteNameOk)
+                    .filter(name -> ritual.equals(MeetingService.ritualOfNote(name)))
+                    .sorted()
+                    .forEach(name -> {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("name", name);
+                        row.put("path", "api/meetings/notes/" + name);
+                        row.put("kind", name.endsWith("-protocol.txt") ? "protocol" : "transcript");
+                        try { row.put("bytes", Files.size(dir.resolve(name))); }
+                        catch (Exception e) { row.put("bytes", 0); }
+                        if (name.endsWith("-transcript.txt")) {
+                            row.put("status", transcripts.readStatus(dir.resolve(name)));
+                        }
+                        out.add(row);
+                    });
+        }
+        return out;
+    }
+
+    @PostMapping(value = "/notes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> uploadNote(@RequestParam String ritual,
+                                          @RequestParam(defaultValue = "0") int sprint,
+                                          @RequestParam String kind,
+                                          @RequestParam(required = false) String recording,
+                                          @RequestParam("file") MultipartFile file,
+                                          HttpServletRequest req) throws Exception {
+        try {
+            MeetingService.checkRoomId(ritual);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown ritual");
+        }
+        if (!"transcript".equals(kind) && !"protocol".equals(kind)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "kind");
+        }
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "empty file");
+        }
+        if (file.getSize() > 2_000_000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "too large");
+        }
+        if (sprint < 0 || sprint > 999) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sprint");
+        }
+        Path dir = meetings.scopeDir(scopeOf(ritual, req));
+        String name;
+        if ("transcript".equals(kind) && recording != null && !recording.isBlank()) {
+            if (!MeetingService.recordingNameOk(recording) || !ritual.equals(MeetingService.ritualOfRecording(recording))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "recording");
+            }
+            name = MeetingService.transcriptNameOf(recording);
+        } else {
+            name = ritual + "-s" + sprint + "-" + (System.currentTimeMillis() / 1000L) + "-" + kind + ".txt";
+        }
+        if (!MeetingService.noteNameOk(name)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "name");
+        }
+        Path dest = dir.resolve(name).normalize();
+        if (!dest.startsWith(dir)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "path");
+        }
+        file.transferTo(dest);
+        if ("transcript".equals(kind)) {
+            Files.writeString(transcripts.statusPath(dest), "draft", StandardCharsets.UTF_8);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("name", name);
+        out.put("path", "api/meetings/notes/" + name);
+        out.put("kind", kind);
+        out.put("bytes", file.getSize());
+        out.put("status", "transcript".equals(kind) ? "draft" : "final");
+        return out;
+    }
+
+    @GetMapping("/notes/{name}")
+    public ResponseEntity<Resource> downloadNote(@PathVariable String name, HttpServletRequest req) throws Exception {
+        if (!MeetingService.noteNameOk(name)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "name");
+        }
+        String ritual = MeetingService.ritualOfNote(name);
+        Path dir = meetings.scopeDir(scopeOf(ritual, req));
+        Path dest = dir.resolve(name).normalize();
+        if (!dest.startsWith(dir) || !Files.isRegularFile(dest)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "missing");
+        }
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "plain", StandardCharsets.UTF_8))
+                .header("Content-Disposition", "attachment; filename=\"" + name + "\"")
+                .body(new FileSystemResource(dest));
+    }
+
+    /**
+     * Save the browser draft, then ask the local model to replace it when the recording is on this server.
+     * The draft JSON is [{at, who, text}]. Names stay where the browsers already set them.
+     */
+    @PostMapping("/transcribe")
+    public Map<String, Object> transcribe(@RequestParam String ritual,
+                                          @RequestParam String recording,
+                                          @RequestParam(defaultValue = "") String title,
+                                          @RequestParam(defaultValue = "0") long recStart,
+                                          @RequestParam(defaultValue = "[]") String draft,
+                                          HttpServletRequest req) throws Exception {
+        try {
+            MeetingService.checkRoomId(ritual);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown ritual");
+        }
+        if (!MeetingService.recordingNameOk(recording) || !ritual.equals(MeetingService.ritualOfRecording(recording))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "recording");
+        }
+        if (draft != null && draft.length() > 400_000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "draft");
+        }
+        Path dir = meetings.scopeDir(scopeOf(ritual, req));
+        Path rec = dir.resolve(recording).normalize();
+        if (!rec.startsWith(dir) || !Files.isRegularFile(rec)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "missing");
+        }
+        String note = MeetingService.transcriptNameOf(recording);
+        Path dest = dir.resolve(note).normalize();
+        if (!dest.startsWith(dir)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "path");
+        }
+        transcripts.writeDraft(dest, title, draft, recStart);
+        transcripts.startModel(rec, dest, title, draft, recStart, req.getHeader("Authorization"));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("name", note);
+        out.put("path", "api/meetings/notes/" + note);
+        out.put("status", transcripts.readStatus(dest));
+        return out;
+    }
+
+    @GetMapping("/notes/{name}/status")
+    public Map<String, Object> noteStatus(@PathVariable String name, HttpServletRequest req) throws Exception {
+        if (!MeetingService.noteNameOk(name) || !name.endsWith("-transcript.txt")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "name");
+        }
+        String ritual = MeetingService.ritualOfNote(name);
+        Path dir = meetings.scopeDir(scopeOf(ritual, req));
+        Path dest = dir.resolve(name).normalize();
+        if (!dest.startsWith(dir) || !Files.isRegularFile(dest)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "missing");
+        }
+        return Map.of("name", name, "status", transcripts.readStatus(dest), "path", "api/meetings/notes/" + name);
     }
 
     /** Role resolved in the default schema; missing means the caller may watch but not publish. */

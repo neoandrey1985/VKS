@@ -144,6 +144,25 @@ public class MeetingService {
         return RITUALS.contains(id) || customId(id);
     }
 
+    /** Transcript and protocol sit next to the recording: `{room}-s{n}-{epoch}-{transcript|protocol}.txt`. */
+    public static boolean noteNameOk(String name) {
+        if (name == null || !name.matches("[a-z0-9]+-s\\d+-\\d+-(transcript|protocol)\\.txt")) return false;
+        int cut = name.indexOf("-s");
+        if (cut <= 0) return false;
+        String id = name.substring(0, cut);
+        return RITUALS.contains(id) || customId(id);
+    }
+
+    public static String ritualOfNote(String name) {
+        if (!noteNameOk(name)) return null;
+        return name.substring(0, name.indexOf("-s"));
+    }
+
+    public static String transcriptNameOf(String recording) {
+        if (!recordingNameOk(recording)) return null;
+        return recording.substring(0, recording.length() - 5) + "-transcript.txt";
+    }
+
     public static String ritualOfRecording(String name) {
         if (!recordingNameOk(name)) return null;
         return name.substring(0, name.indexOf("-s"));

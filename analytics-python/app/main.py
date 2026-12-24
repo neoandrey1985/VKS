@@ -9,12 +9,13 @@ per-team / per-stream access rule as the Java API (app/org.py).
 import os
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, Depends, Header, HTTPException
+from fastapi import FastAPI, Depends, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from . import db
 from . import compute as C
+from . import transcribe as T
 
 AUTH_ENABLED = os.getenv("ANALYTICS_AUTH_ENABLED", "true").lower() in ("1", "true", "yes", "on")
 CORS_ORIGINS = [o.strip() for o in os.getenv("ANALYTICS_CORS_ORIGINS", "*").split(",") if o.strip()] or ["*"]
@@ -92,3 +93,18 @@ def burndown(schema=Depends(team_schema)):
 @app.get("/analytics/dependencies")
 def dependencies(schema=Depends(team_schema)):
     return C.deps_summary(db.load_state(schema))
+
+
+@app.post("/analytics/transcribe")
+async def transcribe_meeting(request: Request, user=Depends(require_auth)):
+    """Local model. Audio stays on this server. The Java API sends the recording bytes."""
+    data = await request.body()
+    if not data:
+        raise HTTPException(status_code=400, detail="empty")
+    if len(data) > 256 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="too_large")
+    try:
+        segments = T.transcribe_bytes(data, "ru")
+    except T.ModelUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    return {"segments": segments, "model": T.model_name()}
