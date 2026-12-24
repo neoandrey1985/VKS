@@ -114,6 +114,44 @@ class AuthTest {
     }
 
     @Test
+    void registrationWaitsForAdminApproval() throws Exception {
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Анна\",\"email\":\"Anna@Example.com\",\"password\":\"short\"}"))
+           .andExpect(status().isBadRequest())
+           .andExpect(jsonPath("$.error").value("weak_password"));
+
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Анна\",\"email\":\"Anna@Example.com\",\"password\":\"anna-pass\"}"))
+           .andExpect(status().isAccepted())
+           .andExpect(jsonPath("$.status").value("pending"));
+
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"anna@example.com\",\"password\":\"anna-pass\"}"))
+           .andExpect(status().isForbidden())
+           .andExpect(jsonPath("$.error").value("pending_approval"));
+
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Анна\",\"email\":\"anna@example.com\",\"password\":\"anna-pass\"}"))
+           .andExpect(status().isConflict());
+
+        String admin = login("admin", "admin123");
+        mvc.perform(get("/api/auth/users").header("Authorization", "Bearer " + admin))
+           .andExpect(status().isOk())
+           .andExpect(jsonPath("$[?(@.username=='anna@example.com')].pending").value(org.hamcrest.Matchers.hasItem(true)));
+
+        mvc.perform(put("/api/auth/users/anna@example.com").header("Authorization", "Bearer " + admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"active\":true,\"role\":\"EDITOR\"}"))
+           .andExpect(status().isOk());
+
+        String anna = login("anna@example.com", "anna-pass");
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + anna))
+           .andExpect(status().isOk())
+           .andExpect(jsonPath("$.role").value("EDITOR"))
+           .andExpect(jsonPath("$.name").value("Анна"));
+    }
+
+    @Test
     void pruneKeepsActiveThrottleButBoundsMap() {
         String key = "prunetest|203.0.113.9";
         for (int i = 0; i < 4; i++) auth.noteLogin(key, false);  // max-attempts=4 -> locked

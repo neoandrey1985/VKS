@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.15.0', r['ver']
+            assert r['ver'] == '1.16.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -1172,6 +1172,30 @@ def main():
             }""")
             assert r.get('sp') and r.get('note') and r.get('fn'), 'domain login UI missing: ' + str(r)
         case('auth: domain login dialog has LDAP note and Windows button', t_domain_login_ui)
+
+        def t_register_form():
+            r = page.evaluate("""()=>{
+              openLogin();
+              const to=document.getElementById('lg_to_reg');
+              if(to)to.click();
+              const pane=document.getElementById('rg_pane');
+              const out={
+                open:!!pane && !pane.hidden,
+                name:!!document.getElementById('rg_name'),
+                email:!!document.getElementById('rg_email'),
+                pass:!!document.getElementById('rg_pass'),
+                pass2:!!document.getElementById('rg_pass2'),
+                submit:!!document.getElementById('rg_submit'),
+                loginLabel:(document.querySelector('#lg_pane label')||{}).textContent||''
+              };
+              const back=document.getElementById('rg_back'); if(back)back.click();
+              out.back=!!document.getElementById('lg_pane') && !document.getElementById('lg_pane').hidden;
+              closeLogin();
+              return out;
+            }""")
+            assert r.get('open') and r.get('name') and r.get('email') and r.get('pass') and r.get('pass2') and r.get('submit') and r.get('back'), 'register form missing: ' + str(r)
+            assert 'почт' in (r.get('loginLabel') or '').lower(), 'login label should mention email: ' + str(r)
+        case('auth: sign-in offers registration with name, email and password', t_register_form)
 
         # ---- 11. Excel export produces a valid workbook ----
         def t_xlsx():

@@ -18,7 +18,7 @@ import java.util.Optional;
 
 /**
  * Enforces authentication and role-based authorization on every /api request:
- *   - public: login, health, CORS preflight, and the HEAD probe on /api/state;
+ *   - public: login, register, health, CORS preflight, and the HEAD probe on /api/state;
  *   - reads (GET): any authenticated user (VIEWER+);
  *   - writes (POST/PUT/DELETE/PATCH): EDITOR or ADMIN;
  *   - /api/auth/me, /api/auth/me/password: any authenticated user (own profile only);
@@ -58,6 +58,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         if (path.endsWith("/api/health")) return true;
         if ("GET".equals(method) && path.endsWith("/api/meetings/net")) return true;
         if (path.endsWith("/api/auth/login")) return true;
+        if (path.endsWith("/api/auth/register")) return true;
         if (path.endsWith("/api/auth/providers")) return true;
         if (path.endsWith("/api/auth/negotiate")) return true;   // SPNEGO: 401+Negotiate or session
         if (path.endsWith("/api/state") && "HEAD".equals(method)) return true;   // backend-presence probe

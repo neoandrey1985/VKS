@@ -206,8 +206,7 @@ public class AuthService {
         String key = normalizeLoginName(raw);
 
         // 1) Local account path
-        Optional<AppUser> existing = users.findByUsername(key)
-                .or(() -> users.findByUsername(raw));
+        Optional<AppUser> existing = findForLogin(raw, key);
         if (!"ldap".equals(hint) && existing.isPresent()) {
             AppUser u = existing.get();
             if (!u.active) return Optional.empty();
@@ -362,6 +361,55 @@ public class AuthService {
 
     public Optional<AppUser> findUser(String username) {
         return users.findByUsername(username);
+    }
+
+    private Optional<AppUser> findForLogin(String raw, String key) {
+        String trimmed = raw == null ? "" : raw.trim();
+        // Email logins must win over the domain shortcut that keeps only the part before '@'.
+        if (trimmed.contains("@")) {
+            String lower = trimmed.toLowerCase(Locale.ROOT);
+            Optional<AppUser> exact = users.findByUsername(lower).or(() -> users.findByUsername(trimmed));
+            if (exact.isPresent()) return exact;
+            Optional<AppUser> byMail = users.findByEmailIgnoreCase(lower);
+            if (byMail.isPresent()) return byMail;
+        }
+        return users.findByUsername(key).or(() -> users.findByUsername(trimmed));
+    }
+
+    /** True when the password is correct but the account is waiting for an administrator. */
+    public boolean pendingApproval(String username, String password) {
+        if (username == null || password == null) return false;
+        String raw = username.trim();
+        Optional<AppUser> found = findForLogin(raw, normalizeLoginName(raw));
+        if (found.isEmpty()) return false;
+        AppUser u = found.get();
+        if (u.active) return false;
+        String provider = u.authProvider == null ? "LOCAL" : u.authProvider.toUpperCase(Locale.ROOT);
+        return "LOCAL".equals(provider) && hasher.verify(password, u.passHash);
+    }
+
+    public record RegisterResult(String error, AppUser user) {}
+
+    /** Public sign-up. The account stays inactive until an administrator approves it. */
+    @Transactional
+    public RegisterResult register(String name, String email, String password) {
+        String display = name == null ? "" : name.trim();
+        String mail = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+        if (display.length() < 2 || display.length() > 80) return new RegisterResult("bad_name", null);
+        if (!mail.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$") || mail.length() > 254) return new RegisterResult("bad_email", null);
+        if (password == null || password.length() < MIN_PASSWORD || password.length() > 128) return new RegisterResult("weak_password", null);
+        if (users.findByUsername(mail).isPresent() || users.findByEmailIgnoreCase(mail).isPresent())
+            return new RegisterResult("user_exists", null);
+        AppUser u = new AppUser();
+        u.username = mail;
+        u.email = mail;
+        u.displayName = display;
+        u.passHash = hasher.hash(password);
+        u.role = "VIEWER";
+        u.authProvider = "LOCAL";
+        u.active = false;
+        u.createdAt = Instant.now();
+        return new RegisterResult(null, users.save(u));
     }
 
     // ---- «Мой профиль»: действия пользователя над своей учётной записью ----
