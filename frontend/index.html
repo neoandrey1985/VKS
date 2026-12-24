@@ -2705,7 +2705,7 @@ function vksFaqSeed(){return [
   {id:'Q-07',category:'Вход и профиль',q:'Где сменить аватар, тему и пароль?',a:'«Аккаунт → Мой профиль»: аватар, мои комнаты, настройки встречи, тема, плотность, стартовая страница и пароль. Тема также переключается кнопкой ◐ в шапке и применяется к лобби и комнате.'},
   {id:'Q-08',category:'Вход и профиль',q:'Чем отличаются роли Просмотр, Редактор и Администратор?',a:'Просмотр — чтение. Редактор создаёт комнаты и ведёт встречу. Администратор — полный доступ, включая пользователей.'},
   {id:'Q-09',category:'Интерфейс',q:'Как свернуть боковое меню?',a:'Кнопка-гамбургер (☰) в шапке сворачивает список разделов на компьютере; на телефоне она открывает выдвижное меню. Состояние запоминается.'},
-  {id:'Q-10',category:'Интерфейс',q:'Где частые вопросы и документы?',a:'«Справка → FAQ» — ответы в приложении. «Справка → Support» — файлы для скачивания.'},
+  {id:'Q-10',category:'Интерфейс',q:'Где частые вопросы, документы и журнал событий?',a:'«Справка → FAQ» — ответы в приложении. «Справка → Support» — файлы для скачивания. «Справка → Журнал событий» — история изменений; полный журнал сервера видит администратор.'},
   {id:'Q-11',category:'Интерфейс',q:'Следуют ли лобби и комната теме приложения?',a:'Да. Кнопка ◐ в шапке и в окне встречи переключает светлую и тёмную тему. Сцена с видео остаётся тёмной.'},
   {id:'Q-12',category:'Конференции',q:'Как устроено окно входа в комнату?',a:'Лобби открывается компактным окном: слева камера и основные переключатели, справа фон и устройства. Редкие пункты — в «Дополнительно». После «Войти» комната разворачивается на весь экран.'},
   {id:'Q-13',category:'Конференции',q:'Как включить аватара вместо камеры?',a:'В лобби или во встрече (кнопка «Аватар» у камеры, вкладка «Аватар») выберите готового персонажа или «Свой» и загрузите файл .vrm из VRoid Studio. Камера остаётся включённой, в комнату уходит персонаж. Файл хранится в этом браузере. «Экономия CPU» возвращает обычную камеру.'},
@@ -2718,7 +2718,10 @@ function ensureVksFaq(d){if(!d)return;const seed=vksFaqSeed();
  seed.forEach(x=>{if(x&&x.id&&!have.has(x.id))d.faq.push(x);});
  const q05=d.faq.find(x=>x&&x.id==='Q-05');
  if(q05&&q05.a==='Сверху справа в комнате: «Свернуть», «Восстановить» и «Закрыть». Свёрнутая карточка оставляет звонок на связи.'){
-  const fresh=seed.find(x=>x&&x.id==='Q-05'); if(fresh)q05.a=fresh.a;}}
+  const fresh=seed.find(x=>x&&x.id==='Q-05'); if(fresh)q05.a=fresh.a;}
+ const q10=d.faq.find(x=>x&&x.id==='Q-10');
+ if(q10&&q10.q==='Где частые вопросы и документы?'){
+  const fresh=seed.find(x=>x&&x.id==='Q-10'); if(fresh){q10.q=fresh.q;q10.a=fresh.a;}}}
 function cpm(tasks){const dur={},pred={},ids=tasks.map(t=>t.id),idset=new Set(ids);
  tasks.forEach(t=>{dur[t.id]=num(t.est);const dp=(t.dep&&String(t.dep).trim());pred[t.id]=depList(t).filter(p=>p!==t.id&&idset.has(p));});
  const EF={},ES={};ids.forEach(i=>{EF[i]=0;ES[i]=0;});
@@ -9648,16 +9651,18 @@ function recomputeSoft(){/* light: refresh dashboard only, keep edit focus */ re
 const NAV=[
  {g:'ВКС',items:[['conferences','Конференции','🎥'],['board','Доска','🧩']]},
  {g:'Аккаунт',items:[['profile','Мой профиль','👤']]},
- {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟']]},
+ {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟'],['audit','Журнал событий','🧾']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.14.0';const APP_DATE='2026-12-25';
+const APP_VERSION='1.15.0';const APP_DATE='2026-12-25';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.15.0',date:'2026-12-25',items:[
+  'Справка: раздел «Журнал событий». История изменений видна всем, полный журнал сервера — администратору, как в «Планировании» и «Управлении стримами».']},
 {v:'1.14.0',date:'2026-12-25',items:[
   'Встреча: ведущий включает транскрипцию и протокол. В шапке видно, что они идут. Черновик пишут браузеры участников, полная расшифровка считается на сервере ВКС по записи.',
   'Карточка комнаты: вкладки «Транскрипт», «Протокол» и «Запись», каждую можно открыть и скачать. Запись сохраняется на сервер, на этот компьютер или туда и туда.']},
@@ -10145,8 +10150,8 @@ var LAZY={on:false,n:0};
    Слой поверх NAV: разделы не меняются (id, контейнеры, тесты), меняется только меню. Разделы, не попавшие в карту
    (например, новые из базового проекта), автоматически добавляются в пункт «Ещё». */
 const NAV2={
- stream:[['conferences','Конференции','🎥',['conferences']],['board','Доска','🧩',['board']],['profile','Мой профиль','👤',['profile']],['h_help','Справка','❓',['faq','support']]],
- team:[['conferences','Конференции','🎥',['conferences']],['board','Доска','🧩',['board']],['profile','Мой профиль','👤',['profile']],['h_help','Справка','❓',['faq','support']]]};
+ stream:[['conferences','Конференции','🎥',['conferences']],['board','Доска','🧩',['board']],['profile','Мой профиль','👤',['profile']],['h_help','Справка','❓',['faq','support','audit']]],
+ team:[['conferences','Конференции','🎥',['conferences']],['board','Доска','🧩',['board']],['profile','Мой профиль','👤',['profile']],['h_help','Справка','❓',['faq','support','audit']]]};
 (function(){const known=new Set();Object.values(NAV2).forEach(l=>l.forEach(e=>e[3].forEach(id=>known.add(id))));
  const extra=NAV.flatMap(g=>g.items.map(i=>i[0])).filter(id=>!known.has(id));if(extra.length)NAV2.team.push(['h_more','Ещё','➕',extra]);
  NAV2.team.forEach(e=>{e[3]=e[3].filter(id=>ID2ITEM[id]||id==='myday');});})();
@@ -11224,7 +11229,7 @@ startAnalytics();setInterval(startAnalytics,30000);
   'гантт':'gantt','гант':'gantt','зависимост':'deps','команд':'team','релиз':'releases','вех':'milestones',
   'техдолг':'debt','тех долг':'debt','аналитик':'analytics','риск':'risks','баг':'bugs','дефект':'bugs',
   'ретро':'retro','okr':'okr','окр':'okr','бюджет':'budget','календар':'calendar','параметр':'params',
-  'настройк':'params','faq':'faq','справк':'faq','support':'support','поддержк':'support','документ':'support','скачат':'support','руководств':'support',
+  'настройк':'params','faq':'faq','справк':'faq','support':'support','поддержк':'support','документ':'support','скачат':'support','руководств':'support','журнал событий':'audit','аудит':'audit',
   'eda':'eda','разведоч':'eda','анализ данн':'eda','полнот':'eda','датасет':'eda',
   'star map':'starmap','star':'starmap','компетен':'starmap','навык':'starmap','скилл':'starmap',
   'зрелост':'agile','maturity':'agile','agile-зрел':'agile','safe':'agile',
@@ -11254,7 +11259,7 @@ startAnalytics();setInterval(startAnalytics,30000);
   lessons:'уроки извлечённые выводы',decisions:'журнал решений adr архитектурные',agile:'agile зрелость maturity safe оценка практик',
   params:'параметры настройки focus factor dod длительность спринта',integrations:'интеграции jira confluence atlassian slack trello opsgenie',
   calendar:'календарь события расписание',budget:'бюджет деньги стоимость расходы затраты',checks:'проверки данных валидация целостность',
-  eda:'разведочный анализ данных eda полнота датасет качество данных',audit:'журнал событий аудит действия',faq:'частые вопросы справка',support:'поддержка документы скачать руководства инструкции'};
+  eda:'разведочный анализ данных eda полнота датасет качество данных',audit:'журнал событий аудит действия история изменений',faq:'частые вопросы справка',support:'поддержка документы скачать руководства инструкции'};
  let KB=null;
  function buildKB(){const tour={},out={};
   try{TOUR.forEach(t=>{if(t&&t.v&&t.p&&(!tour[t.v]||t.p.length>tour[t.v].length))tour[t.v]=t.p;});}catch(e){}
@@ -11469,7 +11474,7 @@ const TOUR=[
  {v:'conferences',h:'Комнаты',p:'Сохранённые и мгновенные комнаты. Расписание, приглашение, история, транскрипт, протокол и записи. «Присоединиться», «Войти как гость» или гостевая ссылка.',d:10000},
  {v:'profile',h:'Мой профиль',p:'Аватар, мои комнаты, настройки встречи, тема, плотность, стартовая страница и смена пароля.',d:9000},
  {v:'conferences',h:'Встреча',p:'Лобби — компактное окно входа: камера слева, фон, аватар и устройства справа. Готовый персонаж или свой файл .vrm заменяет лицо, камера остаётся для мимики. В комнате — субтитры, транскрипция, протокол, доска встречи, запись на сервер или на этот компьютер. После встречи на карточке вкладки транскрипта, протокола и записи.',d:10000},
- {v:'support',h:'Справка',p:'FAQ отвечает на частые вопросы. Support отдаёт руководства, презентацию и остальные документы комплекта.',d:9000},
+ {v:'support',h:'Справка',p:'FAQ отвечает на частые вопросы. Support отдаёт руководства и документы. Журнал событий показывает историю изменений, полный журнал сервера — администратору.',d:9000},
 ];
 let TS={i:0,timer:0,playing:false,t0:0,built:false};
 function tourEls(){return{w:document.getElementById('tourwrap'),h:document.querySelector('#tourwrap h4'),p:document.querySelector('#tourwrap .tour-cap p'),prog:document.querySelector('#tourwrap .tour-prog>i'),step:document.querySelector('#tourwrap .step'),play:document.querySelector('#tourwrap [data-a=play]')};}

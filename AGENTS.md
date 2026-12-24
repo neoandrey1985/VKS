@@ -1,6 +1,6 @@
 # Конференции ВКС — agent & contributor guide
 
-Отдельное приложение видеокомнат. В меню пользователь видит конференции, доску, «Мой профиль» и «Справку» (FAQ и Support).
+Отдельное приложение видеокомнат. В меню пользователь видит конференции, доску, «Мой профиль» и «Справку» (FAQ, Support и «Журнал событий»).
 Порт **8092**, медиа LiveKit **7893/tcp** и **7894/udp**. TURN **7895/udp** и релей **7896–7903/udp** публикует `docker-compose.turn.yml`. Windows-обновление поднимает только `docker-compose.yml`, чтобы страница на `:8092` открывалась, даже если Docker Desktop не занимает эти UDP-порты. База `vks`, ключ браузера `vksapp:`.
 «Управление стримами» остаётся на 8090 и 7891/7892. Репозиторий: github.com/neoandrey1985/VKS.
 Dropbox-клон: `C:\Users\Андрей\Dropbox\VKS` (https://www.dropbox.com/home/VKS).
@@ -35,7 +35,7 @@ Dropbox-клон: `C:\Users\Андрей\Dropbox\VKS` (https://www.dropbox.com/h
   Порядок и диапазоны — через `scOrd`/`scInRange`/`sprintNext`; не считай даты как `(s-1)*14` от порядкового номера.
 - **Фронтенд:** данные команды — ключ `stKey()` (`vksapp:<id>`), данные-«базы» команды — `tkey()`;
   не пиши `localStorage('vksapp…')` напрямую. Смена команды — только `switchTeam()`.
-  Меню — `conferences`, `board`, `profile`, `faq`, `support`. Остальные экраны в DOM не попадают в NAV.
+  Меню — `conferences`, `board`, `profile`, `faq`, `support`, `audit`. Остальные экраны в DOM не попадают в NAV.
 
 Подводные камни:
 - Hibernate выбирает схему при **открытии** сессии: не переключай `TenantContext` внутри `@Transactional`
