@@ -34,6 +34,7 @@ public class AuthController {
     }
 
     public record LoginReq(String username, String password, String provider) {}
+    public record RegisterReq(String name, String email, String password) {}
     public record UserReq(String username, String password, String role, String displayName, Boolean active) {}
     public record MeReq(String member) {}
     public record PasswordReq(String oldPassword, String newPassword) {}
@@ -43,7 +44,9 @@ public class AuthController {
         m.put("username", u.username);
         m.put("role", u.role);
         m.put("name", u.displayName == null ? u.username : u.displayName);
+        m.put("email", u.email == null ? "" : u.email);
         m.put("active", u.active);
+        m.put("pending", !u.active);
         m.put("provider", u.authProvider == null ? "LOCAL" : u.authProvider);
         return m;
     }
@@ -66,12 +69,43 @@ public class AuthController {
         }
         Optional<UserSession> s = auth.login(attempted, req == null ? null : req.password(),
                 req == null ? "auto" : req.provider());
-        auth.noteLogin(key, s.isPresent());
         if (s.isEmpty()) {
+            if (auth.pendingApproval(attempted, req == null ? null : req.password())) {
+                auth.noteLogin(key, true);
+                audit("login_pending", attempted, null, http, "Вход до подтверждения администратора");
+                return ResponseEntity.status(403).body(Map.of("error", "pending_approval"));
+            }
+            auth.noteLogin(key, false);
             audit("login_failed", attempted, null, http, "Неудачная попытка входа");
             return ResponseEntity.status(401).body(Map.of("error", "invalid_credentials"));
         }
+        auth.noteLogin(key, true);
         return ResponseEntity.ok(sessionBody(s.get(), "login", http));
+    }
+
+    /** Public registration. The account cannot sign in until an administrator activates it. */
+    @PostMapping("/register")
+    public ResponseEntity<?> register(@RequestBody RegisterReq req, HttpServletRequest http) {
+        String key = "register|" + http.getRemoteAddr();
+        if (auth.isLocked(key)) {
+            return ResponseEntity.status(429)
+                    .header("Retry-After", String.valueOf(auth.lockoutSeconds()))
+                    .body(Map.of("error", "too_many_attempts"));
+        }
+        AuthService.RegisterResult result = auth.register(
+                req == null ? null : req.name(),
+                req == null ? null : req.email(),
+                req == null ? null : req.password());
+        auth.noteLogin(key, result.error() == null);
+        if (result.error() != null) {
+            int code = "user_exists".equals(result.error()) ? 409 : 400;
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("error", result.error());
+            if ("weak_password".equals(result.error())) out.put("minLength", AuthService.MIN_PASSWORD);
+            return ResponseEntity.status(code).body(out);
+        }
+        audit("register", result.user().username, "VIEWER", http, "Заявка на регистрацию " + result.user().email);
+        return ResponseEntity.accepted().body(Map.of("status", "pending", "email", result.user().email));
     }
 
     /** Kerberos / SPNEGO. Without a ticket: 401 + WWW-Authenticate: Negotiate. */

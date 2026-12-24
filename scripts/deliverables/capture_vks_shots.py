@@ -68,6 +68,11 @@ SHOTS = {
     "login": [
         "()=>{activate('conferences');window.scrollTo(0,0);openLogin();}"
     ],
+    "register": [
+        "()=>{activate('conferences');window.scrollTo(0,0);openLogin();showLoginPane(true);"
+        "document.getElementById('rg_name').value='Анна';"
+        "document.getElementById('rg_email').value='anna@example.com';}"
+    ],
     "lobby": [
         "async()=>{setPerm('editor');applyPerms();updateRoleBtn();activate('conferences');"
         "const m=document.getElementById('meetlive');"

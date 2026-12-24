@@ -275,6 +275,7 @@ def main():
         "V3": "org_memberships.position",
         "V4": "app_users.member_name — привязка к участнику",
         "V5": "доменный вход (auth_provider, external_dn)",
+        "V6": "app_users.email — регистрация с подтверждением администратора",
     }
     tbl(doc, ["Версия платформы", "Что добавляет"], [[v, PDESC.get(v, "")] for v in pmigr])
     for line in [

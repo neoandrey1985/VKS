@@ -15,6 +15,7 @@ public class AppUser {
     @Column(name = "pass_hash", nullable = false) @JsonIgnore public String passHash;
     @Column(nullable = false) public String role;              // VIEWER | EDITOR | ADMIN
     @Column(name = "display_name") public String displayName;
+    @Column(length = 254) public String email;
     @Column(name = "member_name") public String memberName;   // участник команды («Мой профиль»)
     /** LOCAL | LDAP | KERBEROS — how the account authenticates. */
     @Column(name = "auth_provider", nullable = false) public String authProvider = "LOCAL";

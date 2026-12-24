@@ -659,6 +659,8 @@ tfoot td{font-weight:700;background:var(--panel2);color:var(--ink);border-top:2p
 .modal{position:fixed;inset:0;z-index:62;display:none;background:rgba(10,16,24,.4)}
 .modal.open{display:flex;align-items:center;justify-content:center}
 .modal .mbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:20px;width:min(430px,92vw)}
+#loginmodal .mbox{width:min(520px,94vw)}
+#usersmodal .mbox{width:min(760px,94vw)}
 .modal h3{margin:0 0 4px;font-size:17px}
 .modal .mnote{color:var(--muted);font-size:12.5px;margin:0 0 8px}
 .modal label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 4px}
@@ -1221,16 +1223,29 @@ body.ro .depc button,body.ro .depm select{display:none}
  <div class="mrow"><button class="btn" id="acc_cancel">Отмена</button><button class="btn" id="acc_clear">Очистить коды</button><button class="btn primary" id="acc_save">Сохранить</button></div>
 </div></div>
 <div class="modal" id="loginmodal"><div class="mbox">
- <h3>Вход в приложение</h3>
- <p class="mnote" id="lg_note">Авторизация на сервере. Роль (просмотр / редактор / администратор) определяется учётной записью.</p>
- <label>Пользователь</label><input id="lg_user" type="text" autocomplete="username">
- <label>Пароль</label><input id="lg_pass" type="password" autocomplete="current-password">
- <p class="mnote" id="lg_err" style="color:var(--crit);display:none"></p>
- <div class="mrow"><button class="btn" id="lg_offline">Продолжить офлайн</button><button class="btn" id="lg_spnego" style="display:none" title="Integrated Windows Auth (Kerberos/SPNEGO)">Войти через Windows</button><button class="btn primary" id="lg_submit">Войти</button></div>
+ <div id="lg_pane">
+  <h3>Вход в приложение</h3>
+  <p class="mnote" id="lg_note">Авторизация на сервере. Роль (просмотр / редактор / администратор) определяется учётной записью.</p>
+  <label>Пользователь или почта</label><input id="lg_user" type="text" autocomplete="username">
+  <label>Пароль</label><input id="lg_pass" type="password" autocomplete="current-password">
+  <p class="mnote" id="lg_err" style="color:var(--crit);display:none"></p>
+  <div class="mrow"><button class="btn" id="lg_offline">Продолжить офлайн</button><button class="btn" id="lg_spnego" style="display:none" title="Integrated Windows Auth (Kerberos/SPNEGO)">Войти через Windows</button><button class="btn" id="lg_to_reg">Зарегистрироваться</button><button class="btn primary" id="lg_submit">Войти</button></div>
+ </div>
+ <div id="rg_pane" hidden>
+  <h3>Регистрация</h3>
+  <p class="mnote">Укажите имя, почту и пароль. Администратор подтвердит заявку и назначит роль. До этого войти нельзя. Гостевой вход в комнату остаётся без учётной записи.</p>
+  <label>Имя</label><input id="rg_name" type="text" autocomplete="name">
+  <label>Электронная почта</label><input id="rg_email" type="email" autocomplete="email">
+  <label>Пароль</label><input id="rg_pass" type="password" autocomplete="new-password">
+  <label>Повтор пароля</label><input id="rg_pass2" type="password" autocomplete="new-password">
+  <p class="mnote" id="rg_err" style="color:var(--crit);display:none"></p>
+  <p class="mnote" id="rg_ok" style="color:var(--good);display:none"></p>
+  <div class="mrow"><button class="btn" id="rg_back">Ко входу</button><button class="btn primary" id="rg_submit">Отправить заявку</button></div>
+ </div>
 </div></div>
 <div class="modal" id="usersmodal"><div class="mbox" style="width:min(640px,94vw)">
  <h3>Пользователи и роли</h3>
- <p class="mnote">Управление учётными записями на сервере (только для администратора).</p>
+ <p class="mnote">Управление учётными записями на сервере (только для администратора). Заявки с окна входа ждут подтверждения: выберите роль и нажмите «Подтвердить».</p>
  <div class="twrap scroll" style="max-height:46vh"><table class="cardt" id="usr_table"></table></div>
  <p class="ctitle" style="margin-top:16px">Добавить пользователя</p>
  <div class="usr-add">
@@ -2704,6 +2719,7 @@ function vksFaqSeed(){return [
   {id:'Q-06',category:'Конференции',q:'Как написать в чат комнаты?',a:'Откройте чат на нижней панели. Строка сообщения занимает всю ширину. Можно писать всем или выбранному участнику; AI спрашивает ассистента.'},
   {id:'Q-07',category:'Вход и профиль',q:'Где сменить аватар, тему и пароль?',a:'«Аккаунт → Мой профиль»: аватар, мои комнаты, настройки встречи, тема, плотность, стартовая страница и пароль. Тема также переключается кнопкой ◐ в шапке и применяется к лобби и комнате.'},
   {id:'Q-08',category:'Вход и профиль',q:'Чем отличаются роли Просмотр, Редактор и Администратор?',a:'Просмотр — чтение. Редактор создаёт комнаты и ведёт встречу. Администратор — полный доступ, включая пользователей.'},
+  {id:'Q-08a',category:'Вход и профиль',q:'Как зарегистрироваться?',a:'На окне входа нажмите «Зарегистрироваться», укажите имя, почту и пароль. Заявка уходит администратору. Войти можно после подтверждения. Гость входит в комнату по имени, без учётной записи.'},
   {id:'Q-09',category:'Интерфейс',q:'Как свернуть боковое меню?',a:'Кнопка-гамбургер (☰) в шапке сворачивает список разделов на компьютере; на телефоне она открывает выдвижное меню. Состояние запоминается.'},
   {id:'Q-10',category:'Интерфейс',q:'Где частые вопросы, документы и журнал событий?',a:'«Справка → FAQ» — ответы в приложении. «Справка → Support» — файлы для скачивания. «Справка → Журнал событий» — история изменений; полный журнал сервера видит администратор.'},
   {id:'Q-11',category:'Интерфейс',q:'Следуют ли лобби и комната теме приложения?',a:'Да. Кнопка ◐ в шапке и в окне встречи переключает светлую и тёмную тему. Сцена с видео остаётся тёмной.'},
@@ -9654,13 +9670,15 @@ const NAV=[
  {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟'],['audit','Журнал событий','🧾']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.15.0';const APP_DATE='2026-12-25';
+const APP_VERSION='1.16.0';const APP_DATE='2026-12-25';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.16.0',date:'2026-12-25',items:[
+  'Вход: регистрация по имени, почте и паролю. Заявка ждёт подтверждения администратора, затем можно войти. Гостевой вход в комнату без изменений.']},
 {v:'1.15.0',date:'2026-12-25',items:[
   'Справка: раздел «Журнал событий». История изменений видна всем, полный журнал сервера — администратору, как в «Планировании» и «Управлении стримами».']},
 {v:'1.14.0',date:'2026-12-25',items:[
@@ -10207,7 +10225,14 @@ async function refreshAuthProviders(){
  try{const r=await fetch(AUTHAPI+'/providers',{cache:'no-store'});if(!r.ok)return AUTH_PROVIDERS;
   AUTH_PROVIDERS=await r.json();return AUTH_PROVIDERS;}catch(e){return AUTH_PROVIDERS;}
 }
+function showLoginPane(reg){
+ const login=document.getElementById('lg_pane'), pane=document.getElementById('rg_pane');
+ if(login)login.hidden=!!reg; if(pane)pane.hidden=!reg;
+ const err=document.getElementById(reg?'rg_err':'lg_err'); if(err)err.style.display='none';
+ const ok=document.getElementById('rg_ok'); if(ok)ok.style.display='none';
+}
 function openLogin(){const m=document.getElementById('loginmodal');const e=document.getElementById('lg_err');e.style.display='none';document.getElementById('lg_pass').value='';
+ showLoginPane(false);
  refreshAuthProviders().then(p=>{
   const note=document.getElementById('lg_note');const sp=document.getElementById('lg_spnego');
   if(sp)sp.style.display=p.kerberos?'':'none';
@@ -10227,7 +10252,11 @@ function applyAuthSession(d){
 async function serverLogin(u,p,provider){
  const body={username:u,password:p};if(provider)body.provider=provider;
  const r=await fetch(AUTHAPI+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(!r.ok)throw (r.status===401?'Неверный логин или пароль':(r.status===429?'Слишком много попыток — подождите':('Ошибка сервера ('+r.status+')')));
+ if(!r.ok){
+  let code='';try{code=(await r.json()).error||'';}catch(e){}
+  if(r.status===403&&code==='pending_approval')throw 'Заявка ещё не подтверждена администратором';
+  throw (r.status===401?'Неверный логин или пароль':(r.status===429?'Слишком много попыток — подождите':('Ошибка сервера ('+r.status+')')));
+ }
  return applyAuthSession(await r.json());
 }
 async function serverSpnegoLogin(){
@@ -10261,6 +10290,29 @@ document.getElementById('lg_spnego').onclick=async()=>{
 };
 document.getElementById('lg_pass').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('lg_submit').click();});
 document.getElementById('lg_offline').onclick=()=>{closeLogin();AUTH.mode='local';updateRoleBtn();setSt('⚪ офлайн (локально)','p-neut');toast('Работаем офлайн — данные хранятся локально');};
+document.getElementById('lg_to_reg').onclick=()=>{showLoginPane(true);setTimeout(()=>document.getElementById('rg_name').focus(),40);};
+document.getElementById('rg_back').onclick=()=>{showLoginPane(false);setTimeout(()=>document.getElementById('lg_user').focus(),40);};
+document.getElementById('rg_submit').onclick=async()=>{
+ const name=document.getElementById('rg_name').value.trim();
+ const email=document.getElementById('rg_email').value.trim();
+ const pass=document.getElementById('rg_pass').value, pass2=document.getElementById('rg_pass2').value;
+ const err=document.getElementById('rg_err'), ok=document.getElementById('rg_ok');
+ err.style.display='none'; ok.style.display='none';
+ if(name.length<2){err.textContent='Укажите имя';err.style.display='block';return;}
+ if(!email||email.indexOf('@')<1){err.textContent='Укажите электронную почту';err.style.display='block';return;}
+ if(pass.length<8){err.textContent='Пароль не короче 8 символов';err.style.display='block';return;}
+ if(pass!==pass2){err.textContent='Пароли не совпадают';err.style.display='block';return;}
+ try{
+  const r=await fetch(AUTHAPI+'/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass})});
+  let d={};try{d=await r.json();}catch(e){}
+  if(r.status===409){err.textContent='Такая почта уже зарегистрирована';err.style.display='block';return;}
+  if(r.status===429){err.textContent='Слишком много попыток — подождите';err.style.display='block';return;}
+  if(!r.ok){err.textContent=d.error==='weak_password'?'Пароль не короче 8 символов':(d.error==='bad_email'?'Проверьте адрес почты':'Не удалось отправить заявку');err.style.display='block';return;}
+  document.getElementById('rg_pass').value='';document.getElementById('rg_pass2').value='';
+  ok.textContent='Заявка отправлена. Войти можно после подтверждения администратора.';ok.style.display='block';
+ }catch(e){err.textContent='Нет связи с сервером';err.style.display='block';}
+};
+document.getElementById('rg_pass2').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('rg_submit').click();});
 document.getElementById('loginmodal').addEventListener('click',e=>{if(e.target.id==='loginmodal')closeLogin();});
 /* ---- admin: users & roles ---- */
 async function openUsers(){if(!PERM.canAdmin)return;document.getElementById('usersmodal').classList.add('open');await renderUsers();}
@@ -10269,12 +10321,14 @@ async function renderUsers(){const t=document.getElementById('usr_table');
  try{const r=await fetch(AUTHAPI+'/users',{headers:hdrs(false),cache:'no-store'});
   if(!r.ok){t.innerHTML='<tbody><tr><td>Не удалось загрузить список</td></tr></tbody>';return;}
   const list=await r.json();
-  let h='<thead><tr><th>Имя</th><th>Логин</th><th>Роль</th><th>Активен</th><th></th></tr></thead><tbody>';
+  let h='<thead><tr><th>Имя</th><th>Логин</th><th>Почта</th><th>Роль</th><th>Активен</th><th></th></tr></thead><tbody>';
   list.forEach(u=>{const me=(u.username===currentUsername());
-   h+=`<tr data-u="${esc(u.username)}"><td>${esc(u.name||u.username)}</td><td>${esc(u.username)}${me?'<span class="u-me">вы</span>':''}</td>`
+   const pending=u.pending||!u.active;
+   h+=`<tr data-u="${esc(u.username)}"><td>${esc(u.name||u.username)}${pending?' <span class="pill p-warn">заявка</span>':''}</td><td>${esc(u.username)}${me?'<span class="u-me">вы</span>':''}</td>`
+    +`<td>${esc(u.email||'—')}</td>`
     +`<td><select data-act="role"><option value="VIEWER"${u.role==='VIEWER'?' selected':''}>Просмотр</option><option value="EDITOR"${u.role==='EDITOR'?' selected':''}>Редактор</option><option value="ADMIN"${u.role==='ADMIN'?' selected':''}>Администратор</option></select></td>`
     +`<td style="text-align:center"><input type="checkbox" data-act="active"${u.active?' checked':''}></td>`
-    +`<td style="white-space:nowrap"><button class="btn" data-act="pass" title="Сменить пароль">🔑</button> <button class="rowdel" data-act="del" title="Удалить">✕</button></td></tr>`;});
+    +`<td style="white-space:nowrap">${pending?'<button class="btn primary" data-act="approve" title="Подтвердить заявку">Подтвердить</button> ':''}<button class="btn" data-act="pass" title="Сменить пароль">🔑</button> <button class="rowdel" data-act="del" title="Удалить">✕</button></td></tr>`;});
   h+='</tbody>';t.innerHTML=h;
  }catch(e){t.innerHTML='<tbody><tr><td>Ошибка сети</td></tr></tbody>';}
 }
@@ -10296,6 +10350,7 @@ document.getElementById('usr_table').addEventListener('change',async e=>{const t
  else if(e.target.dataset.act==='active')await usrUpdate(u,{active:e.target.checked});});
 document.getElementById('usr_table').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const tr=b.closest('tr');if(!tr)return;const u=tr.dataset.u;
  if(b.dataset.act==='del'){if(confirm('Удалить пользователя «'+u+'»?'))await usrDelete(u);}
+ else if(b.dataset.act==='approve'){const role=(tr.querySelector('select[data-act="role"]')||{}).value||'VIEWER';await usrUpdate(u,{active:true,role:role});toast('Заявка подтверждена');}
  else if(b.dataset.act==='pass'){const np=prompt('Новый пароль для «'+u+'»:');if(np&&np.trim()){await usrUpdate(u,{password:np.trim()});toast('Пароль обновлён');}}});
 document.getElementById('usr_add').onclick=async()=>{
  const u=document.getElementById('usr_new_user').value.trim(),p=document.getElementById('usr_new_pass').value.trim();
