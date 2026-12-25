@@ -3945,8 +3945,7 @@ function boardView(){
  fq.addEventListener('input',()=>{BW.findQ=fq.value;brdFind(fq.value);BW.sel=(BW.found||[]).slice();brdRender();brdFindUI();});
  fq.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();brdFindNext();}else if(e.key==='Escape'){fq.value='';BW.findQ='';brdFind('');BW.sel=[];brdRender();brdFindUI();fq.blur();}});
  top.appendChild(fq);const fqn=document.createElement('span');fqn.className='brd-findn';fqn.id='brd-findn';top.appendChild(fqn);
- if(!RO){top.appendChild(mkbtn('📋 Шаблоны','Шаблоны ретро, анализа и продукта',brdToggleTplPanel));
-   top.appendChild(mkbtn('📊 Данные','Живые карточки задач и виджеты-метрики из приложения',brdToggleDataPanel));}
+ if(!RO){top.appendChild(mkbtn('📋 Шаблоны','Шаблоны ретро, анализа и продукта',brdToggleTplPanel));}
  if(!RO)top.appendChild(mkbtn('🔷 Схемы','Блок-схемы, майнд-карта, таблица, дорожки ответственности',brdToggleFlowPanel));
  top.appendChild(mkbtn('🗳 Сессия','Голосование точками, анонимный ввод, показ по фреймам, обсуждения',brdToggleSessPanel));
  if(!RO){const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.style.display='none';fi.id='brd-file';fi.onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const c=brdCam(),r=svg.getBoundingClientRect();const cx=(r.width/2-c.x)/c.z,cy=(r.height/2-c.y)/c.z;const mw=320,sc=Math.min(1,mw/im.width);const it={id:brdId(),t:'image',x:cx-im.width*sc/2,y:cy-im.height*sc/2,w:im.width*sc,h:im.height*sc,src:rd.result};brdAdd(it);BW.sel=[it.id];brdSave();brdRender();brdWSUpsert([it.id]);};im.src=rd.result;};rd.readAsDataURL(f);e.target.value='';};wrap.appendChild(fi);
@@ -4541,7 +4540,7 @@ function views(){
  // Dashboard
  renderDash(C);
  // Доска (интерактивный холст)
- {const bv=document.getElementById('v_board');if(bv&&!brdScopeId()){bv.innerHTML='<h1 style="margin-bottom:5px">Доска</h1><p class="lede" style="margin-bottom:10px">Бесконечный холст для схем, стикеров и мозговых штурмов: шаблоны ритуалов (ретро, SWOT, Lean Canvas, CJM), живые карточки задач и виджеты-метрики, превращение стикеров в задачи, риски, импедименты и решения, отмена и повтор, группировка, выравнивание, мини-карта и поиск; голосование точками, анонимный ввод, показ по фреймам, комментарии с @упоминаниями; блок-схемы, майнд-карты, таблицы, дорожки ответственности и авто-раскладка. Изменения сохраняются автоматически.</p>';bv.appendChild(boardView());}}
+ {const bv=document.getElementById('v_board');if(bv&&!brdScopeId()){bv.innerHTML='<h1 style="margin-bottom:5px">Доска</h1><p class="lede" style="margin-bottom:10px">Бесконечный холст для схем, стикеров и мозговых штурмов: шаблоны ритуалов (ретро, SWOT, Lean Canvas, CJM), превращение стикеров в задачи, риски, импедименты и решения, отмена и повтор, группировка, выравнивание, мини-карта и поиск; голосование точками, анонимный ввод, показ по фреймам, комментарии с @упоминаниями; блок-схемы, майнд-карты, таблицы, дорожки ответственности и авто-раскладка. Изменения сохраняются автоматически.</p>';bv.appendChild(boardView());}}
  // Backlog (с авто-сортировкой по приоритету и авто-набором спринта)
  setView('backlog','Бэклог','Задачи проекта — источник данных для плана, velocity, релизов и метрик. Кнопки выше: сортировка по приоритету (RICE/MoSCoW) и авто-набор спринта по ёмкости.',backlogView());
  // Team
@@ -9733,13 +9732,15 @@ const NAV=[
  {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟'],['audit','Журнал событий','🧾']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.17.2';const APP_DATE='2026-12-25';
+const APP_VERSION='1.17.3';const APP_DATE='2026-12-25';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.17.3',date:'2026-12-25',items:[
+  'Доска: кнопка «Данные» скрыта. На панели остаются шаблоны, схемы и остальные инструменты холста.']},
 {v:'1.17.2',date:'2026-12-25',items:[
   'Администратор: в меню раздел «Заявки на регистрацию». Там видны имя, почта и логин, можно выбрать роль и подтвердить или отклонить заявку.']},
 {v:'1.17.1',date:'2026-12-25',items:[
@@ -11426,7 +11427,7 @@ startAnalytics();setInterval(startAnalytics,30000);
     новый или переименованный раздел, изменённое описание и новая версия подхватываются без правок. */
  const AKA={sgantt:'гант стрима диаграмма ганта стрима фичи стрима команды истории итерации pi межкомандные зависимости стрелки конфликт итерации',hgantt:'режим вида обзор план контроль этапы настроить слои легенда фокус цепочка компактно плотность презентация pptx по эпикам масштаб недели месяцы кварталы к сегодня вехи релизы на шкале фильтр гант поиск только мои колонки перетащить полосу перенести в спринт базовый план сдвиг сроков прогноз завершения загрузка спринтов экспорт png pdf excel резерв стрелки зависимостей связи между задачами предшественник преемник зависит от критический путь конфликт сроков метки этапов бизнес-анализ системный анализ разработка ифт пси выход в прод этапы гант по иерархии иерархический гант диаграмма ганта эпики фичи истории сводная полоса роллап прогресс эпика сроки фичи план факт просрочено ворота этапа открыты условно пройдены критерий выхода dod демо релиз',profile:'мой профиль профиль пользователя кто я учётная запись аккаунт пароль сменить пароль домен ldap active directory kerberos windows вход мои задачи мои команды мои стримы должность компетенции упоминания настройки тема плотность выйти',myday:'мой день мои задачи стартовая страница блокеры события сегодня',stream:'дашборд стрима обзор стрима сводка команд стрима метрики стрима показатели команд матрица команд срез тренды требует внимания burn-up бернап velocity по итерациям графики стрима',features:'фичи стрима фича wsjf бэклог стрима разбить на истории канбан фич',streampi:'pi планирование инкремента программная доска цели pi предсказуемость межкомандные зависимости уверенность confidence vote оценка 1-5 конференция телемост созвон видеокомната',roam:'roam риски стрима resolved owned accepted mitigated',sos:'scrum of scrums скрам скрамов синхронизация команд повестка',smaturity:'зрелость стрима agile зрелость стрима art assessment оценка зрелости рубрика inspect adapt улучшения слабое звено',sysdemo:'system demo системное демо показ стрима приёмка фич отзывы стейкхолдеров итог спринт-ревью команд',org:'стримы стрим команды оргструктура переключить команду art поток роли доступ создать команду команда управления стрима лидер стрима ит-лидер стрима ит лидер архитектор проектный менеджер должности',dash:'обзор kpi сводка панель главная',statusreport:'статус отчёт доклад сводка',wiki:'вики wiki база знаний confluence страница пространство создать удалить переименовать домашняя страница дерево страниц live-блок markdown версии связи бэклог лента шрифт абзац рисование вставка wysiwyg исходник таблица виджет toolbar ribbon форматирование',portfolio:'портфель проектов программа',
   roadmap:'дорожная карта план спринтов график спринтов',quarters:'кварталы квартальный план',sprintGoals:'цель спринта обязательство ценность',
-  kanban:'канбан доска статусы колонки карточки класс обслуживания срочно wip политика колонки sle',board:'холст схемы стикеры мозговой штурм whiteboard рисование шаблоны ретро swot lean canvas карточки задач виджеты метрики отмена группировка мини-карта голосование презентация показ комментарии упоминания блок-схема майнд-карта mind map таблица дорожки swimlane',okr:'цели ключевые результаты objectives key results',
+  kanban:'канбан доска статусы колонки карточки класс обслуживания срочно wip политика колонки sle',board:'холст схемы стикеры мозговой штурм whiteboard рисование шаблоны ретро swot lean canvas отмена группировка мини-карта голосование презентация показ комментарии упоминания блок-схема майнд-карта mind map таблица дорожки swimlane',okr:'цели ключевые результаты objectives key results',
   backlog:'бэклог задачи список работ',wbs:'иерархия работ декомпозиция эпик фича история роллап',storymap:'карта историй активности',
   rice:'приоритизация reach impact confidence effort балл',wsjf:'safe cost of delay стоимость задержки',moscow:'must should could wont обязательно желательно',
   gantt:'диаграмма ганта график сроки',deps:'зависимости блокеры стримы межкомандные',piboard:'pi planning программный инкремент safe матрица',

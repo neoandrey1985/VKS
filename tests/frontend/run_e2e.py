@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'regs', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.17.2', r['ver']
+            assert r['ver'] == '1.17.3', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             page.evaluate("()=>{setPerm('admin');applyPerms();}")
@@ -486,6 +486,20 @@ def main():
             assert ok is True, 'adding a sticky did not grow board items (' + str(ok) + ')'
             page.evaluate("()=>{setPerm('viewer');applyPerms();views();activate('dash');}")
         case('whiteboard: add sticky note', t_board)
+
+        def t_board_hides_data():
+            r = page.evaluate("""()=>{try{setPerm('editor');applyPerms();views();activate('board');
+              const labels=[...document.querySelectorAll('#v_board .brd-top .btn')].map(b=>(b.textContent||'').trim());
+              const lede=((document.querySelector('#v_board .lede')||{}).textContent||'');
+              return {labels, hasData:labels.some(t=>t.indexOf('Данные')>=0), hasTpl:labels.some(t=>t.indexOf('Шаблоны')>=0),
+                      ledeMentionsData:/живые карточки|виджет/i.test(lede)};
+            }catch(e){return {err:e.message};}}""")
+            assert 'err' not in r, r.get('err')
+            assert not r['hasData'], 'board toolbar must hide Данные: ' + str(r)
+            assert r['hasTpl'], 'board toolbar should keep templates: ' + str(r)
+            assert not r['ledeMentionsData'], 'board description should not advertise live data widgets: ' + str(r)
+            page.evaluate("()=>{setPerm('viewer');applyPerms();views();activate('conferences');}")
+        case('whiteboard: data button is hidden', t_board_hides_data)
 
         # ---- 9. migrate() idempotency + save() ----
         def t_migrate():
