@@ -1,6 +1,6 @@
 fastapi==0.111.0
 uvicorn[standard]==0.30.1
 SQLAlchemy==2.0.30
-psycopg2-binary==2.9.9
+psycopg2-binary==2.9.13
 faster-whisper==1.1.0
 onnx-asr[cpu,hub]==0.13.0
