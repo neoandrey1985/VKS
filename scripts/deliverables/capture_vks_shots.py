@@ -42,6 +42,7 @@ RESET = (
 SHOTS = {
     "conferences": [
         "()=>{setPerm('editor');applyPerms();updateRoleBtn();"
+        "try{localStorage.removeItem('pwa_banner_hide');sessionStorage.setItem('confHubTab','rooms');}catch(e){}"
         "ST.rooms=[{id:'cplan01',title:'Планёрка команды',mode:'saved',host:'admin',agendaMode:'manual',agenda:['Открыть встречу','Решения'],"
         "schedule:{at:'2026-12-22T10:00',who:'Анна, Борис',note:'Итоги спринта'},"
         "protocol:[{at:Date.parse('2026-12-21T09:00:00'),sprint:0,title:'Планёрка команды',durationSec:1500,who:['Анна','Борис'],polls:['Закрыть итоги спринта'],actions:['Анна готовит отчёт'],rec:'',transcript:[{who:'Анна',text:'Открываем планёрку'}],summary:'Договорились закрыть итоги спринта.'}],"

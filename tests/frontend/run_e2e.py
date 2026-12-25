@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'regs', 'users', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.19.0', r['ver']
+            assert r['ver'] == '1.20.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             page.evaluate("()=>{setPerm('admin');applyPerms();}")
@@ -1073,6 +1073,54 @@ def main():
             assert r['manifest'] and r['bars']==3 and r['poor'] and r['shown'] and r['big'] and r['saved'], r
             assert r['echo'] and r['meter'] and r['cc'] and r['hint'], r
         case('conferences: captions, network bars, mic check, large text, guest name, pwa', t_access_mobile)
+
+        def t_pwa_install_and_phone_room():
+            man = page.evaluate("""async ()=>{
+              const r=await fetch('manifest.webmanifest');
+              const j=await r.json();
+              const sw=await (await fetch('sw.js')).text();
+              return {ok:r.ok, id:j.id, display:j.display, name:j.name, sw:sw.indexOf('vks-shell-'+APP_VERSION)>=0};
+            }""")
+            assert man['ok'] and man['id']=='./' and man['display']=='standalone' and man['name']=='Конференции ВКС' and man['sw'], man
+            page.evaluate("""()=>{
+              try{localStorage.removeItem('pwa_banner_hide');sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','app');}catch(e){}
+              views();activate('conferences');
+            }""")
+            ui = page.evaluate("""()=>{
+              const tab=[...document.querySelectorAll('[data-conf-set]')].some(b=>b.dataset.confSet==='app'&&/Приложение/.test(b.textContent||''));
+              const btn=document.getElementById('pwa_install');
+              const hint=(document.getElementById('pwa_status')||{}).textContent||'';
+              const faq=(ST.faq||[]).some(x=>x&&x.id==='Q-19'&&/установ/i.test(String(x.q||'')+String(x.a||'')));
+              const ask=window.assistantAsk?window.assistantAsk('как установить приложение на телефон'):{t:''};
+              return {tab, btn:!!btn, label:btn?btn.textContent:'', hint, faq, ask:String(ask.t||''),
+                flip:!!document.getElementById('ml_cam_flip'), wake:typeof mlWake==='function', facing:meetPrefs().facing};
+            }""")
+            assert ui['tab'] and ui['btn'] and 'Установить' in ui['label'], ui
+            assert 'Chrome' in ui['hint'] or 'Домой' in ui['hint'] or 'установ' in ui['hint'].lower(), ui
+            assert ui['faq'] and ('Приложение' in ui['ask'] or 'Домой' in ui['ask'] or 'установ' in ui['ask'].lower()), ui
+            assert ui['flip'] and ui['wake'] and ui['facing'] in ('user', 'environment'), ui
+            prev = page.viewport_size
+            page.set_viewport_size({'width': 390, 'height': 844})
+            phone = page.evaluate("""()=>{
+              mlCamFlipPaint();
+              const flip=document.getElementById('ml_cam_flip');
+              const meet=document.getElementById('meetlive');
+              const was=meet.classList.contains('open');
+              meet.classList.add('open');
+              if(typeof mlWinSet==='function')mlWinSet('max');
+              const box=meet.querySelector('.ml-box');
+              const w=box?box.getBoundingClientRect().width:0;
+              const hidden=flip?flip.hidden:true;
+              meet.classList.toggle('open', was);
+              return {hidden, w, vw:window.innerWidth};
+            }""")
+            if prev:
+                page.set_viewport_size(prev)
+            else:
+                page.set_viewport_size({'width': 1280, 'height': 800})
+            assert phone['hidden'] is False, phone
+            assert phone['w'] >= phone['vw'] - 2, phone
+        case('conferences: PWA install, service worker version, phone camera flip', t_pwa_install_and_phone_room)
 
         def t_room_media_facilitation():
             r = page.evaluate(r"""()=>{
