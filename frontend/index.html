@@ -1,8 +1,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1c2430">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ВКС">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Конференции ВКС</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
@@ -224,7 +226,7 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 #meetlive .ml-cap{background:transparent;border:0;color:var(--ink)}
 #meetlive .ml-cap:hover,#meetlive .ml-cap:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 #meetlive .ml-cap-close:hover,#meetlive .ml-cap-close:focus-visible{background:#c42b1c;color:#fff}
-#meetlive.ml-max .ml-box{width:100vw;height:100vh;max-height:100vh;border-radius:0}
+#meetlive.ml-max .ml-box{width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;border-radius:0}
 #meetlive.ml-min{background:transparent;align-items:flex-end;justify-content:flex-end;padding:16px;pointer-events:none}
 #meetlive.ml-min .ml-box{pointer-events:auto;width:min(380px,94vw);height:auto;max-height:none;border-radius:12px}
 #meetlive.ml-min .ml-lobby,#meetlive.ml-min .ml-wait,#meetlive.ml-min .ml-conn,#meetlive.ml-min .ml-stage,#meetlive.ml-min .ml-bar,#meetlive.ml-min .ml-morepop,#meetlive.ml-min .ml-sheet,#meetlive.ml-min .ml-pop{display:none !important}
@@ -282,6 +284,10 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .conf-life .conf-hist span{flex:1;min-width:140px}
 .conf-card{padding:12px}
 .conf-card .meet-bar{margin-top:8px}
+.pwa-banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.pwa-banner[hidden]{display:none !important}
+.pwa-banner p{margin:0;flex:1;min-width:180px}
+#ml_cam_flip[hidden]{display:none !important}
 .ml-tool{display:inline-flex;align-items:center;gap:0;position:relative}
 .ml-ico{width:42px;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;position:relative}
 .ml-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -458,7 +464,8 @@ html.vks-big .conf-card h3{font-size:18px}
 .ml-chat-row .ml-chat-act{margin-top:4px}
 .ml-netlab{font-size:12px;color:var(--muted);margin-left:6px}
 @media(max-width:720px){
- .ml-box{width:100vw;height:100vh;border-radius:0;max-height:100vh}
+ .ml-box{width:100vw;height:100vh;height:100dvh;border-radius:0;max-height:100vh;max-height:100dvh}
+ .ml-head{padding-top:max(12px, env(safe-area-inset-top))}
  .ml-bar{gap:4px;padding:8px 6px;justify-content:flex-start}
  .ml-ico{width:38px;height:38px;flex:none}
  .ml-caret{height:38px}
@@ -1316,6 +1323,7 @@ body.ro .depc button,body.ro .depm select{display:none}
     <div class="ml-avgrid" id="ml_lobby_av" data-free></div>
     <p class="mnote" style="margin:0">Свой файл .vrm хранится только в этом браузере. Камера нужна, чтобы персонаж повторял лицо.</p>
     <label>Камера <select id="ml_pref_camid" data-free></select></label>
+    <button type="button" class="btn" id="ml_lobby_flip" data-free hidden>Сменить камеру</button>
     <label>Микрофон <select id="ml_pref_micid" data-free></select></label>
     <label>Динамик <select id="ml_pref_spkid" data-free></select></label>
     <button type="button" class="btn" id="ml_test_spk" data-free>Тест динамика</button>
@@ -1495,6 +1503,7 @@ body.ro .depc button,body.ro .depm select{display:none}
    <button type="button" class="ml-ico" id="ml_cam" aria-pressed="false" title="Камера" aria-label="Камера выключена"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></button>
    <button type="button" class="ml-caret" id="ml_cam_menu" title="Выбрать камеру" aria-label="Выбрать камеру">▾</button>
   </div>
+  <button type="button" class="ml-ico" id="ml_cam_flip" title="Сменить камеру" aria-label="Сменить камеру" hidden><svg viewBox="0 0 24 24"><path d="M16 4h4v4"/><path d="M20 4 15 9"/><path d="M8 20H4v-4"/><path d="M4 20 9 15"/><rect x="7" y="8" width="10" height="8" rx="2"/></svg></button>
   <button type="button" class="ml-ico" id="ml_avatar_btn" title="Аватар" aria-label="Аватар"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.2"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M18 8.5c.8.6 1.3 1.5 1.3 2.5"/><path d="M4.7 11c0-1 .5-1.9 1.3-2.5"/></svg></button>
   <button type="button" class="ml-ico" id="ml_screen" title="Экран" aria-label="Демонстрация экрана"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg></button>
   <button type="button" class="ml-ico" id="ml_chat_btn" title="Чат" aria-label="Чат" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 3z"/></svg><span class="ml-badge" id="ml_chat_badge" hidden>0</span></button>
@@ -2741,7 +2750,8 @@ function vksFaqSeed(){return [
   {id:'Q-15',category:'Конференции',q:'Где выбрать микрофон, вид комнаты и место записи?',a:'«Конференции → Настройки»: вкладки «Звук», «Видео» и «Встреча». Там же микрофон, динамик и тест динамика — без входа в комнату. Звук при входе и выходе, скрытие своего видео и участников без камеры, вид галерея или спикер, субтитры при входе и место записи по умолчанию. В комнате то же меню: «Ещё → Настройки».'},
   {id:'Q-16',category:'Конференции',q:'Почему в комнате открывается только одна панель?',a:'«Ещё», реакции, QR, запись и выход открываются над нижней панелью кнопок. Новая панель закрывает предыдущую, чтобы окна не перекрывали друг друга и кнопки встречи.'},
   {id:'Q-17',category:'Вход и профиль',q:'Где администратор подтверждает заявки на регистрацию?',a:'В меню «Администрирование → Заявки на регистрацию». Раздел виден только администратору. Там имя, почта и логин заявки: выберите роль и нажмите «Подтвердить», либо «Отклонить».'},
-  {id:'Q-18',category:'Вход и профиль',q:'Где администратор меняет роль уже зарегистрированного пользователя?',a:'В меню «Администрирование → Пользователи». Там список учёток: общая роль Просмотр, Редактор или Администратор, вход, пароль и удаление. Новая роль действует сразу, повторный вход не нужен.'}];}
+  {id:'Q-18',category:'Вход и профиль',q:'Где администратор меняет роль уже зарегистрированного пользователя?',a:'В меню «Администрирование → Пользователи». Там список учёток: общая роль Просмотр, Редактор или Администратор, вход, пароль и удаление. Новая роль действует сразу, повторный вход не нужен.'},
+  {id:'Q-19',category:'Конференции',q:'Как установить приложение на компьютер или телефон?',a:'«Конференции → Настройки → Приложение». В Chrome и Edge нажмите «Установить приложение». На iPhone и iPad: «Поделиться» → «На экран „Домой“». На телефоне в комнате экран не гаснет, кнопка у камеры переключает переднюю и заднюю камеру.'}];}
 function ensureVksFaq(d){if(!d)return;const seed=vksFaqSeed();
  if(!Array.isArray(d.faq)||!d.faq.length){d.faq=seed;return;}
  const planning=d.faq.some(x=>/RICE|MoSCoW|focus factor|Бэклог|Параметры|ёмкость спринта/i.test(String(x.category||'')+' '+String(x.q||'')+' '+String(x.a||'')));
@@ -4607,7 +4617,7 @@ function views(){
     {k:'sprint',label:'Спринт',type:'sprint'},{k:'sev',label:'Серьёзность',type:'select',opts:['Critical','Major','Minor']},
     {k:'status',label:'Статус',type:'select',opts:['Открыт','Закрыт']},{k:'cause',label:'Причина',type:'select',opts:['Требования','Код','Тестирование','Интеграция','Данные','Инфраструктура']}],{newId:'id',prefix:'B-'}));
  // Retrospectives (Ретроспективы)
- setView('conferences','Конференции','Свои комнаты: сохранённые и на 4 часа. Создаёт любая вошедшая учётная запись, список видит только создатель. Расписание, приглашение, история, транскрипт, протокол и записи. «Присоединиться», «Войти как гость» или гостевая ссылка. В комнате — субтитры, связь на плитке и крупный текст. Повестка — только вручную.',conferencesView());
+ setView('conferences','Конференции','Свои комнаты: сохранённые и на 4 часа. Создаёт любая вошедшая учётная запись, список видит только создатель. Расписание, приглашение, история, транскрипт, протокол и записи. «Присоединиться», «Войти как гость» или гостевая ссылка. В комнате — субтитры, связь на плитке и крупный текст. Повестка — только вручную. Приложение можно установить на компьютер и телефон.',conferencesView());
  setView('daily','Дэйли (Daily Standup)','Ежедневная синхронизация: комната в приложении или ссылка на конференцию, таймер 15 минут, повестка из блокеров и задач спринта, затем записи «вчера / сегодня / блокер».',dailyView());
  setView('grooming','Груминг бэклога','Backlog Refinement: комната в приложении или ссылка на конференцию и повестка из элементов, которые ещё не готовы к спринту. Дальше — оценка, декомпозиция и Definition of Ready.',groomingView());
  setView('demo','Демо спринта','Комната спринт-ревью: видео в приложении или ссылка на конференцию, повестка из пунктов демо и решения по инкременту. Ниже — приёмка задач и обратная связь. «Готово» в бэклоге само по себе приёмку не означает.',demoView());
@@ -7480,7 +7490,8 @@ function meetPrefs(){const p=ST.meetPrefs;if(!p||typeof p!=='object'||Array.isAr
  if(x.viewMode!=='speaker')x.viewMode='gallery';if(typeof x.capOnJoin!=='boolean')x.capOnJoin=false;
  x.zoom=Math.min(160,Math.max(100,Math.round(+x.zoom||100)));if(!mlKnownBg(x.bg))x.bg='none';
  if(typeof x.avatar!=='string'||!ML_AVATARS.some(a=>a.id===x.avatar))x.avatar='none';
- if(x.recDest!=='server'&&x.recDest!=='local'&&x.recDest!=='both')x.recDest='server';return x;}
+ if(x.recDest!=='server'&&x.recDest!=='local'&&x.recDest!=='both')x.recDest='server';
+ if(x.facing!=='environment')x.facing='user';return x;}
 function mlApplyBig(){const on=!!meetPrefs().bigText;document.documentElement.classList.toggle('vks-big',on);
  const b=document.getElementById('ml_big');if(b){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');}
  const c=document.getElementById('ml_pref_big');if(c)c.checked=on;}
@@ -7508,7 +7519,20 @@ function mlReadBgFile(file){if(!file||!/^image\//.test(file.type||'')){toast('Н
 function mlMicOpts(){const pref=meetPrefs();const o={echoCancellation:true,noiseSuppression:!!pref.noise,autoGainControl:true,channelCount:1};
  if(pref.noise&&navigator.mediaDevices&&navigator.mediaDevices.getSupportedConstraints){const sc=navigator.mediaDevices.getSupportedConstraints();if(sc.voiceIsolation)o.voiceIsolation=true;}
  if(pref.micId)o.deviceId=pref.micId;return o;}
-function mlCamOpts(){const pref=meetPrefs();return pref.camId?{deviceId:pref.camId}:undefined;}
+function mlCamOpts(){const pref=meetPrefs();if(pref.camId)return {deviceId:pref.camId};if(pref.facing==='environment'||pref.facing==='user')return {facingMode:pref.facing};return undefined;}
+function mlCamFlipPaint(){let phone=false;try{phone=window.matchMedia('(max-width:720px), (pointer:coarse)').matches;}catch(e){}
+ const back=meetPrefs().facing==='environment';
+ ['ml_cam_flip','ml_lobby_flip'].forEach(id=>{const b=document.getElementById(id);if(!b)return;
+  b.hidden=!phone;b.classList.toggle('on',back);b.setAttribute('aria-pressed',back?'true':'false');
+  if(id==='ml_cam_flip')b.title=back?'Передняя камера':'Задняя камера';
+  else b.textContent=back?'Передняя камера':'Задняя камера';});}
+async function mlFlipCam(){const pref=meetPrefs();pref.camId='';pref.facing=pref.facing==='environment'?'user':'environment';pref.mirror=pref.facing!=='environment';save();mlCamFlipPaint();
+ const p=LIVE.room&&LIVE.room.localParticipant;
+ if(p){try{await p.setCameraEnabled(true,mlCamOpts());await mlApplyLookTrack();}catch(e){toast('Не удалось переключить камеру');}}
+ else if(typeof mlPreview==='function')mlPreview();}
+async function mlWake(on){try{if(!on){if(LIVE.wake){await LIVE.wake.release();LIVE.wake=null;}return;}
+ if(!navigator.wakeLock||document.visibilityState!=='visible')return;if(LIVE.wake)return;
+ LIVE.wake=await navigator.wakeLock.request('screen');LIVE.wake.addEventListener('release',()=>{LIVE.wake=null;});}catch(e){LIVE.wake=null;}}
 function mlPaintBgGrid(box,cur){if(!box)return;cur=cur||meetPrefs().bg;
  const add='<button type="button" class="ml-bgcell ml-bgadd" data-bg-add data-free title="Загрузить свой фон"><span class="ml-bgplus">+</span><span>Свой</span></button>';
  box.innerHTML=add+mlBgCatalog().map(item=>{const body=item.src?'<img alt="" src="'+esc(item.src)+'"><span>'+esc(item.label)+'</span>':'<span class="ml-bgplain">'+esc(item.label)+'</span>';
@@ -7934,7 +7958,7 @@ function mlNeedLook(){const p=meetPrefs();return p.bg!=='none'||(+p.zoom||100)!=
 function mlFrameHint(frame,text){if(!frame)return;if(text)frame.setAttribute('data-hint',text);else frame.removeAttribute('data-hint');}
 function mlApplyFrameMode(frame,raw){if(!frame)return;frame.classList.toggle('raw',!!raw);frame.classList.toggle('mirror',!!meetPrefs().mirror);}
 async function mlGetUserMedia(wantCam,wantMic,exact){const pref=meetPrefs();const c={};
- if(wantCam)c.video=(exact&&pref.camId)?{deviceId:{exact:pref.camId}}:true;
+ if(wantCam){if(pref.camId)c.video=exact?{deviceId:{exact:pref.camId}}:{deviceId:pref.camId};else if(pref.facing==='environment'||pref.facing==='user')c.video={facingMode:pref.facing};else c.video=true;}
  if(wantMic)c.audio=(exact&&pref.micId)?{deviceId:{exact:pref.micId}}:{echoCancellation:true,noiseSuppression:!!pref.noise,autoGainControl:true};
  if(!c.video&&!c.audio)throw new Error('nothing');
  return navigator.mediaDevices.getUserMedia(c);}
@@ -8360,7 +8384,7 @@ async function mlToggleRec(){if(!LIVE.canPublish&&!mlIsModNow()){toast('Запи
  if(!LIVE.allowRec){toast('Ведущий запретил запись этой комнаты');return;}
  if(LIVE.on){await mlStopRec(true);return;}
  mlAskRecDest();}
-async function liveLeave(){mlStopPreview();mlStopSetPreview();mlClosePops();try{if(LIVE.on)await mlStopRec(true);}catch(e){}
+async function liveLeave(){mlWake(false);mlStopPreview();mlStopSetPreview();mlClosePops();try{if(LIVE.on)await mlStopRec(true);}catch(e){}
  try{mlChatPersist();mlWriteProtocol();await mlSaveMeetingFiles();}catch(e){}
  const doneRoom=LIVE.ritual;try{if(doneRoom)sessionStorage.setItem('vksOpenResults',doneRoom);}catch(e){}
  if(typeof mlCloseMeetBoard==='function')mlCloseMeetBoard();
@@ -8422,6 +8446,7 @@ async function mlConnect(){mlStopPreview();mlLobby(false);
  try{const r=await fetch(mlTokenQuery(id,LIVE.hold),{headers:hdrs(false)});if(r.status===410)throw new Error('guest_link_expired');if(!r.ok)throw new Error(String(r.status));data=await r.json();}
  catch(e){mlStatus('');modal.classList.remove('open');toast(String(e&&e.message)==='guest_link_expired'?'Гостевая ссылка больше не действует':'Не удалось получить доступ в комнату');return;}
  if(typeof mlWinMode==='function'&&mlWinMode()==='win')mlWinSet('max');
+ mlWake(true);mlCamFlipPaint();
  if(LIVE.room){try{LIVE.room.disconnect();}catch(err){}}
  LIVE.canPublish=!!data.canPublish;LIVE.canAdmin=!!data.canAdmin;LIVE.on=false;LIVE.rec=null;LIVE.micDenied=false;LIVE.camDenied=false;LIVE.knocks=[];LIVE.chatUnread=0;LIVE.hands=LIVE.hands||{};LIVE.netQ={};LIVE.pinId='';LIVE.pins=[];LIVE.protocolSaved=false;LIVE.joinedAt=Date.now();LIVE.agendaIdx=LIVE.agendaIdx||0;mlClockStart();
  mlChatLoad();
@@ -8587,7 +8612,7 @@ async function openLiveMeet(id,opts){
  const gname=document.getElementById('ml_guest_name');if(gname)gname.value=LIVE.guestName||'';
  const big=document.getElementById('ml_pref_big');if(big)big.checked=!!pref.bigText;
  mlSyncLookControls();
- mlClosePops();mlLobby(true);modal.classList.add('open');if(typeof mlWinSet==='function')mlWinSet('win');mlPreview();
+ mlClosePops();mlLobby(true);modal.classList.add('open');if(typeof mlWinSet==='function')mlWinSet('win');mlCamFlipPaint();mlPreview();
  if(!signed&&typeof closeLogin==='function')closeLogin();
  if(LIVE.guest&&gname)setTimeout(()=>{try{gname.focus();}catch(e){}},30);
 }
@@ -8724,6 +8749,8 @@ document.getElementById('ml_mic').onclick=async()=>{const p=LIVE.room&&LIVE.room
 document.getElementById('ml_cam').onclick=async()=>{const p=LIVE.room&&LIVE.room.localParticipant;if(!p||LIVE.hold)return;const on=[...p.videoTrackPublications.values()].some(x=>x.source!=='screen_share'&&x.track&&!x.isMuted);if(!on&&!mlCan('cam')){toast('Ведущий запретил включать камеру');return;}try{await p.setCameraEnabled(!on,mlCamOpts());LIVE.camDenied=false;if(!on)await mlApplyLookTrack();}catch(e){LIVE.camDenied=true;toast('Нет доступа к камере');}mlSyncLocal();};
 document.getElementById('ml_mic_menu').onclick=()=>{mlOpenDevPop('mic');};
 document.getElementById('ml_cam_menu').onclick=()=>{mlOpenDevPop('cam');};
+document.getElementById('ml_cam_flip').onclick=()=>{mlFlipCam();};
+document.getElementById('ml_lobby_flip').onclick=()=>{mlFlipCam();};
 document.getElementById('ml_devpop_sel').onchange=async e=>{const kind=document.getElementById('ml_devpop').dataset.kind;const v=e.target.value||'';
  if(kind==='cam'){meetPrefs().camId=v;save();const p=LIVE.room&&LIVE.room.localParticipant;if(p){try{await p.setCameraEnabled(true,mlCamOpts());await mlApplyLookTrack();}catch(err){}}else mlPreview();}
  if(kind==='mic'){meetPrefs().micId=v;save();const p=LIVE.room&&LIVE.room.localParticipant;if(p){try{await p.setMicrophoneEnabled(true,mlMicOpts());}catch(err){}}else mlPreview();}
@@ -8872,6 +8899,11 @@ function conferencesView(){meetReminders();if(typeof sdocLoad==='function'&&!(ty
  [['rooms','Комнаты'],['settings','Настройки']].forEach(([id,lab])=>{const b=document.createElement('button');b.type='button';b.className='btn'+(tab===id?' on':'');b.textContent=lab;b.dataset.confTab=id;b.onclick=()=>{tab=id;try{sessionStorage.setItem('confHubTab',id);}catch(e){}show();};tabs.appendChild(b);});
  w.appendChild(tabs);
  const roomsPane=document.createElement('div');roomsPane.className='conf-pane';roomsPane.dataset.confPane='rooms';
+ const pwaBan=document.createElement('div');pwaBan.id='pwa_banner';pwaBan.className='pwa-banner card';
+ pwaBan.innerHTML='<p>Установите «Конференции ВКС» на этот компьютер или телефон: отдельное окно, иконка на экране.</p><button type="button" class="btn primary" id="pwa_banner_go" data-free>Установить</button><button type="button" class="btn" id="pwa_banner_hide" data-free>Позже</button>';
+ pwaBan.querySelector('#pwa_banner_go').onclick=()=>{try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','app');}catch(e){}views();activate('conferences');pwaInstall();};
+ pwaBan.querySelector('#pwa_banner_hide').onclick=()=>{lsSetS('pwa_banner_hide','1');pwaPaint();};
+ roomsPane.appendChild(pwaBan);
  const settingsPane=document.createElement('div');settingsPane.className='conf-pane';settingsPane.dataset.confPane='settings';
  if(confCanOwn()){const form=document.createElement('div');form.className='card';
   form.innerHTML='<p class="ctitle">Новая комната</p><div class="meet-bar"><input data-conf-title data-free placeholder="Название" style="flex:1"><select data-conf-mode data-free><option value="saved">Сохранить</option><option value="instant">Только сейчас (4 часа)</option></select><button type="button" class="btn primary" data-free data-conf-create>Создать</button></div>';
@@ -8911,11 +8943,11 @@ function conferencesView(){meetReminders();if(typeof sdocLoad==='function'&&!(ty
  roomsPane.appendChild(group('Сохранённые комнаты',saved));roomsPane.appendChild(group('Сейчас',now));
  const set=document.createElement('div');set.className='card';
  let setTab='bg';try{setTab=sessionStorage.getItem('confSetTab')||'bg';}catch(e){}
- if(['sound','video','meet','bg','rights','reacts'].indexOf(setTab)<0)setTab='bg';
- set.innerHTML='<p class="ctitle">Настройки</p><p class="mnote">Звук, видео, встреча, фон, права участников и реакции. Тема приложения остаётся в профиле. Свой фон хранится только в этом браузере.</p>';
+ if(['sound','video','meet','bg','rights','reacts','app'].indexOf(setTab)<0)setTab='bg';
+ set.innerHTML='<p class="ctitle">Настройки</p><p class="mnote">Звук, видео, встреча, фон, права участников, реакции и установка приложения. Тема приложения остаётся в профиле. Свой фон хранится только в этом браузере.</p>';
  const layout=document.createElement('div');layout.className='conf-set';
  const nav=document.createElement('div');nav.className='conf-set-nav';
- [['sound','Звук'],['video','Видео'],['meet','Встреча'],['bg','Фон на встрече'],['rights','Права участников'],['reacts','Реакции']].forEach(([id,lab])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.free='1';b.dataset.confSet=id;b.textContent=lab;b.onclick=()=>{setTab=id;try{sessionStorage.setItem('confSetTab',id);}catch(err){}paintSet();};nav.appendChild(b);});
+ [['sound','Звук'],['video','Видео'],['meet','Встреча'],['bg','Фон на встрече'],['rights','Права участников'],['reacts','Реакции'],['app','Приложение']].forEach(([id,lab])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.free='1';b.dataset.confSet=id;b.textContent=lab;b.onclick=()=>{setTab=id;try{sessionStorage.setItem('confSetTab',id);}catch(err){}paintSet();};nav.appendChild(b);});
  const body=document.createElement('div');body.className='conf-set-body';
  layout.appendChild(nav);layout.appendChild(body);set.appendChild(layout);
  function paintSet(){nav.querySelectorAll('[data-conf-set]').forEach(b=>b.classList.toggle('on',b.dataset.confSet===setTab));body.innerHTML='';
@@ -8959,13 +8991,16 @@ function conferencesView(){meetReminders();if(typeof sdocLoad==='function'&&!(ty
    const note=document.createElement('p');note.className='mnote';note.textContent=ML_REACTS.length+' реакций. Нажатие отправляет её, если комната открыта. В комнате тот же набор на кнопке смайла.';body.appendChild(note);
    const grid=document.createElement('div');grid.className='ml-reactgrid';grid.dataset.free='1';grid.innerHTML=mlReactButtons();
    grid.onclick=function(e){const b=e.target.closest('[data-react]');if(!b)return;mlSendReact(b.getAttribute('data-react'));};body.appendChild(grid);return;}
+  if(setTab==='app'){const st=document.createElement('p');st.className='mnote';st.id='pwa_status';st.textContent=pwaHint();body.appendChild(st);
+   const ib=document.createElement('button');ib.type='button';ib.className='btn primary';ib.id='pwa_install';ib.dataset.free='1';ib.textContent=pwaStandalone()?'Уже установлено':'Установить приложение';ib.disabled=pwaStandalone();ib.onclick=()=>pwaInstall();body.appendChild(ib);
+   const n=document.createElement('p');n.className='mnote';n.textContent='На iPhone и iPad Safari не показывает кнопку установки: «Поделиться» → «На экран „Домой“». На телефоне в комнате экран не гаснет, кнопка у камеры переключает переднюю и заднюю камеру.';body.appendChild(n);pwaPaint();return;}
   const prev=document.createElement('div');prev.className='conf-bgprev';mlPaintBgPreview(prev);body.appendChild(prev);
   const grid=document.createElement('div');grid.className='ml-bggrid';grid.dataset.free='1';mlPaintBgGrid(grid,p.bg);grid.onclick=mlBgGridClick;body.appendChild(grid);
   const note=document.createElement('p');note.className='mnote';note.textContent='В комнате тот же список — «Ещё → Настройки → Фон на встрече».';body.appendChild(note);}
  paintSet();settingsPane.appendChild(set);
  w.appendChild(roomsPane);w.appendChild(settingsPane);
  function show(){tabs.querySelectorAll('[data-conf-tab]').forEach(b=>b.classList.toggle('on',b.dataset.confTab===tab));
-  roomsPane.hidden=tab!=='rooms';settingsPane.hidden=tab!=='settings';}
+  roomsPane.hidden=tab!=='rooms';settingsPane.hidden=tab!=='settings';pwaPaint();}
  show();return w;}
 mlWaitLk().then(()=>{try{mlOpenDeepLink();}catch(e){}});
 
@@ -9788,13 +9823,16 @@ const NAV=[
  {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟'],['audit','Журнал событий','🧾']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.19.0';const APP_DATE='2026-12-25';
+const APP_VERSION='1.20.0';const APP_DATE='2026-12-25';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.20.0',date:'2026-12-25',items:[
+  'Приложение: кнопка установки на компьютер и телефон. Chrome и Edge ставят отдельное окно; на iPhone — «На экран „Домой“». Кэш оболочки совпадает с версией.',
+  'Телефон: в комнате экран не гаснет, кнопка у камеры переключает переднюю и заднюю камеру, шапка и панель учитывают вырез экрана.']},
 {v:'1.19.0',date:'2026-12-25',items:[
   'Конференции: любая вошедшая учётная запись создаёт свои комнаты. В списке и в профиле видны только комнаты создателя. Приглашение и гостевая ссылка по-прежнему открывают комнату по адресу.']},
 {v:'1.18.0',date:'2026-12-25',items:[
@@ -10361,6 +10399,31 @@ document.getElementById('nav').addEventListener('click',e=>{const lv=e.target.cl
  const md=e.target.closest('[data-navmode]');if(md){NAVS.mode=md.dataset.navmode;saveNavS();buildNav();hubBar(CURV);}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('.hub-tabs [data-hubv]');if(b)activate(b.dataset.hubv);});
 document.addEventListener('click',e=>{const l=e.target.closest('.view > .lede');if(l&&!e.target.closest('a,button'))l.classList.toggle('open');});
+let PWA_EVT=null;
+function pwaStandalone(){try{if(window.matchMedia('(display-mode: standalone)').matches)return true;}catch(e){}return navigator.standalone===true;}
+function pwaIos(){const ua=navigator.userAgent||'';return /iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function pwaHint(){if(pwaStandalone())return 'Приложение уже открыто с домашнего экрана или из установленного окна.';
+ if(pwaIos())return 'На iPhone и iPad: «Поделиться» → «На экран „Домой“». Затем открывайте ВКС с этой иконки.';
+ if(PWA_EVT)return 'Браузер готов установить «Конференции ВКС» как отдельное окно.';
+ return 'В Chrome или Edge на компьютере и Android откройте меню браузера и выберите «Установить приложение». На iPhone — «Поделиться» → «На экран „Домой“».';}
+async function pwaInstall(){if(pwaStandalone()){toast('Приложение уже установлено');return;}
+ if(PWA_EVT){PWA_EVT.prompt();try{await PWA_EVT.userChoice;}catch(e){}PWA_EVT=null;pwaPaint();return;}
+ toast(pwaHint(),5000);}
+function pwaPaint(){const ban=document.getElementById('pwa_banner');
+ if(ban)ban.hidden=pwaStandalone()||lsGetS('pwa_banner_hide','')==='1';
+ const st=document.getElementById('pwa_status');if(st)st.textContent=pwaHint();
+ const btn=document.getElementById('pwa_install');if(btn){btn.disabled=pwaStandalone();btn.textContent=pwaStandalone()?'Уже установлено':'Установить приложение';}}
+function pwaBoot(){window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();PWA_EVT=e;pwaPaint();});
+ window.addEventListener('appinstalled',()=>{PWA_EVT=null;pwaPaint();toast('Приложение установлено');});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof LIVE!=='undefined'&&LIVE.room)mlWake(true);});
+ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register('sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;
+   w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('Доступна новая версия. Обновите страницу.',8000);});});}).catch(()=>{});}
+ try{window.pwaInstallState=function(){return {standalone:pwaStandalone(),ios:pwaIos(),canPrompt:!!PWA_EVT,hint:pwaHint()};};}catch(e){}}
+pwaBoot();
+try{const mq=window.matchMedia('(max-width:720px), (pointer:coarse)');const on=()=>mlCamFlipPaint();
+ if(mq.addEventListener)mq.addEventListener('change',on);else if(mq.addListener)mq.addListener(on);
+ window.addEventListener('resize',()=>{clearTimeout(window.__flipT);window.__flipT=setTimeout(mlCamFlipPaint,60);});}catch(e){}
 views();activate(startViewId());
 
 /* ---------- server authentication + multi-user sync ---------- */
@@ -11573,7 +11636,7 @@ startAnalytics();setInterval(startAnalytics,30000);
   analytics:'аналитика графики velocity сгорание burndown cfd cycle time прогноз распределение sle уровень сервиса класс обслуживания',evm:'освоенный объём earned value cpi spi eac etc',
   dora:'частота деплоев deployment frequency lead time change failure rate mttr',risks:'риски реестр вероятность влияние исикава roam resolved owned accepted mitigated',
   issues:'журнал проблем issue log реестр',incidents:'инциденты постмортем простои',bugs:'баги дефекты качество dre',
-  conferences:'конференции вкс комната созвон видео телемост zoom dion галерея чат фон свой фон загрузить настройки звук видео встреча динамик тест динамика скрыть участников без камеры права участников реакции повестка пароль вебинар опрос сессионный зал протокол саммари конспект транскрипт транскрипция итоги гость таймер рука скрыть видео клавиши пробел расписание приглашение календарь история запись субтитры связь микрофон крупный текст телефон pwa доска встречи свернуть восстановить закрыть окно аватар vrm vroid персонаж свой аватар лицо камера',daily:'дэйли стендап standup планёрка конференция телемост dion zoom созвон видео',grooming:'груминг уточнение бэклога refinement конференция телемост созвон видео',poker:'планинг покер planning poker оценка',
+  conferences:'конференции вкс комната созвон видео телемост zoom dion галерея чат фон свой фон загрузить настройки звук видео встреча динамик тест динамика скрыть участников без камеры права участников реакции повестка пароль вебинар опрос сессионный зал протокол саммари конспект транскрипт транскрипция итоги гость таймер рука скрыть видео клавиши пробел расписание приглашение календарь история запись субтитры связь микрофон крупный текст телефон pwa установить приложение домашний экран задняя камера доска встречи свернуть восстановить закрыть окно аватар vrm vroid персонаж свой аватар лицо камера',daily:'дэйли стендап standup планёрка конференция телемост dion zoom созвон видео',grooming:'груминг уточнение бэклога refinement конференция телемост созвон видео',poker:'планинг покер planning poker оценка',
   demo:'демо обзор спринта sprint review показ приёмка инкремента вердикт принят принятые задачи конференция телемост запись',trace:'прослеживаемость матрица эпик работа релиз дефект решение traceability',retro:'ретроспектива настроение радар улучшения конференция созвон видео',
   healthcheck:'здоровье команды самочувствие spotify squad health check',impediments:'импедименты препятствия блокеры',
   lessons:'уроки извлечённые выводы',decisions:'журнал решений adr архитектурные',agile:'agile зрелость maturity safe оценка практик',
@@ -11684,6 +11747,7 @@ startAnalytics();setInterval(startAnalytics,30000);
   if(/rice/.test(s))return {t:'RICE = (Reach × Impact × Confidence) / Effort — числовой балл для ранжирования фич по приоритету.',goto:'rice'};
   if(/(moscow|москоу|москов)/.test(s))return {t:'MoSCoW распределяет фичи по категориям Must / Should / Could / Won\'t — что обязательно, желательно, возможно и что откладываем.',goto:'moscow'};
   if(/(focus factor|фокус.?фактор)/.test(s))return {t:'Focus factor — доля рабочего времени, реально уходящая на задачи спринта (обычно 0.7–0.8). Задаётся в «Параметрах».',goto:'params'};
+  if(/(установ|pwa|домашн.*экран|на экран.?домой|ярлык.*телефон|приложение на телефон|поставить приложение)/.test(s))return {t:'Откройте «Конференции → Настройки → Приложение». В Chrome и Edge нажмите «Установить приложение». На iPhone: «Поделиться» → «На экран „Домой“». На телефоне в комнате экран не гаснет, кнопка у камеры переключает переднюю и заднюю камеру.',goto:'conferences'};
   const secS=findSectionStrong(s);if(secS)return sectionAnswer(secS);
   const f=faqMatch(s);if(f)return {t:f,goto:'faq'};
   const secF=findSectionFuzzy(s);if(secF)return sectionAnswer(secF);
@@ -11821,5 +11885,5 @@ document.addEventListener('keydown',e=>{const on=document.getElementById('tourwr
  else if(e.key==='ArrowRight'){e.preventDefault();tourStep(TS.i+1);}else if(e.key==='ArrowLeft'){e.preventDefault();tourStep(TS.i-1);}});
 if((location.hash||'').toLowerCase().indexOf('tour')>=0)setTimeout(startTour,700);
 try{mlApplyBig();}catch(e){}
-if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+try{mlCamFlipPaint();}catch(e){}
 </script>

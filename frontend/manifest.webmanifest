@@ -1,10 +1,12 @@
 {
+  "id": "./",
   "name": "Конференции ВКС",
   "short_name": "ВКС",
   "description": "Видеокомнаты: вход участником или гостем.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0E141C",
   "theme_color": "#1c2430",
   "lang": "ru",
