@@ -149,6 +149,17 @@ class AuthTest {
            .andExpect(status().isOk())
            .andExpect(jsonPath("$.role").value("EDITOR"))
            .andExpect(jsonPath("$.name").value("Анна"));
+
+        mvc.perform(put("/api/auth/users/anna@example.com").header("Authorization", "Bearer " + admin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"VIEWER\"}"))
+           .andExpect(status().isOk());
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + anna))
+           .andExpect(status().isOk())
+           .andExpect(jsonPath("$.role").value("VIEWER"));
+        mvc.perform(put("/api/state").header("Authorization", "Bearer " + anna)
+                .contentType(MediaType.APPLICATION_JSON).content(STATE))
+           .andExpect(status().isForbidden());
     }
 
     @Test

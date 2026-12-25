@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Снимки «Конференции ВКС» → build/shots/*.jpg (2160×1215).
 
-Снимает только экраны текущего меню: конференции, доска, профиль, заявки на регистрацию, FAQ, Support, журнал событий, вход, лобби, фон.
+Снимает только экраны текущего меню: конференции, доска, профиль, заявки на регистрацию, пользователи, FAQ, Support, журнал событий, вход, лобби, фон.
 Демо-стримы не нужны — UI VKS без планирования.
 
 Usage: python3 scripts/deliverables/capture_vks_shots.py [имя ...]
@@ -71,6 +71,17 @@ SHOTS = {
         "if(u.indexOf('/users')>=0)return {ok:true,json:async()=>[{username:'anna@example.com',name:'Анна',email:'anna@example.com',role:'VIEWER',active:false,pending:true}]};"
         "return {ok:false,json:async()=>({})};};"
         "views();activate('regs');window.scrollTo(0,0);}"
+    ],
+    "users": [
+        "()=>{setPerm('admin');applyPerms();updateRoleBtn();AUTH.mode='server';AUTH.token='demo';"
+        "window.fetch=async(url,opt)=>{const u=String(url);"
+        "if(u.indexOf('/users')>=0)return {ok:true,json:async()=>["
+        "{username:'admin',name:'Администратор',email:'',role:'ADMIN',active:true,pending:false},"
+        "{username:'anna@example.com',name:'Анна',email:'anna@example.com',role:'EDITOR',active:true,pending:false},"
+        "{username:'boris@example.com',name:'Борис',email:'boris@example.com',role:'VIEWER',active:true,pending:false}"
+        "]};"
+        "return {ok:false,json:async()=>({})};};"
+        "views();activate('users');window.scrollTo(0,0);}"
     ],
     "login": [
         "()=>{activate('conferences');window.scrollTo(0,0);openLogin();}"
