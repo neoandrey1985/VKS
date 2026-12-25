@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.17.0', r['ver']
+            assert r['ver'] == '1.17.1', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -1068,6 +1068,44 @@ def main():
             page.evaluate("""()=>{const m=document.getElementById('meetlive');const lobby=document.getElementById('ml_lobby');
               if(lobby)lobby.hidden=true;if(m)m.classList.remove('open');}""")
         case('conferences: join and room buttons stay inside the dialog', t_lobby_buttons)
+
+        def t_meet_pops_do_not_overlap():
+            r = page.evaluate("""()=>{
+              const m=document.getElementById('meetlive');
+              const lobby=document.getElementById('ml_lobby');
+              const stage=document.getElementById('ml_stage');
+              const bar=document.querySelector('#meetlive .ml-bar');
+              const prev={lobby:lobby.hidden, stage:stage.hidden, display:bar.style.display};
+              const measure=mode=>{
+                mlLobby(false); m.classList.add('open'); mlWinSet(mode);
+                lobby.hidden=true; stage.hidden=false; bar.style.display='';
+                mlClosePops();
+                document.getElementById('ml_more').click();
+                document.getElementById('ml_react').click();
+                const more=document.getElementById('ml_morepop');
+                const react=document.getElementById('ml_reactpop');
+                const barR=bar.getBoundingClientRect();
+                const reactR=react.getBoundingClientRect();
+                const onlyReact=!react.hidden && more.hidden;
+                const above=reactR.height>20 && reactR.bottom<=barR.top-2;
+                document.getElementById('ml_react').click();
+                document.getElementById('ml_more').click();
+                const moreR=more.getBoundingClientRect();
+                const onlyMore=!more.hidden && react.hidden;
+                const moreAbove=moreR.height>20 && moreR.bottom<=barR.top-2;
+                mlClosePops();
+                return {onlyReact, above, onlyMore, moreAbove,
+                  gap:Math.round(barR.top-reactR.bottom), moreGap:Math.round(barR.top-moreR.bottom)};
+              };
+              const win=measure('win');
+              const max=measure('max');
+              lobby.hidden=prev.lobby; stage.hidden=prev.stage; bar.style.display=prev.display;
+              m.classList.remove('open'); mlWinReset();
+              return {win, max};
+            }""")
+            assert r['win']['onlyReact'] and r['win']['above'] and r['win']['onlyMore'] and r['win']['moreAbove'], r
+            assert r['max']['onlyReact'] and r['max']['above'] and r['max']['onlyMore'] and r['max']['moreAbove'], r
+        case('conferences: meeting panels stay above the controls and do not overlap', t_meet_pops_do_not_overlap)
 
         def t_lobby_compact_window():
             r = page.evaluate("""()=>{
