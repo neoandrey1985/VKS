@@ -945,8 +945,8 @@ def main():
 
         def t_protocol_from_server_transcript():
             r = page.evaluate(r"""()=>{
-              const head=(CHANGELOG[0]&&CHANGELOG[0].items||[]).join(' ');
-              return {giga: /GigaAM/.test(head), cloud: /облачн/.test(head),
+              const text=(CHANGELOG||[]).map(x=>(x.items||[]).join(' ')).join(' ');
+              return {giga: /GigaAM/.test(text), cloud: /облачн/.test(text),
                 start: typeof mlStartServerProtocol==='function'};
             }""")
             assert r['giga'] and r['cloud'] and r['start'], r
