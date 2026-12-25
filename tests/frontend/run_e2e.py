@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'regs', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.17.4', r['ver']
+            assert r['ver'] == '1.17.5', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             page.evaluate("()=>{setPerm('admin');applyPerms();}")
@@ -1066,6 +1066,35 @@ def main():
             assert r['boardOn'] and r['link'] and (not r['expired']) and r['dead'] and r['diag'] and r['diagOpen'], r
             assert r['actContrast']>=4.5, r
         case('conferences: screen audio, quality drop, board, actions, private chat, guest expiry', t_room_media_facilitation)
+
+        def t_guest_deeplink():
+            r = page.evaluate("""async ()=>{
+              const saved=window.LK;
+              window.LK=null;
+              if(typeof openLogin==='function')openLogin();
+              openLiveMeet('cguest01',{guest:true,deep:true});
+              await new Promise(res=>setTimeout(res,80));
+              const waiting=!document.getElementById('meetlive').classList.contains('open');
+              window.LK=saved;
+              const t0=Date.now();
+              while(Date.now()-t0<3000 && !document.getElementById('meetlive').classList.contains('open'))
+                await new Promise(res=>setTimeout(res,40));
+              const meet=document.getElementById('meetlive').classList.contains('open');
+              const guest=!(document.getElementById('ml_guest_row')||{}).hidden;
+              const login=document.getElementById('loginmodal').classList.contains('open');
+              const meetZ=+getComputedStyle(document.getElementById('meetlive')).zIndex;
+              const loginZ=+getComputedStyle(document.getElementById('loginmodal')).zIndex;
+              if(typeof mlLobby==='function')mlLobby(false);
+              if(typeof mlWinReset==='function')mlWinReset();
+              document.getElementById('meetlive').classList.remove('open');
+              if(typeof closeLogin==='function')closeLogin();
+              return {waiting, meet, guest, login, meetZ, loginZ};
+            }""")
+            assert r['waiting'], 'lobby must wait until the video client is ready: ' + str(r)
+            assert r['meet'] and r['guest'], 'guest lobby must open after the video client loads: ' + str(r)
+            assert not r['login'], 'guest lobby must close the account login window: ' + str(r)
+            assert r['meetZ'] > r['loginZ'], 'meeting window must sit above the login window: ' + str(r)
+        case('conferences: guest link waits for video client and covers login', t_guest_deeplink)
 
         def t_lobby_buttons():
             r = page.evaluate("""()=>{

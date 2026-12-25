@@ -658,6 +658,7 @@ tfoot td{font-weight:700;background:var(--panel2);color:var(--ink);border-top:2p
 .role-opt small{color:var(--muted);margin-left:auto;font-size:11px}
 .role-sep{height:1px;background:var(--line);margin:5px 4px}
 .modal{position:fixed;inset:0;z-index:62;display:none;background:rgba(10,16,24,.4)}
+#meetlive.modal{z-index:64}
 .modal.open{display:flex;align-items:center;justify-content:center}
 .modal .mbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:20px;width:min(430px,92vw)}
 #loginmodal .mbox{width:min(520px,94vw)}
@@ -2723,7 +2724,7 @@ if(!d.meetings||typeof d.meetings!=='object'||Array.isArray(d.meetings))d.meetin
 function vksFaqSeed(){return [
   {id:'Q-01',category:'Начало работы',q:'С чего начать работу в «Конференциях ВКС»?',a:'Откройте «Конференции», создайте сохранённую или мгновенную комнату и нажмите «Присоединиться». В лобби проверьте камеру, микрофон и фон, затем «Войти».'},
   {id:'Q-02',category:'Начало работы',q:'Как быстро найти раздел или действие?',a:'Нажмите Ctrl/⌘+K — откроется командная палитра. В меню: «Конференции», «Доска», «Мой профиль» и «Справка».'},
-  {id:'Q-03',category:'Конференции',q:'Как войти в комнату гостем?',a:'На карточке комнаты нажмите «Войти как гость» или откройте гостевую ссылку. Укажите имя и в лобби нажмите «Войти».'},
+  {id:'Q-03',category:'Конференции',q:'Как войти в комнату гостем?',a:'На карточке комнаты нажмите «Войти как гость» или откройте гостевую ссылку. Лобби комнаты откроется само, учётная запись не нужна. Укажите имя и нажмите «Войти».'},
   {id:'Q-04',category:'Конференции',q:'Где скачать руководства и презентацию?',a:'Раздел «Справка → Support»: быстрый старт, руководства, сценарий обучения, Release Notes и презентация. Инструкция по развёртыванию, runbook, матрица ролей и API-справочник видны только администратору. Руководство администратора в этот список не входит.'},
   {id:'Q-05',category:'Конференции',q:'Как свернуть, восстановить или закрыть окно встречи?',a:'Сверху справа в окне встречи: минус сворачивает, два квадрата восстанавливают или разворачивают, крестик закрывает. Подсказка появляется при наведении. Свёрнутая карточка оставляет звонок на связи.'},
   {id:'Q-06',category:'Конференции',q:'Как написать в чат комнаты?',a:'Откройте чат на нижней панели. Строка сообщения занимает всю ширину. Можно писать всем или выбранному участнику; AI спрашивает ассистента.'},
@@ -2754,7 +2755,10 @@ function ensureVksFaq(d){if(!d)return;const seed=vksFaqSeed();
   const fresh=seed.find(x=>x&&x.id==='Q-10'); if(fresh){q10.q=fresh.q;q10.a=fresh.a;}}
  const q04=d.faq.find(x=>x&&x.id==='Q-04');
  if(q04&&/runbook, матрица ролей, API/.test(String(q04.a||''))){
-  const fresh=seed.find(x=>x&&x.id==='Q-04'); if(fresh)q04.a=fresh.a;}}
+  const fresh=seed.find(x=>x&&x.id==='Q-04'); if(fresh)q04.a=fresh.a;}
+ const q03=d.faq.find(x=>x&&x.id==='Q-03');
+ if(q03&&q03.a==='На карточке комнаты нажмите «Войти как гость» или откройте гостевую ссылку. Укажите имя и в лобби нажмите «Войти».'){
+  const fresh=seed.find(x=>x&&x.id==='Q-03'); if(fresh)q03.a=fresh.a;}}
 function cpm(tasks){const dur={},pred={},ids=tasks.map(t=>t.id),idset=new Set(ids);
  tasks.forEach(t=>{dur[t.id]=num(t.est);const dp=(t.dep&&String(t.dep).trim());pred[t.id]=depList(t).filter(p=>p!==t.id&&idset.has(p));});
  const EF={},ES={};ids.forEach(i=>{EF[i]=0;ES[i]=0;});
@@ -8342,6 +8346,7 @@ async function liveLeave(){mlStopPreview();mlStopSetPreview();mlClosePops();try{
  const badge=document.getElementById('ml_chat_badge');if(badge){badge.hidden=true;badge.textContent='0';}
  mlLobby(false);mlKnockRender();
  const m=document.getElementById('meetlive');if(m){m.classList.remove('open');if(typeof mlWinReset==='function')mlWinReset();}
+ if(typeof AUTH!=='undefined'&&AUTH.mode==='server'&&!AUTH.token&&typeof openLogin==='function')openLogin();
  if(doneRoom){try{views();if(typeof activate==='function')activate('conferences');const box=document.querySelector('[data-conf-results="'+doneRoom+'"]');if(box)box.scrollIntoView({block:'start'});toast('Итоги встречи — на карточке комнаты');}catch(e){}}}
 function mlFillDeviceSelect(sel,list,kind,cur){if(!sel)return;const items=list.filter(d=>d.kind===kind);sel.innerHTML=items.map(d=>'<option value="'+esc(d.deviceId)+'"'+(d.deviceId===cur?' selected':'')+'>'+esc(d.label||kind)+'</option>').join('')||'<option value="">Устройство по умолчанию</option>';}
 async function mlFillDevices(stream){if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;
@@ -8504,12 +8509,19 @@ async function mlAdmitUpgrade(){const room=LIVE.room;if(!room)return;let data;
   }
   mlSyncLocal();mlKnockRender();mlApplyRights();toast('Вас впустили в комнату',3000);
  }catch(e){toast('Не удалось войти после допуска');}}
+function mlLkReady(){return !!(window.LK&&window.LK.Room);}
+function mlWaitLk(ms){return new Promise(resolve=>{
+ if(mlLkReady()){resolve(true);return;}
+ const t0=Date.now(),lim=ms||10000;
+ const tick=()=>{if(mlLkReady())resolve(true);else if(Date.now()-t0>=lim)resolve(false);else setTimeout(tick,40);};
+ tick();});}
+function mlGuestDeepPending(){const id=typeof mlHashRoom==='function'?mlHashRoom():'';if(!id)return false;return !(typeof AUTH!=='undefined'&&AUTH.mode==='server'&&AUTH.token);}
 async function openLiveMeet(id,opts){
  opts=opts||{};
  const signed=AUTH.mode==='server'&&AUTH.token;
  LIVE.guest=!!opts.guest||!signed;
  if(!signed&&!opts.guest&&!opts.deep){toast('Встроенная комната доступна после входа на сервер или по ссылке #meet/…');if(typeof openLogin==='function')openLogin();return;}
- if(!window.LK||!window.LK.Room){toast('Клиент видео ещё не загрузился');return;}
+ if(!mlLkReady()){const ok=await mlWaitLk();if(!ok){toast('Клиент видео ещё не загрузился');return;}return openLiveMeet(id,opts);}
  if(!mlRoomOk(id)){toast('Неизвестная комната');return;}
  if((opts.guest||!(AUTH.mode==='server'&&AUTH.token))&&mlGuestExpired(id)){toast('Гостевая ссылка больше не действует');return;}
  const pol=meetPolicy(id);
@@ -8537,6 +8549,7 @@ async function openLiveMeet(id,opts){
  const big=document.getElementById('ml_pref_big');if(big)big.checked=!!pref.bigText;
  mlSyncLookControls();
  mlClosePops();mlLobby(true);modal.classList.add('open');if(typeof mlWinSet==='function')mlWinSet('win');mlPreview();
+ if(!signed&&typeof closeLogin==='function')closeLogin();
  if(LIVE.guest&&gname)setTimeout(()=>{try{gname.focus();}catch(e){}},30);
 }
 function mlOpenDeepLink(){const id=mlHashRoom();if(!id)return false;
@@ -8915,7 +8928,7 @@ function conferencesView(){meetReminders();if(typeof sdocLoad==='function'&&!(ty
  function show(){tabs.querySelectorAll('[data-conf-tab]').forEach(b=>b.classList.toggle('on',b.dataset.confTab===tab));
   roomsPane.hidden=tab!=='rooms';settingsPane.hidden=tab!=='settings';}
  show();return w;}
-setTimeout(()=>{try{mlOpenDeepLink();}catch(e){}},600);
+mlWaitLk().then(()=>{try{mlOpenDeepLink();}catch(e){}});
 
 function dailyView(){const w=document.createElement('div');
  w.appendChild(meetingRoom('daily'));
@@ -9736,13 +9749,15 @@ const NAV=[
  {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟'],['audit','Журнал событий','🧾']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.17.4';const APP_DATE='2026-12-25';
+const APP_VERSION='1.17.5';const APP_DATE='2026-12-25';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.17.5',date:'2026-12-25',items:[
+  'Гостевая ссылка: лобби комнаты открывается после загрузки видеоклиента и поверх окна входа. Учётная запись для гостя не нужна.']},
 {v:'1.17.4',date:'2026-12-25',items:[
   'Справка → Support: инструкция по развёртыванию, runbook, матрица ролей и API-справочник видны только администратору.']},
 {v:'1.17.3',date:'2026-12-25',items:[
@@ -10540,7 +10555,9 @@ function startSync(){
   if(!r.ok&&r.status!==401&&r.status!==405){setSt('⚪ локально','p-neut');return;}
   AUTH.mode='server';AUTH.token=lsGet('auth_tk');updateRoleBtn();
   if(AUTH.token&&await serverMe()){SYNC.on=true;await orgFetch();syncPull(true);}
-  else{AUTH.token='';lsSet('auth_tk','');updateRoleBtn();setSt('🔒 нужен вход','p-warn');openLogin();}
+  else{AUTH.token='';lsSet('auth_tk','');updateRoleBtn();setSt('🔒 нужен вход','p-warn');
+   if(typeof mlGuestDeepPending==='function'&&mlGuestDeepPending()){if(typeof closeLogin==='function')closeLogin();if(typeof mlOpenDeepLink==='function')mlOpenDeepLink();}
+   else openLogin();}
   setInterval(()=>{if(AUTH.mode==='server'&&AUTH.token)syncPull(false);},5000);
  }).catch(()=>{setSt('⚪ локально','p-neut');});
 }
