@@ -302,7 +302,8 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .ml-sheet-foot{flex:none;padding:10px 12px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
 .ml-sheet .ml-frame{height:112px;width:min(200px,100%);aspect-ratio:auto}
 .ml-sheet label{display:flex;flex-direction:column;gap:4px;margin:0;font-size:12px;color:var(--muted)}
-.ml-sheet label:has(>input[type=checkbox]){flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13px}
+.ml-sheet label:has(>input[type=checkbox]){display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:13px}
+.modal .ml-sheet input[type=checkbox]{width:auto;min-width:0;flex:none;margin:0;padding:0}
 .ml-sheet label select,.ml-sheet label input[type=range]{width:100%;max-width:100%}
 .ml-sheet .btn{align-self:flex-start}
 .ml-bggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}

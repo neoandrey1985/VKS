@@ -738,17 +738,26 @@ def main():
               const roomJoin=!!document.getElementById('ml_set_joinsound');
               const roomHide=!!document.getElementById('ml_set_hideself') && !!document.getElementById('ml_set_hidenocam');
               const roomMeet=!!document.getElementById('ml_set_view') && !!document.getElementById('ml_set_capjoin') && !!document.getElementById('ml_set_recdest');
+              const joinBox=document.getElementById('ml_set_joinsound');
+              const joinLab=joinBox && joinBox.closest('label');
+              const sheet=document.getElementById('ml_settings_panel');
+              const sheetWas=sheet?sheet.hidden:true;
+              if(sheet)sheet.hidden=false;
+              const boxW=joinBox?joinBox.getBoundingClientRect().width:999;
+              const labDir=joinLab?getComputedStyle(joinLab).flexDirection:'';
+              if(sheet)sheet.hidden=sheetWas;
               ST.meetPrefs=prev; meetPrefs();
               return {mic,spk,test,join,hideSelf:video.indexOf('Скрывать своё видео')>=0,hideNoCam:video.indexOf('Скрывать участников без камеры')>=0,
                 view:meet.indexOf('Вид при входе')>=0,cap:meet.indexOf('Субтитры при входе')>=0,rec:meet.indexOf('Запись сохранять')>=0,
                 joinOn:!!norm.joinSound,hideOn:!!norm.hideSelf,noCam:!!norm.hideNoCam,mode:norm.viewMode,capOn:!!norm.capOnJoin,dest:norm.recDest,
-                vis,roomJoin,roomHide,roomMeet,tone:typeof mlJoinTone==='function'};
+                vis,roomJoin,roomHide,roomMeet,boxW,labDir,tone:typeof mlJoinTone==='function'};
             }""")
             assert r['mic'] and r['spk'] and r['test'] and r['join'], r
             assert r['hideSelf'] and r['hideNoCam'] and r['view'] and r['cap'] and r['rec'], r
             assert r['joinOn'] and r['hideOn'] and r['noCam'] and r['mode']=='speaker' and r['capOn'] and r['dest']=='both', r
             assert r['vis']=='bor', r
             assert r['roomJoin'] and r['roomHide'] and r['roomMeet'] and r['tone'], r
+            assert r['boxW'] < 40 and r['labDir']=='row', 'room settings checkbox stays beside its label: ' + str(r)
         case('conferences: settings pick devices, view, captions and recording default', t_conf_settings_slice)
 
         def t_meeting_controls():
