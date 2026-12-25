@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'regs', 'users', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.20.0', r['ver']
+            assert r['ver'] == '1.21.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             page.evaluate("()=>{setPerm('admin');applyPerms();}")
@@ -1126,6 +1126,68 @@ def main():
             assert phone['hidden'] is False, phone
             assert phone['w'] >= phone['vw'] - 2, phone
         case('conferences: PWA install, service worker version, phone camera flip', t_pwa_install_and_phone_room)
+
+        def t_conf_home_manage_calendar():
+            r = page.evaluate("""()=>{
+              const prev=ST.rooms;
+              const soon=new Date(Date.now()+30*60*1000);
+              const pad=n=>String(n).padStart(2,'0');
+              const at=soon.getFullYear()+'-'+pad(soon.getMonth()+1)+'-'+pad(soon.getDate())+'T'+pad(soon.getHours())+':'+pad(soon.getMinutes());
+              ST.rooms=[{id:'chome01',title:'Планёрка',mode:'saved',host:'admin',agendaMode:'manual',agenda:[],
+                schedule:{at:at,who:'Анна',note:''},
+                protocol:[{at:Date.now()-86400000,title:'Планёрка',durationSec:60,who:['Анна'],transcript:[],actions:[]}],
+                rec:[]}];
+              try{sessionStorage.setItem('confHubTab','rooms');localStorage.setItem('pwa_banner_hide','1');}catch(e){}
+              views(); activate('conferences');
+              const root=document.querySelector('#v_conferences');
+              const join=!!document.getElementById('conf_join_in') && !!document.getElementById('conf_join_go');
+              const parsed=confParseJoin('https://example.test/?meet=chome01&guest=1')==='chome01' && confParseJoin('chome01')==='chome01';
+              const card=root.querySelector('.conf-card');
+              const invite=!!(card&&card.querySelector('[data-conf-invite]'));
+              const manage=card&&card.querySelector('.conf-manage');
+              const guest=!!(manage&&manage.querySelector('[data-meet-guest]'));
+              const soonBox=(root.textContent||'').indexOf('Ближайшие встречи')>=0;
+              const atEl=card&&card.querySelector('[data-life-at]');
+              if(atEl){atEl.value=at;atEl.dispatchEvent(new Event('change'));}
+              const soonAfter=(document.querySelector('#v_conferences').textContent||'').indexOf('Ближайшие встречи')>=0;
+              const hist=(root.textContent||'').indexOf('История встреч')>=0;
+              const keys=(document.getElementById('ml_keys')||{}).textContent||'';
+              const host=!!document.getElementById('ml_hostbar') && !!document.getElementById('ml_host_wait') && !!document.getElementById('ml_host_bo');
+              document.querySelector('#v_conferences [data-conf-tab="settings"]').click();
+              const sets=[...document.querySelectorAll('#v_conferences [data-conf-set]')].map(b=>b.textContent).join('|');
+              document.querySelector('#v_conferences [data-conf-set="look"]').click();
+              const look=(document.querySelector('#v_conferences .conf-set-body')||{}).textContent||'';
+              document.querySelector('#v_conferences [data-conf-set="avatar"]').click();
+              const av=!!document.getElementById('conf_set_av');
+              document.querySelector('#v_conferences [data-conf-set="app"]').click();
+              const notify=!!document.getElementById('conf_notify');
+              const faq=(ST.faq||[]).some(x=>x&&x.id==='Q-20');
+              ST.rooms=prev; views(); activate('conferences');
+              return {join,parsed,invite,manage:!!manage,guest,soon:soonBox,soonAfter,hist,keys:keys.indexOf('микрофон')>=0,host,
+                look:look.indexOf('Тема')>=0,av,notify,faq,sets};
+            }""")
+            assert r['join'] and r['parsed'] and r['invite'] and r['manage'] and r['guest'], r
+            assert r['soon'] and r['soonAfter'] and r['hist'] and r['keys'] and r['host'], r
+            assert r['look'] and r['av'] and r['notify'] and r['faq'], r
+            assert 'Аватар' in r['sets'] and 'Тема и вид' in r['sets'], r
+            prev = page.viewport_size
+            page.set_viewport_size({'width': 390, 'height': 844})
+            page.evaluate("""()=>{try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','app');}catch(e){}views();activate('conferences');}""")
+            phone = page.evaluate("""()=>{
+              const nav=document.querySelector('#v_conferences .conf-set-nav');
+              const btn=document.querySelector('#v_conferences [data-conf-tab="rooms"]');
+              const cs=nav?getComputedStyle(nav):null;
+              const h=btn?btn.getBoundingClientRect().height:0;
+              const appBtn=document.getElementById('pwa_install')||document.getElementById('conf_notify');
+              const ah=appBtn?appBtn.getBoundingClientRect().height:0;
+              return {dir:cs?cs.flexDirection:'', h:h, ah:ah};
+            }""")
+            if prev:
+                page.set_viewport_size(prev)
+            else:
+                page.set_viewport_size({'width': 1280, 'height': 800})
+            assert phone['dir']=='row' and phone['h']>=44 and phone['ah']>=44, phone
+        case('conferences: join by link, room manage, calendar, phone settings', t_conf_home_manage_calendar)
 
         def t_room_media_facilitation():
             r = page.evaluate(r"""()=>{

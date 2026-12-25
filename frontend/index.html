@@ -269,14 +269,15 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .ml-morepop[hidden]{display:none !important}
 .ml-sheet-tabs,.ml-side-tabs,.conf-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
 .ml-sheet-tabs{padding:10px 14px 0}
-.ml-side-tabs .btn,.ml-sheet-tabs .btn,.conf-tabs .btn{padding:4px 10px;font-size:12px}
+.ml-side-tabs .btn,.ml-sheet-tabs .btn,.conf-tabs .btn{padding:4px 10px;font-size:12px;min-height:36px}
 .ml-side-pane[hidden],.ml-set-pane[hidden],.conf-pane[hidden]{display:none !important}
 .ml-side-body{flex:1;min-height:0;overflow:auto}
 .conf-hub .conf-tabs{padding:0 0 10px}
 .conf-pol{margin-top:8px;font-size:12.5px}
-.conf-pol summary{cursor:pointer;color:var(--muted);user-select:none}
+.conf-pol summary,.conf-life summary,.conf-manage summary{cursor:pointer;color:var(--ink);user-select:none;font-weight:600;min-height:36px;display:flex;align-items:center;gap:6px}
+.conf-pol summary::before,.conf-life summary::before,.conf-manage summary::before{content:'▸';color:var(--accent);font-weight:700}
+.conf-pol[open] > summary::before,.conf-life[open] > summary::before,.conf-manage[open] > summary::before{content:'▾'}
 .conf-life{margin-top:8px;font-size:12.5px}
-.conf-life summary{cursor:pointer;color:var(--muted);user-select:none}
 .conf-life label{display:flex;flex-direction:column;gap:2px;margin:6px 0}
 .conf-life input,.conf-life textarea{width:100%;box-sizing:border-box}
 .conf-life .conf-hist{margin:6px 0 0;padding:0;list-style:none}
@@ -284,9 +285,22 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .conf-life .conf-hist span{flex:1;min-width:140px}
 .conf-card{padding:12px}
 .conf-card .meet-bar{margin-top:8px}
-.pwa-banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.conf-manage{margin-top:8px;font-size:12.5px}
+.conf-join,.conf-create{margin:0 0 12px}
+.conf-join .meet-bar,.conf-create .meet-bar{align-items:center}
+.conf-join input,.conf-create input{flex:1;min-width:160px;min-height:40px}
+.conf-empty{margin:0}
+.conf-soon,.conf-hist-home{margin-top:12px}
+.conf-soon-row,.conf-hist-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.conf-soon-row:first-of-type,.conf-hist-row:first-of-type{border-top:0}
+.conf-soon-row span,.conf-hist-row span{flex:1;min-width:160px}
+.pwa-banner{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0;padding:10px 12px}
 .pwa-banner[hidden]{display:none !important}
-.pwa-banner p{margin:0;flex:1;min-width:180px}
+.pwa-banner p{margin:0;flex:1;min-width:160px;font-size:13px}
+.ml-hostbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.ml-hostbar[hidden]{display:none !important}
+.ml-keys{margin:8px 12px 0;font-size:13px;color:#d7e0ee}
+#v_conferences > .lede{-webkit-line-clamp:unset;display:block;overflow:visible;cursor:default}
 #ml_cam_flip[hidden]{display:none !important}
 .ml-tool{display:inline-flex;align-items:center;gap:0;position:relative}
 .ml-ico{width:42px;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;position:relative}
@@ -422,7 +436,7 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .ml-net.excellent i,.ml-net.good i:nth-child(-n+2),.ml-net.poor i:nth-child(1){opacity:1}
 .ml-net.poor{background:#a33}.ml-net.lost{background:#c62828}.ml-net.good{background:#2e7d32}.ml-net.excellent{background:#1b5e20}
 .ml-net.unknown{background:rgba(0,0,0,.45)}
-.ml-captions{position:absolute;left:8%;right:8%;top:52px;bottom:auto;z-index:6;pointer-events:none;text-align:center}
+.ml-captions{position:absolute;left:8%;right:8%;top:auto;bottom:16px;z-index:6;pointer-events:none;text-align:center}
 .ml-captions[hidden]{display:none !important}
 .ml-captions p{display:inline-block;margin:0;max-width:100%;padding:6px 12px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font-size:18px;line-height:1.35}
 .ml-micmeter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;flex:1;min-width:80px}
@@ -478,13 +492,19 @@ html.vks-big .conf-card h3{font-size:18px}
  .ml-frame{height:min(180px,28vh)}
  .ml-lobby-preview .ml-frame{max-height:min(180px,28vh)}
  #meetlive.ml-lobbying:not(.ml-max):not(.ml-min) .ml-box{width:100vw;height:100vh;border-radius:0}
- .ml-captions{left:4%;right:4%;top:48px;bottom:auto}
+ .ml-captions{left:4%;right:4%;top:auto;bottom:12px}
  .ml-captions p{font-size:16px}
  .ml-bar{padding-bottom:max(8px, env(safe-area-inset-bottom))}
  .ml-set-layout{flex-direction:column}
  .ml-set-nav{width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line)}
  .conf-set{flex-direction:column}
- .conf-set-nav{width:100%}
+ .conf-set-nav{width:100%;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+ .conf-set-nav .btn{flex:none;white-space:nowrap;min-height:44px}
+ .conf-tabs .btn,.conf-join .btn,.conf-create .btn,.pwa-banner .btn,.conf-set-body .btn,.conf-card .btn,.conf-soon .btn{min-height:44px}
+ .conf-manage summary,.conf-life summary,.conf-pol summary{min-height:44px}
+ .toast{bottom:max(88px, calc(env(safe-area-inset-bottom) + 76px))}
+ .chat-fab{bottom:max(16px, env(safe-area-inset-bottom));right:max(12px, env(safe-area-inset-right))}
+ .chat-panel{bottom:max(80px, calc(env(safe-area-inset-bottom) + 68px))}
 }
 .conf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .conf-card h3{margin:0 0 4px;font-size:15px}
@@ -554,7 +574,7 @@ tr.rel-row{cursor:pointer}tr.rel-row:hover td{background:var(--panel2)}
 .param-grid input,.param-grid select,.param-grid textarea{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;padding:8px 10px;font-family:inherit;font-size:14px;width:100%}
 .dodlist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .dodlist label{display:flex;gap:9px;align-items:center;color:var(--ink);font-size:14px}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;max-width:min(520px,calc(100vw - 96px))}
 .toast.show{opacity:.95}
 button:focus-visible,input:focus-visible,select:focus-visible,.nav-item:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 /* layout: sidebar + main */
@@ -715,7 +735,7 @@ body.noadmin #rst,body.noadmin #imp{display:none}
 @keyframes roboShadow{0%,100%{transform:scaleX(1);opacity:.20}50%{transform:scaleX(.82);opacity:.28}}
 @keyframes roboPulse{0%,100%{opacity:1}50%{opacity:.5}}
 .chat-fab:hover .robo-body,.chat-fab:hover .robo-arm-l,.chat-fab:hover .robo-arm-r,.chat-fab:hover .robo-leg-l,.chat-fab:hover .robo-leg-r{animation-duration:.55s}
-@media(prefers-reduced-motion:reduce){.robo *{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.robo *{animation:none!important}.toast,.ml-morepop,.ml-pop,.ml-sheet,.chat-panel,.chat-fab{transition:none!important;animation:none!important}}
 .chat-panel{position:fixed;right:20px;bottom:84px;z-index:61;width:min(380px,calc(100vw - 32px));height:min(560px,calc(100vh - 120px));background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:none;flex-direction:column;overflow:hidden}
 .chat-panel.open{display:flex}
 .chat-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
@@ -1239,6 +1259,7 @@ body.ro .depc button,body.ro .depm select{display:none}
   <label>Пароль</label><input id="lg_pass" type="password" autocomplete="current-password">
   <p class="mnote" id="lg_err" style="color:var(--crit);display:none"></p>
   <div class="mrow"><button class="btn" id="lg_offline" hidden>Продолжить офлайн</button><button class="btn" id="lg_spnego" style="display:none" title="Integrated Windows Auth (Kerberos/SPNEGO)">Войти через Windows</button><button class="btn" id="lg_to_reg">Зарегистрироваться</button><button class="btn primary" id="lg_submit">Войти</button></div>
+  <p class="mnote" id="lg_offline_hint" hidden>Офлайн доступен только на этом компьютере: данные останутся в браузере, без сервера.</p>
  </div>
  <div id="rg_pane" hidden>
   <h3>Регистрация</h3>
@@ -1355,6 +1376,12 @@ body.ro .depc button,body.ro .depm select{display:none}
     <button type="button" class="btn" id="ml_stage_next" data-free hidden>Следующий пункт</button>
     <button type="button" class="btn" id="ml_hideself" data-free>Скрыть меня</button>
    </div>
+   <div class="ml-hostbar" id="ml_hostbar" hidden>
+    <button type="button" class="btn" data-hcmd="muteall" data-free>Выключить всем микрофоны</button>
+    <button type="button" class="btn" id="ml_host_wait" data-free>Комната ожидания</button>
+    <button type="button" class="btn" id="ml_host_bo" data-free>Сессии</button>
+   </div>
+   <p class="ml-keys" id="ml_keys">Клавиши: M — микрофон, V — камера, H — рука, пробел — сказать.</p>
    <div class="ml-grid" id="ml_grid"></div>
    <div class="ml-film" id="ml_film"></div>
    <button type="button" class="ml-page next" id="ml_page_next" hidden aria-label="Следующая страница">›</button>
@@ -2733,11 +2760,11 @@ if(!d.meetings||typeof d.meetings!=='object'||Array.isArray(d.meetings))d.meetin
 function vksFaqSeed(){return [
   {id:'Q-01',category:'Начало работы',q:'С чего начать работу в «Конференциях ВКС»?',a:'Откройте «Конференции», создайте сохранённую или мгновенную комнату и нажмите «Присоединиться». В лобби проверьте камеру, микрофон и фон, затем «Войти».'},
   {id:'Q-02',category:'Начало работы',q:'Как быстро найти раздел или действие?',a:'Нажмите Ctrl/⌘+K — откроется командная палитра. В меню: «Конференции», «Доска», «Мой профиль» и «Справка».'},
-  {id:'Q-03',category:'Конференции',q:'Как войти в комнату гостем?',a:'На карточке комнаты нажмите «Войти как гость» или откройте гостевую ссылку. Лобби комнаты откроется само, учётная запись не нужна. Укажите имя и нажмите «Войти».'},
+  {id:'Q-03',category:'Конференции',q:'Как войти в комнату гостем?',a:'На карточке комнаты откройте «Управление комнатой» и нажмите «Войти как гость», либо откройте гостевую ссылку. Лобби комнаты откроется само, учётная запись не нужна. Укажите имя и нажмите «Войти».'},
   {id:'Q-04',category:'Конференции',q:'Где скачать руководства и презентацию?',a:'Раздел «Справка → Support»: быстрый старт, руководства, сценарий обучения, Release Notes и презентация. Инструкция по развёртыванию, runbook, матрица ролей и API-справочник видны только администратору. Руководство администратора в этот список не входит.'},
   {id:'Q-05',category:'Конференции',q:'Как свернуть, восстановить или закрыть окно встречи?',a:'Сверху справа в окне встречи: минус сворачивает, два квадрата восстанавливают или разворачивают, крестик закрывает. Подсказка появляется при наведении. Свёрнутая карточка оставляет звонок на связи.'},
   {id:'Q-06',category:'Конференции',q:'Как написать в чат комнаты?',a:'Откройте чат на нижней панели. Строка сообщения занимает всю ширину. Можно писать всем или выбранному участнику; AI спрашивает ассистента.'},
-  {id:'Q-07',category:'Вход и профиль',q:'Где сменить аватар, тему и пароль?',a:'«Аккаунт → Мой профиль»: аватар, мои комнаты, настройки встречи, тема, плотность, стартовая страница и пароль. Тема также переключается кнопкой ◐ в шапке и применяется к лобби и комнате.'},
+  {id:'Q-07',category:'Вход и профиль',q:'Где сменить аватар, тему и пароль?',a:'«Аккаунт → Мой профиль»: фото, мои комнаты, стартовая страница и пароль. Тема, плотность, фон и аватар встречи — «Конференции → Настройки». Тема также переключается кнопкой ◐ в шапке и применяется к лобби и комнате.'},
   {id:'Q-08',category:'Вход и профиль',q:'Чем отличаются роли Просмотр, Редактор и Администратор?',a:'Любая вошедшая учётная запись создаёт свои комнаты и видит в списке только их. Редактор правит данные команды. Администратор — полный доступ, включая пользователей.'},
   {id:'Q-08a',category:'Вход и профиль',q:'Как зарегистрироваться?',a:'На окне входа нажмите «Зарегистрироваться», укажите имя, почту и пароль. Заявка уходит администратору. Войти можно после подтверждения. Гость входит в комнату по имени, без учётной записи.'},
   {id:'Q-08b',category:'Вход и профиль',q:'Где кнопка «Продолжить офлайн»?',a:'Только если приложение открыто с localhost. На сервере и с телефона вход идёт через учётную запись или гостевую ссылку.'},
@@ -2746,12 +2773,13 @@ function vksFaqSeed(){return [
   {id:'Q-11',category:'Интерфейс',q:'Следуют ли лобби и комната теме приложения?',a:'Да. Кнопка ◐ в шапке и в окне встречи переключает светлую и тёмную тему. Сцена с видео остаётся тёмной.'},
   {id:'Q-12',category:'Конференции',q:'Как устроено окно входа в комнату?',a:'Лобби открывается компактным окном: слева камера и основные переключатели, справа фон и устройства. Редкие пункты — в «Дополнительно». После «Войти» комната разворачивается на весь экран.'},
   {id:'Q-13',category:'Конференции',q:'Как включить аватара вместо камеры?',a:'В лобби или во встрече (кнопка «Аватар» у камеры, вкладка «Аватар») выберите готового персонажа или «Свой» и загрузите файл .vrm из VRoid Studio. Камера остаётся включённой, в комнату уходит персонаж. Файл хранится в этом браузере. «Экономия CPU» возвращает обычную камеру.'},
-  {id:'Q-14',category:'Конференции',q:'Где транскрипт, протокол и запись встречи?',a:'Ведущий включает «Транскрипция» и «Протокол» в меню «Ещё». Пока они идут, в шапке комнаты видна отметка. Запись спрашивает, куда сохранить: на сервер, на этот компьютер или туда и туда. После встречи на карточке комнаты три вкладки — транскрипт, протокол и запись, каждую можно скачать. Полная расшифровка считается на сервере ВКС, если запись сохранена там.'},
-  {id:'Q-15',category:'Конференции',q:'Где выбрать микрофон, вид комнаты и место записи?',a:'«Конференции → Настройки»: вкладки «Звук», «Видео» и «Встреча». Там же микрофон, динамик и тест динамика — без входа в комнату. Звук при входе и выходе, скрытие своего видео и участников без камеры, вид галерея или спикер, субтитры при входе и место записи по умолчанию. В комнате то же меню: «Ещё → Настройки».'},
+  {id:'Q-14',category:'Конференции',q:'Где транскрипт, протокол и запись встречи?',a:'Ведущий включает «Транскрипция» и «Протокол» в меню «Ещё». Пока они идут, в шапке комнаты видна отметка. Запись спрашивает, куда сохранить: на сервер, на этот компьютер или туда и туда. После встречи откройте «Управление комнатой»: три вкладки — транскрипт, протокол и запись, каждую можно скачать. Полная расшифровка считается на сервере ВКС, если запись сохранена там.'},
+  {id:'Q-15',category:'Конференции',q:'Где выбрать микрофон, вид комнаты и место записи?',a:'«Конференции → Настройки»: вкладки «Звук», «Видео», «Встреча», «Аватар» и «Тема и вид». Там же микрофон, динамик и тест динамика — без входа в комнату. Звук при входе и выходе, скрытие своего видео и участников без камеры, вид галерея или спикер, субтитры при входе и место записи по умолчанию. В комнате то же меню: «Ещё → Настройки».'},
   {id:'Q-16',category:'Конференции',q:'Почему в комнате открывается только одна панель?',a:'«Ещё», реакции, QR, запись и выход открываются над нижней панелью кнопок. Новая панель закрывает предыдущую, чтобы окна не перекрывали друг друга и кнопки встречи.'},
   {id:'Q-17',category:'Вход и профиль',q:'Где администратор подтверждает заявки на регистрацию?',a:'В меню «Администрирование → Заявки на регистрацию». Раздел виден только администратору. Там имя, почта и логин заявки: выберите роль и нажмите «Подтвердить», либо «Отклонить».'},
   {id:'Q-18',category:'Вход и профиль',q:'Где администратор меняет роль уже зарегистрированного пользователя?',a:'В меню «Администрирование → Пользователи». Там список учёток: общая роль Просмотр, Редактор или Администратор, вход, пароль и удаление. Новая роль действует сразу, повторный вход не нужен.'},
-  {id:'Q-19',category:'Конференции',q:'Как установить приложение на компьютер или телефон?',a:'«Конференции → Настройки → Приложение». В Chrome и Edge нажмите «Установить приложение». На iPhone и iPad: «Поделиться» → «На экран „Домой“». На телефоне в комнате экран не гаснет, кнопка у камеры переключает переднюю и заднюю камеру.'}];}
+  {id:'Q-19',category:'Конференции',q:'Как установить приложение на компьютер или телефон?',a:'«Конференции → Настройки → Приложение». В Chrome и Edge нажмите «Установить приложение». На iPhone и iPad: «Поделиться» → «На экран „Домой“». На телефоне в комнате экран не гаснет, кнопка у камеры переключает переднюю и заднюю камеру.'},
+  {id:'Q-20',category:'Конференции',q:'Как войти в чужую комнату по ссылке?',a:'На экране «Конференции» вставьте ссылку или код комнаты в поле «Войти по ссылке» и нажмите «Войти». Своя комната открывается кнопкой «Присоединиться». Приглашение копируется кнопкой «Пригласить», остальное — в «Управление комнатой».'}];}
 function ensureVksFaq(d){if(!d)return;const seed=vksFaqSeed();
  if(!Array.isArray(d.faq)||!d.faq.length){d.faq=seed;return;}
  const planning=d.faq.some(x=>/RICE|MoSCoW|focus factor|Бэклог|Параметры|ёмкость спринта/i.test(String(x.category||'')+' '+String(x.q||'')+' '+String(x.a||'')));
@@ -2768,14 +2796,23 @@ function ensureVksFaq(d){if(!d)return;const seed=vksFaqSeed();
  if(q04&&/runbook, матрица ролей, API/.test(String(q04.a||''))){
   const fresh=seed.find(x=>x&&x.id==='Q-04'); if(fresh)q04.a=fresh.a;}
  const q03=d.faq.find(x=>x&&x.id==='Q-03');
- if(q03&&q03.a==='На карточке комнаты нажмите «Войти как гость» или откройте гостевую ссылку. Укажите имя и в лобби нажмите «Войти».'){
+ if(q03&&(q03.a==='На карточке комнаты нажмите «Войти как гость» или откройте гостевую ссылку. Укажите имя и в лобби нажмите «Войти».'||q03.a==='На карточке комнаты нажмите «Войти как гость» или откройте гостевую ссылку. Лобби комнаты откроется само, учётная запись не нужна. Укажите имя и нажмите «Войти».')){
   const fresh=seed.find(x=>x&&x.id==='Q-03'); if(fresh)q03.a=fresh.a;}
+ const q14=d.faq.find(x=>x&&x.id==='Q-14');
+ if(q14&&/После встречи на карточке комнаты три вкладки/.test(String(q14.a||''))){
+  const fresh=seed.find(x=>x&&x.id==='Q-14'); if(fresh)q14.a=fresh.a;}
+ const q15=d.faq.find(x=>x&&x.id==='Q-15');
+ if(q15&&/вкладки «Звук», «Видео» и «Встреча»/.test(String(q15.a||''))){
+  const fresh=seed.find(x=>x&&x.id==='Q-15'); if(fresh)q15.a=fresh.a;}
  const q17=d.faq.find(x=>x&&x.id==='Q-17');
  if(q17&&/Пользователи и роли/.test(String(q17.a||''))){
   const fresh=seed.find(x=>x&&x.id==='Q-17'); if(fresh)q17.a=fresh.a;}
  const q08=d.faq.find(x=>x&&x.id==='Q-08');
  if(q08&&/Редактор создаёт комнаты/.test(String(q08.a||''))){
-  const fresh=seed.find(x=>x&&x.id==='Q-08'); if(fresh)q08.a=fresh.a;}}
+  const fresh=seed.find(x=>x&&x.id==='Q-08'); if(fresh)q08.a=fresh.a;}
+ const q07=d.faq.find(x=>x&&x.id==='Q-07');
+ if(q07&&/настройки встречи, тема, плотность/.test(String(q07.a||''))){
+  const fresh=seed.find(x=>x&&x.id==='Q-07'); if(fresh)q07.a=fresh.a;}}
 function cpm(tasks){const dur={},pred={},ids=tasks.map(t=>t.id),idset=new Set(ids);
  tasks.forEach(t=>{dur[t.id]=num(t.est);const dp=(t.dep&&String(t.dep).trim());pred[t.id]=depList(t).filter(p=>p!==t.id&&idset.has(p));});
  const EF={},ES={};ids.forEach(i=>{EF[i]=0;ES[i]=0;});
@@ -4617,7 +4654,7 @@ function views(){
     {k:'sprint',label:'Спринт',type:'sprint'},{k:'sev',label:'Серьёзность',type:'select',opts:['Critical','Major','Minor']},
     {k:'status',label:'Статус',type:'select',opts:['Открыт','Закрыт']},{k:'cause',label:'Причина',type:'select',opts:['Требования','Код','Тестирование','Интеграция','Данные','Инфраструктура']}],{newId:'id',prefix:'B-'}));
  // Retrospectives (Ретроспективы)
- setView('conferences','Конференции','Свои комнаты: сохранённые и на 4 часа. Создаёт любая вошедшая учётная запись, список видит только создатель. Расписание, приглашение, история, транскрипт, протокол и записи. «Присоединиться», «Войти как гость» или гостевая ссылка. В комнате — субтитры, связь на плитке и крупный текст. Повестка — только вручную. Приложение можно установить на компьютер и телефон.',conferencesView());
+ setView('conferences','Конференции','Создайте комнату или войдите по ссылке. Список своих комнат видит только создатель.',conferencesView());
  setView('daily','Дэйли (Daily Standup)','Ежедневная синхронизация: комната в приложении или ссылка на конференцию, таймер 15 минут, повестка из блокеров и задач спринта, затем записи «вчера / сегодня / блокер».',dailyView());
  setView('grooming','Груминг бэклога','Backlog Refinement: комната в приложении или ссылка на конференцию и повестка из элементов, которые ещё не готовы к спринту. Дальше — оценка, декомпозиция и Definition of Ready.',groomingView());
  setView('demo','Демо спринта','Комната спринт-ревью: видео в приложении или ссылка на конференцию, повестка из пунктов демо и решения по инкременту. Ниже — приёмка задач и обратная связь. «Готово» в бэклоге само по себе приёмку не означает.',demoView());
@@ -7146,9 +7183,23 @@ var MEET_RUN={id:'',left:0,total:0,timer:0};
 function meetSprint(){try{const c=compute();return c&&c.cur?c.cur:1;}catch(e){return 1;}}
 function meetReminders(){const now=Date.now();const ping=(id,title,sch)=>{const at=sch&&sch.at;if(!at)return;
   const t=Date.parse(at);if(!t||t<now||t>now+60*60*1000)return;const key='meetRemind:'+id+':'+at;if(sessionStorage.getItem(key))return;
-  sessionStorage.setItem(key,'1');toast((title||id)+' через '+Math.max(1,Math.round((t-now)/60000))+' мин'+(sch.who?' · '+sch.who:''),7000);};
+  sessionStorage.setItem(key,'1');const msg=(title||id)+' через '+Math.max(1,Math.round((t-now)/60000))+' мин'+(sch.who?' · '+sch.who:'');
+  toast(msg,7000);
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('Конференции ВКС',{body:msg});}catch(e){}};
  Object.keys(MEET_META||{}).forEach(id=>{const m=meetBag(id);ping(id,MEET_META[id].title,m.schedule);});
  confRooms().forEach(r=>ping(r.id,r.title,r.schedule));}
+function confParseJoin(raw){const s=String(raw||'').trim();if(!s)return '';
+ try{const u=new URL(s,location.href);const meet=u.searchParams.get('meet');if(meet)return meet;
+  const hash=String(u.hash||'').replace(/^#/,'');const hm=hash.match(/(?:^|\/)meet\/([^/?#]+)/);if(hm)return decodeURIComponent(hm[1]);}catch(e){}
+ if(/^[A-Za-z0-9_-]{3,40}$/.test(s))return s;return '';}
+function confJoinGo(raw){const id=confParseJoin(raw);if(!id||!mlRoomOk(id)){toast('Вставьте ссылку или код комнаты');return false;}
+ return openMeetTab(id);}
+function confUpcoming(rooms){const now=Date.now();return (rooms||[]).filter(r=>{const t=Date.parse((r.schedule&&r.schedule.at)||'');return t&&t>=now-15*60*1000;}).sort((a,b)=>Date.parse(a.schedule.at)-Date.parse(b.schedule.at));}
+function confHistory(rooms){return (rooms||[]).filter(r=>(r.protocol&&r.protocol.length)||(r.rec&&r.rec.length)||(r.schedule&&r.schedule.at&&Date.parse(r.schedule.at)<Date.now()-15*60*1000)).sort((a,b)=>{
+  const ta=Math.max(Date.parse((a.schedule&&a.schedule.at)||'')||0, ...((a.protocol||[]).map(p=>+p.at||0)));
+  const tb=Math.max(Date.parse((b.schedule&&b.schedule.at)||'')||0, ...((b.protocol||[]).map(p=>+p.at||0)));
+  return tb-ta;});}
+function mlHostBarPaint(){const bar=document.getElementById('ml_hostbar');if(!bar)return;bar.hidden=!LIVE.room||!mlIsModNow();}
 function meetBlank(){return {provider:'Телемост',url:'',host:'',rec:[],allowRec:true,recShare:true,wait:false,agendaMode:'manual',agenda:[]};}
 function meetTouch(id){if(id==='pi'){if(typeof sdocSave==='function')sdocSave();}else save();}
 function meetRefresh(id){if(id==='pi'){if(typeof streamFill==='function')streamFill('streampi');return;}views();activate(id);}
@@ -7757,7 +7808,9 @@ function confLifeBox(p){const ro=!confCanOwn();const sch=p.schedule||{at:'',who:
   const card=box.closest('.conf-card');const meta=card&&card.querySelector('h3 + p.mnote');
   if(meta){const kind=meta.textContent.indexOf('Только сейчас')===0?'Только сейчас':'Сохранённая';
    meta.textContent=kind+(p.host?' · ведущий '+p.host:'')+(p.schedule.at?' · '+confWhenText(p.schedule.at):'');}
-  save();};
+  save();
+  if(typeof CURV!=='undefined'&&CURV==='conferences'){const open=[...document.querySelectorAll('.conf-card')].filter(c=>{const m=c.querySelector('.conf-manage');return m&&m.open;}).map(c=>c.getAttribute('data-room'));
+   views();activate('conferences');open.forEach(id=>{const man=document.querySelector('.conf-card[data-room="'+id+'"] .conf-manage');if(man)man.open=true;});}};
  body.querySelector('[data-life-at]').onchange=saveSch;body.querySelector('[data-life-who]').onchange=saveSch;body.querySelector('[data-life-note]').onchange=saveSch;
  body.querySelector('[data-life-invite]').onclick=()=>mlCopyText(confInviteText(p),'Приглашение скопировано');
  body.querySelector('[data-life-ics]').onclick=()=>confSaveFile((p.title||p.id)+'.ics',confIcsText(p),'text/calendar');
@@ -7860,6 +7913,7 @@ function mlRoster(){const tiles=mlOrdered();const n=tiles.length;const btn=docum
  if(btn){const label='Участники'+(n?' '+n:'')+(LIVE.knocks.length?' · ждут':'');btn.title=label;btn.setAttribute('aria-label',label);btn.classList.toggle('attn',LIVE.knocks.length>0);}
  if(badge){badge.hidden=!n;badge.textContent=n?String(n):'';}
  if(count)count.textContent=n?String(n):'';
+ mlHostBarPaint();
  if(!box||document.getElementById('ml_people').hidden)return;
  const host=mlIsHostNow();const mod=mlIsModNow();
  const me=LIVE.room&&LIVE.room.localParticipant&&LIVE.room.localParticipant.identity;
@@ -7884,7 +7938,8 @@ function mlRoster(){const tiles=mlOrdered();const n=tiles.length;const btn=docum
   bar.innerHTML='<button type="button" class="btn" data-hcmd="muteall">Выключить всем микрофоны</button>'
    +(LIVE.webinar?'<span class="mnote">Режим вебинара</span>':'')
    +(mlIsCohostNow()?'<span class="mnote">Вы соведущий</span>':'');
-  box.appendChild(bar);}}
+  box.appendChild(bar);}
+ mlHostBarPaint();}
 function mlSetView(mode){LIVE.view=mode==='speaker'?'speaker':'gallery';LIVE.page=0;
  const g=document.getElementById('ml_view_gallery');const s=document.getElementById('ml_view_speaker');
  if(g)g.classList.toggle('on',LIVE.view==='gallery');if(s)s.classList.toggle('on',LIVE.view==='speaker');mlLayout();}
@@ -7900,7 +7955,7 @@ function mlPaintAvGrid(box){if(!box)return;const cur=meetPrefs().avatar||'none';
   const own=item.id==='own'&&LIVE.ownVrmName;const del=own?'<i class="ml-avx" data-av-del title="Убрать свой файл">×</i>':'';
   const label=own?String(LIVE.ownVrmName).replace(/\.[^.]+$/,'').slice(0,12):item.name;
   return '<button type="button" class="ml-avcell'+(item.id===cur?' on':'')+'" data-av="'+esc(item.id)+'" data-free title="'+esc(item.id==='own'?(LIVE.ownVrmName||'Загрузить .vrm'):item.name)+'">'+face+'<span>'+esc(label)+'</span>'+del+'</button>';}).join('');}
-function mlPaintAvGrids(){mlPaintAvGrid(document.getElementById('ml_lobby_av'));mlPaintAvGrid(document.getElementById('ml_set_av'));
+function mlPaintAvGrids(){mlPaintAvGrid(document.getElementById('ml_lobby_av'));mlPaintAvGrid(document.getElementById('ml_set_av'));mlPaintAvGrid(document.getElementById('conf_set_av'));
  const b=document.getElementById('ml_avatar_btn');if(b){b.classList.toggle('on',mlAvatarOn());b.setAttribute('aria-pressed',mlAvatarOn()?'true':'false');}}
 function mlEnsureAvatar(){if(ML_AV)return Promise.resolve(ML_AV);if(ML_AV_P)return ML_AV_P;
  ML_AV_P=import(new URL('vendor/avatar/stage.js',document.baseURI).href).then(mod=>{ML_AV=mod.createStage();return ML_AV;}).catch(err=>{ML_AV_P=null;ML_AV=null;if(!LIVE.avTold){LIVE.avTold=true;toast('Аватар не включился — остаётся камера',4000);}meetPrefs().avatar='none';save();mlPaintAvGrids();throw err;});
@@ -8820,6 +8875,9 @@ function mlAdmitDenyClick(e){const admit=e.target.closest('[data-admit]');const 
   if(cmd==='take'){if(!mlIsModNow())return;mlSend({t:'take',id:id});try{LIVE.room.localParticipant.setScreenShareEnabled(true);}catch(err){}return;}
   mlHostCmd(cmd,id);}}
 document.getElementById('ml_people').addEventListener('click',mlAdmitDenyClick);
+document.getElementById('ml_hostbar').addEventListener('click',mlAdmitDenyClick);
+document.getElementById('ml_host_wait').onclick=()=>{const p=document.getElementById('ml_people');if(!p)return;p.hidden=false;document.getElementById('ml_people_btn').setAttribute('aria-expanded','true');mlRoster();};
+document.getElementById('ml_host_bo').onclick=()=>{const s=document.getElementById('ml_side');if(!s)return;s.hidden=false;document.getElementById('ml_agenda_btn').setAttribute('aria-expanded','true');mlSideTab('bo');};
 document.getElementById('ml_link').onclick=async()=>{const title=document.getElementById('ml_title').textContent||'Комната';const link=mlMeetLink(LIVE.ritual||'daily');const text='Комната «'+title+'»: '+link;try{await navigator.clipboard.writeText(link);toast('Ссылка #meet/… скопирована');}catch(e){toast(text,6000);}};
 if(window.ResizeObserver){const stage=document.getElementById('ml_stage');if(stage)new ResizeObserver(()=>mlLayout()).observe(stage);}
 document.getElementById('ml_wait').addEventListener('click',mlAdmitDenyClick);
@@ -8832,7 +8890,7 @@ document.getElementById('ml_agenda_btn').onclick=()=>{const s=document.getElemen
 document.getElementById('ml_side_tabs').onclick=e=>{const b=e.target.closest('[data-side-tab]');if(!b)return;mlSideTab(b.getAttribute('data-side-tab'));};
 document.getElementById('ml_set_tabs').onclick=e=>{const b=e.target.closest('[data-set-tab]');if(!b)return;mlSetSheetTab(b.getAttribute('data-set-tab'));};
 document.getElementById('ml_more').onclick=()=>{const pop=document.getElementById('ml_morepop');if(!pop)return;
- const open=pop.hidden;mlClosePops();if(open){mlSyncPopAnchor();pop.hidden=false;}
+ const open=pop.hidden;mlClosePops();if(open){mlSyncPopAnchor();pop.hidden=false;const first=pop.querySelector('button');if(first)try{first.focus();}catch(e){}}
  document.getElementById('ml_more').setAttribute('aria-expanded',pop.hidden?'false':'true');};
 document.getElementById('ml_set_test_spk').onclick=()=>mlTestSpeaker();
 document.getElementById('ml_hand').onclick=()=>mlToggleHand();
@@ -8899,13 +8957,13 @@ function conferencesView(){meetReminders();if(typeof sdocLoad==='function'&&!(ty
  [['rooms','Комнаты'],['settings','Настройки']].forEach(([id,lab])=>{const b=document.createElement('button');b.type='button';b.className='btn'+(tab===id?' on':'');b.textContent=lab;b.dataset.confTab=id;b.onclick=()=>{tab=id;try{sessionStorage.setItem('confHubTab',id);}catch(e){}show();};tabs.appendChild(b);});
  w.appendChild(tabs);
  const roomsPane=document.createElement('div');roomsPane.className='conf-pane';roomsPane.dataset.confPane='rooms';
- const pwaBan=document.createElement('div');pwaBan.id='pwa_banner';pwaBan.className='pwa-banner card';
- pwaBan.innerHTML='<p>Установите «Конференции ВКС» на этот компьютер или телефон: отдельное окно, иконка на экране.</p><button type="button" class="btn primary" id="pwa_banner_go" data-free>Установить</button><button type="button" class="btn" id="pwa_banner_hide" data-free>Позже</button>';
- pwaBan.querySelector('#pwa_banner_go').onclick=()=>{try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','app');}catch(e){}views();activate('conferences');pwaInstall();};
- pwaBan.querySelector('#pwa_banner_hide').onclick=()=>{lsSetS('pwa_banner_hide','1');pwaPaint();};
- roomsPane.appendChild(pwaBan);
  const settingsPane=document.createElement('div');settingsPane.className='conf-pane';settingsPane.dataset.confPane='settings';
- if(confCanOwn()){const form=document.createElement('div');form.className='card';
+ const joinBox=document.createElement('div');joinBox.className='card conf-join';
+ joinBox.innerHTML='<p class="ctitle">Войти по ссылке</p><div class="meet-bar"><input id="conf_join_in" data-free placeholder="Ссылка или код комнаты" autocomplete="off"><button type="button" class="btn primary" id="conf_join_go" data-free>Войти</button></div>';
+ joinBox.querySelector('#conf_join_go').onclick=()=>confJoinGo(joinBox.querySelector('#conf_join_in').value);
+ joinBox.querySelector('#conf_join_in').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();confJoinGo(e.target.value);}};
+ roomsPane.appendChild(joinBox);
+ if(confCanOwn()){const form=document.createElement('div');form.className='card conf-create';
   form.innerHTML='<p class="ctitle">Новая комната</p><div class="meet-bar"><input data-conf-title data-free placeholder="Название" style="flex:1"><select data-conf-mode data-free><option value="saved">Сохранить</option><option value="instant">Только сейчас (4 часа)</option></select><button type="button" class="btn primary" data-free data-conf-create>Создать</button></div>';
   form.querySelector('[data-conf-create]').onclick=()=>{const title=(form.querySelector('[data-conf-title]').value||'').trim();if(!title){toast('Укажите название');return;}
    const mode=form.querySelector('[data-conf-mode]').value;
@@ -8913,8 +8971,8 @@ function conferencesView(){meetReminders();if(typeof sdocLoad==='function'&&!(ty
    confRooms().push({id:id,title:title,mode:mode,host:AUTH.username||AUTH.user||'',sprint:0,allowRec:true,recShare:true,transcribeOn:false,protocolOn:true,recDest:meetPrefs().recDest||'server',wait:false,needHost:false,webinar:false,pass:'',passGuests:false,rights:mlNormalizeRights(meetPrefs().rights),exp:mode==='instant'?now+4*3600*1000:0,rec:[],agendaMode:'manual',agenda:[],schedule:{at:'',who:'',note:''},protocol:[],chat:[]});
    try{sessionStorage.setItem('confHubTab','rooms');}catch(e){}save();views();activate('conferences');toast(mode==='instant'?'Комната открыта на 4 часа':'Комната сохранена');};
   roomsPane.appendChild(form);}
- function group(title,nodes){const c=document.createElement('div');c.className='card';c.style.marginTop='12px';c.innerHTML='<p class="ctitle">'+title+'</p>';
-  const g=document.createElement('div');g.className='conf-grid';nodes.forEach(n=>g.appendChild(n));c.appendChild(g);if(!nodes.length){const e=document.createElement('p');e.className='mnote';e.textContent='Пока пусто';c.appendChild(e);}return c;}
+ function group(title,nodes,empty){const c=document.createElement('div');c.className='card';c.style.marginTop='12px';c.innerHTML='<p class="ctitle">'+title+'</p>';
+  const g=document.createElement('div');g.className='conf-grid';nodes.forEach(n=>g.appendChild(n));c.appendChild(g);if(!nodes.length){const e=document.createElement('p');e.className='mnote conf-empty';e.textContent=empty||'Создайте комнату выше или войдите по ссылке.';c.appendChild(e);}return c;}
  function card(p,kind){const el=document.createElement('div');el.className='card conf-card';
   const bag=meetAgendaBag(p);
   el.innerHTML='<h3>'+esc(p.title)+'</h3><p class="mnote">'+(kind==='instant'?'Только сейчас':'Сохранённая')+(p.host?' · ведущий '+esc(p.host):'')+(p.schedule&&p.schedule.at?' · '+esc(confWhenText(p.schedule.at)):'')+'</p>';
@@ -8922,32 +8980,63 @@ function conferencesView(){meetReminders();if(typeof sdocLoad==='function'&&!(ty
   const join=document.createElement('a');join.className='btn primary';join.dataset.free='1';join.textContent='Присоединиться';join.href=mlMeetTabUrl(p.id);join.target='_blank';join.rel='noopener noreferrer';join.setAttribute('data-meet-join','1');
   join.addEventListener('click',e=>openMeetTab(p.id,e));
   bar.appendChild(join);
+  const invite=document.createElement('button');invite.type='button';invite.className='btn';invite.dataset.free='1';invite.setAttribute('data-conf-invite','1');invite.textContent='Пригласить';
+  invite.onclick=()=>mlCopyText(confInviteText(p),'Приглашение скопировано');
+  bar.appendChild(invite);
+  el.appendChild(bar);
+  const manage=document.createElement('details');manage.className='conf-manage';
+  const msum=document.createElement('summary');msum.textContent='Управление комнатой';manage.appendChild(msum);
+  const more=document.createElement('div');more.className='meet-bar';
   const guest=document.createElement('button');guest.type='button';guest.className='btn';guest.dataset.free='1';guest.setAttribute('data-meet-guest','1');guest.textContent='Войти как гость';
   guest.onclick=e=>{e.preventDefault();openLiveMeet(p.id,{guest:true});};
-  bar.appendChild(guest);
+  more.appendChild(guest);
   const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.dataset.free='1';copy.setAttribute('data-guest-link','1');copy.textContent='Гостевая ссылка';
   copy.onclick=()=>mlCopyText(mlGuestTabUrl(p.id),'Гостевая ссылка скопирована');
-  bar.appendChild(copy);
-  if(confCanOwn()){const del=document.createElement('button');del.type='button';del.className='btn';del.dataset.free='1';del.textContent='Закрыть';del.onclick=()=>{ST.rooms=(ST.rooms||[]).filter(r=>r.id!==p.id);save();views();activate('conferences');};bar.appendChild(del);}
-  el.appendChild(bar);
-  el.appendChild(confAgendaBox(p.id,bag,()=>save()));
-  const results=confResultsBox(p);if(results)el.appendChild(results);
-  el.appendChild(confLifeBox(p));
-  el.setAttribute('data-room',p.id);
+  more.appendChild(copy);
+  if(confCanOwn()){const del=document.createElement('button');del.type='button';del.className='btn';del.dataset.free='1';del.textContent='Закрыть';del.onclick=()=>{ST.rooms=(ST.rooms||[]).filter(r=>r.id!==p.id);save();views();activate('conferences');};more.appendChild(del);}
+  manage.appendChild(more);
+  manage.appendChild(confAgendaBox(p.id,bag,()=>save()));
+  const results=confResultsBox(p);if(results)manage.appendChild(results);
+  manage.appendChild(confLifeBox(p));
   const pol=document.createElement('details');pol.className='conf-pol';
   const sum=document.createElement('summary');sum.textContent='Политики комнаты';pol.appendChild(sum);
   pol.appendChild(confPolicyFields(p,()=>save()));
-  el.appendChild(pol);return el;}
- const saved=confRooms().filter(r=>r.mode!=='instant').map(r=>card(r,'saved'));
- const now=confRooms().filter(r=>r.mode==='instant').map(r=>card(r,'instant'));
- roomsPane.appendChild(group('Сохранённые комнаты',saved));roomsPane.appendChild(group('Сейчас',now));
+  manage.appendChild(pol);
+  el.appendChild(manage);
+  el.setAttribute('data-room',p.id);return el;}
+ const mine=confRooms();
+ const soon=confUpcoming(mine);
+ if(soon.length){const box=document.createElement('div');box.className='card conf-soon';box.innerHTML='<p class="ctitle">Ближайшие встречи</p>';
+  soon.forEach(r=>{const row=document.createElement('div');row.className='conf-soon-row';
+   row.innerHTML='<span>'+esc(r.title||r.id)+' · '+esc(confWhenText(r.schedule.at))+(r.schedule.who?' · '+esc(r.schedule.who):'')+'</span>';
+   const go=document.createElement('a');go.className='btn primary';go.dataset.free='1';go.href=mlMeetTabUrl(r.id);go.target='_blank';go.rel='noopener noreferrer';go.textContent='Войти';
+   go.addEventListener('click',e=>openMeetTab(r.id,e));row.appendChild(go);box.appendChild(row);});
+  roomsPane.appendChild(box);}
+ const saved=mine.filter(r=>r.mode!=='instant').map(r=>card(r,'saved'));
+ const now=mine.filter(r=>r.mode==='instant').map(r=>card(r,'instant'));
+ roomsPane.appendChild(group('Сохранённые комнаты',saved,'Сохранённых комнат пока нет. Создайте комнату выше.'));
+ roomsPane.appendChild(group('Сейчас',now,'Сейчас открытых комнат нет. Комната «Только сейчас» живёт 4 часа.'));
+ const past=confHistory(mine);
+ if(past.length){const box=document.createElement('div');box.className='card conf-hist-home';box.innerHTML='<p class="ctitle">История встреч</p>';
+  past.slice(0,8).forEach(r=>{const last=(r.protocol||[]).slice(-1)[0];const when=last&&last.at?confWhenText(new Date(+last.at).toISOString()):confWhenText((r.schedule&&r.schedule.at)||'');
+   const row=document.createElement('div');row.className='conf-hist-row';
+   row.innerHTML='<span>'+esc(r.title||r.id)+(when?' · '+esc(when):'')+'</span>';
+   const open=document.createElement('button');open.type='button';open.className='btn';open.dataset.free='1';open.textContent='Открыть карточку';
+   open.onclick=()=>{const cardEl=roomsPane.querySelector('[data-room="'+r.id+'"]');const man=cardEl&&cardEl.querySelector('.conf-manage');if(man)man.open=true;if(cardEl)cardEl.scrollIntoView({block:'nearest'});};
+   row.appendChild(open);box.appendChild(row);});
+  roomsPane.appendChild(box);}
+ const pwaBan=document.createElement('div');pwaBan.id='pwa_banner';pwaBan.className='pwa-banner card';
+ pwaBan.innerHTML='<p>Можно установить «Конференции ВКС» отдельным окном.</p><button type="button" class="btn" id="pwa_banner_go" data-free>Установить</button><button type="button" class="btn" id="pwa_banner_hide" data-free>Позже</button>';
+ pwaBan.querySelector('#pwa_banner_go').onclick=()=>{try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','app');}catch(e){}views();activate('conferences');pwaInstall();};
+ pwaBan.querySelector('#pwa_banner_hide').onclick=()=>{lsSetS('pwa_banner_hide','1');pwaPaint();};
+ roomsPane.appendChild(pwaBan);
  const set=document.createElement('div');set.className='card';
  let setTab='bg';try{setTab=sessionStorage.getItem('confSetTab')||'bg';}catch(e){}
- if(['sound','video','meet','bg','rights','reacts','app'].indexOf(setTab)<0)setTab='bg';
- set.innerHTML='<p class="ctitle">Настройки</p><p class="mnote">Звук, видео, встреча, фон, права участников, реакции и установка приложения. Тема приложения остаётся в профиле. Свой фон хранится только в этом браузере.</p>';
+ if(['sound','video','meet','bg','avatar','look','rights','reacts','app'].indexOf(setTab)<0)setTab='bg';
+ set.innerHTML='<p class="ctitle">Настройки</p><p class="mnote">Звук, видео, встреча, фон, аватар, тема, права участников, реакции и установка приложения. Свой фон и аватар хранятся только в этом браузере.</p>';
  const layout=document.createElement('div');layout.className='conf-set';
  const nav=document.createElement('div');nav.className='conf-set-nav';
- [['sound','Звук'],['video','Видео'],['meet','Встреча'],['bg','Фон на встрече'],['rights','Права участников'],['reacts','Реакции'],['app','Приложение']].forEach(([id,lab])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.free='1';b.dataset.confSet=id;b.textContent=lab;b.onclick=()=>{setTab=id;try{sessionStorage.setItem('confSetTab',id);}catch(err){}paintSet();};nav.appendChild(b);});
+ [['sound','Звук'],['video','Видео'],['meet','Встреча'],['bg','Фон на встрече'],['avatar','Аватар'],['look','Тема и вид'],['rights','Права участников'],['reacts','Реакции'],['app','Приложение']].forEach(([id,lab])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.free='1';b.dataset.confSet=id;b.textContent=lab;b.onclick=()=>{setTab=id;try{sessionStorage.setItem('confSetTab',id);}catch(err){}paintSet();};nav.appendChild(b);});
  const body=document.createElement('div');body.className='conf-set-body';
  layout.appendChild(nav);layout.appendChild(body);set.appendChild(layout);
  function paintSet(){nav.querySelectorAll('[data-conf-set]').forEach(b=>b.classList.toggle('on',b.dataset.confSet===setTab));body.innerHTML='';
@@ -8991,9 +9080,21 @@ function conferencesView(){meetReminders();if(typeof sdocLoad==='function'&&!(ty
    const note=document.createElement('p');note.className='mnote';note.textContent=ML_REACTS.length+' реакций. Нажатие отправляет её, если комната открыта. В комнате тот же набор на кнопке смайла.';body.appendChild(note);
    const grid=document.createElement('div');grid.className='ml-reactgrid';grid.dataset.free='1';grid.innerHTML=mlReactButtons();
    grid.onclick=function(e){const b=e.target.closest('[data-react]');if(!b)return;mlSendReact(b.getAttribute('data-react'));};body.appendChild(grid);return;}
+  if(setTab==='avatar'){const grid=document.createElement('div');grid.className='ml-avgrid';grid.id='conf_set_av';grid.dataset.free='1';mlPaintAvGrid(grid);grid.onclick=mlAvGridClick;body.appendChild(grid);
+   const n=document.createElement('p');n.className='mnote';n.textContent='Аватар показывается в комнате, когда камера выключена. Свой файл .vrm выбирается в лобби или в настройках комнаты.';body.appendChild(n);return;}
+  if(setTab==='look'){const dark=(document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';
+   const dense=document.body.classList.contains('dense');
+   const tb=document.createElement('button');tb.type='button';tb.className='btn';tb.dataset.free='1';tb.textContent='Тема: '+(dark?'тёмная':'светлая');tb.onclick=()=>{document.getElementById('themebtn').click();try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','look');}catch(e){}views();activate('conferences');};body.appendChild(tb);
+   const db=document.createElement('button');db.type='button';db.className='btn';db.dataset.free='1';db.style.marginLeft='8px';db.textContent='Плотность: '+(dense?'компактно':'комфортно');db.onclick=()=>{document.getElementById('densbtn').click();try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','look');}catch(e){}views();activate('conferences');};body.appendChild(db);
+   const n=document.createElement('p');n.className='mnote';n.textContent='Тема и плотность действуют на всё приложение, включая лобби и комнату. Стартовая страница остаётся в профиле.';body.appendChild(n);return;}
   if(setTab==='app'){const st=document.createElement('p');st.className='mnote';st.id='pwa_status';st.textContent=pwaHint();body.appendChild(st);
    const ib=document.createElement('button');ib.type='button';ib.className='btn primary';ib.id='pwa_install';ib.dataset.free='1';ib.textContent=pwaStandalone()?'Уже установлено':'Установить приложение';ib.disabled=pwaStandalone();ib.onclick=()=>pwaInstall();body.appendChild(ib);
-   const n=document.createElement('p');n.className='mnote';n.textContent='На iPhone и iPad Safari не показывает кнопку установки: «Поделиться» → «На экран „Домой“». На телефоне в комнате экран не гаснет, кнопка у камеры переключает переднюю и заднюю камеру.';body.appendChild(n);pwaPaint();return;}
+   const nb=document.createElement('button');nb.type='button';nb.className='btn';nb.id='conf_notify';nb.dataset.free='1';nb.style.marginLeft='8px';
+   const perm=(window.Notification&&Notification.permission)||'unsupported';
+   nb.textContent=perm==='granted'?'Уведомления включены':(perm==='denied'?'Уведомления запрещены браузером':'Включить уведомления о встречах');
+   nb.disabled=perm==='granted'||perm==='denied'||perm==='unsupported';
+   nb.onclick=()=>{if(!window.Notification){toast('Этот браузер не показывает уведомления');return;}Notification.requestPermission().then(()=>{views();activate('conferences');}).catch(()=>{});};body.appendChild(nb);
+   const n=document.createElement('p');n.className='mnote';n.textContent='На iPhone и iPad Safari не показывает кнопку установки: «Поделиться» → «На экран „Домой“». На телефоне в комнате экран не гаснет, кнопка у камеры переключает переднюю и заднюю камеру. Напоминание о встрече приходит за час, если раздел открыт или разрешены уведомления браузера.';body.appendChild(n);pwaPaint();return;}
   const prev=document.createElement('div');prev.className='conf-bgprev';mlPaintBgPreview(prev);body.appendChild(prev);
   const grid=document.createElement('div');grid.className='ml-bggrid';grid.dataset.free='1';mlPaintBgGrid(grid,p.bg);grid.onclick=mlBgGridClick;body.appendChild(grid);
   const note=document.createElement('p');note.className='mnote';note.textContent='В комнате тот же список — «Ещё → Настройки → Фон на встрече».';body.appendChild(note);}
@@ -9823,13 +9924,17 @@ const NAV=[
  {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟'],['audit','Журнал событий','🧾']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.20.0';const APP_DATE='2026-12-25';
+const APP_VERSION='1.21.0';const APP_DATE='2026-12-25';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.21.0',date:'2026-12-25',items:[
+  'Конференции: сверху вход по ссылке или коду и создание комнаты. На карточке остаются «Присоединиться» и «Пригласить», остальное — в «Управление комнатой». Ближайшие встречи и история собраны отдельными списками.',
+  'Телефон: крупнее кнопки вкладок и настроек, настройки листаются лентой, уведомление не закрывает нижний край. В комнате ведущий видит выключение микрофонов, комнату ожидания и сессии, рядом памятка клавиш.',
+  'Настройки: вкладки «Аватар» и «Тема и вид». В «Приложении» можно включить уведомления браузера о встрече за час.']},
 {v:'1.20.0',date:'2026-12-25',items:[
   'Приложение: кнопка установки на компьютер и телефон. Chrome и Edge ставят отдельное окно; на iPhone — «На экран „Домой“». Кэш оболочки совпадает с версией.',
   'Телефон: в комнате экран не гаснет, кнопка у камеры переключает переднюю и заднюю камеру, шапка и панель учитывают вырез экрана.']},
@@ -10298,7 +10403,8 @@ function profileView(){const w=document.createElement('div');w.className='md-wra
   +`<label style="display:flex;gap:6px;margin:6px 0;align-items:center"><input type="checkbox" data-pf="camOn" data-free${pref.camOn?' checked':''}> Входить с камерой</label>`
   +`<label style="display:flex;gap:6px;margin:6px 0;align-items:center"><input type="checkbox" data-pf="mirror" data-free${pref.mirror?' checked':''}> Зеркальный предпросмотр</label>`
   +`<label style="display:flex;gap:6px;margin:6px 0;align-items:center"><input type="checkbox" data-pf="noise" data-free${pref.noise?' checked':''}> Шумоподавление</label>`
-  +`<p class="md-note">Микрофон, динамик, вид комнаты и остальные пункты — во вкладке «Настройки» раздела «Конференции». Сейчас фон: <b>${esc((mlBgCatalog().find(x=>x.k===pref.bg)||{}).label||pref.bg)}</b>.</p></div>`;
+  +`<p class="md-note">Микрофон, динамик, вид комнаты, фон, аватар и тема — во вкладке «Настройки» раздела «Конференции». Сейчас фон: <b>${esc((mlBgCatalog().find(x=>x.k===pref.bg)||{}).label||pref.bg)}</b>.</p>`
+  +`<p class="md-note"><button type="button" class="btn" data-pf="goset" data-free>Открыть настройки конференций</button></p></div>`;
  const dense=document.body.classList.contains('dense'),dark=(document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark',sv=startViewId();
  h+=`<div class="card"><div class="md-h">Настройки</div><div class="pf-set">`
   +`<button class="btn" data-pf="theme">◐ Тема: ${dark?'тёмная':'светлая'}</button><button class="btn" data-pf="dense">▤ Плотность: ${dense?'компактно':'комфортно'}</button>`
@@ -10341,6 +10447,7 @@ document.addEventListener('click',e=>{
  else if(k==='avpick'){const f=document.querySelector('#prof_root [data-pf=avfile]');if(f)f.click();}
  else if(k==='avclear'){const o=avGet();delete o.img;avSet(o);profRefresh();}
  else if(k==='goconf')activate('conferences');
+ else if(k==='goset'){try{sessionStorage.setItem('confHubTab','settings');}catch(e){}activate('conferences');}
  else if(k==='pw')profPassword();else if(k==='logout')serverLogout();
 });
 /* ---------- Ленивая отрисовка разделов: views() строит только открытый раздел ----------
@@ -10419,7 +10526,8 @@ function pwaBoot(){window.addEventListener('beforeinstallprompt',e=>{e.preventDe
  if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   navigator.serviceWorker.register('sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;
    w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('Доступна новая версия. Обновите страницу.',8000);});});}).catch(()=>{});}
- try{window.pwaInstallState=function(){return {standalone:pwaStandalone(),ios:pwaIos(),canPrompt:!!PWA_EVT,hint:pwaHint()};};}catch(e){}}
+ try{window.pwaInstallState=function(){return {standalone:pwaStandalone(),ios:pwaIos(),canPrompt:!!PWA_EVT,hint:pwaHint()};};}catch(e){}
+ try{setInterval(()=>{if(document.visibilityState==='visible'&&typeof meetReminders==='function')meetReminders();},60000);}catch(e){}}
 pwaBoot();
 try{const mq=window.matchMedia('(max-width:720px), (pointer:coarse)');const on=()=>mlCamFlipPaint();
  if(mq.addEventListener)mq.addEventListener('change',on);else if(mq.addListener)mq.addListener(on);
@@ -10454,7 +10562,10 @@ function loginOfflineAllowed(host){
 }
 function syncLoginOfflineButton(){
  const b=document.getElementById('lg_offline');
- if(b)b.hidden=!loginOfflineAllowed();
+ const hint=document.getElementById('lg_offline_hint');
+ const on=loginOfflineAllowed();
+ if(b)b.hidden=!on;
+ if(hint)hint.hidden=!on;
 }
 function openLogin(){const m=document.getElementById('loginmodal');const e=document.getElementById('lg_err');e.style.display='none';document.getElementById('lg_pass').value='';
  showLoginPane(false);
@@ -11853,9 +11964,9 @@ startAnalytics();setInterval(startAnalytics,30000);
 })();
 /* ---------- guided tour (video-style walkthrough) ---------- */
 const TOUR=[
- {v:'conferences',h:'Конференции ВКС',p:'Отдельное приложение видеокомнат на http://localhost:8092. В меню «Конференции», «Доска», «Мой профиль» и «Справка». Администратор подтверждает заявки и ведёт список пользователей. В настройках — микрофон, динамик, вид комнаты и место записи.',d:8000},
+ {v:'conferences',h:'Конференции ВКС',p:'Отдельное приложение видеокомнат на http://localhost:8092. В меню «Конференции», «Доска», «Мой профиль» и «Справка». Сверху можно войти по ссылке или коду. Администратор подтверждает заявки и ведёт список пользователей.',d:8000},
  {v:'board',h:'Доска',p:'Бесконечный холст команды: стикеры, шаблоны, схемы и совместная работа. Из комнаты открывается доска этой встречи.',d:9000},
- {v:'conferences',h:'Комнаты',p:'Сохранённые и мгновенные комнаты. Расписание, приглашение, история, транскрипт, протокол и записи. «Присоединиться», «Войти как гость» или гостевая ссылка.',d:10000},
+ {v:'conferences',h:'Комнаты',p:'Свои сохранённые и мгновенные комнаты. На карточке «Присоединиться» и «Пригласить»; гость, расписание, итоги и политики — в «Управление комнатой». Ближайшие встречи и история собраны отдельными списками.',d:10000},
  {v:'profile',h:'Мой профиль',p:'Аватар, мои комнаты, настройки встречи, тема, плотность, стартовая страница и смена пароля.',d:9000},
  {v:'regs',h:'Заявки на регистрацию',p:'Администратор видит заявки с окна входа: имя, почта и логин. Можно выбрать роль и подтвердить вход или отклонить заявку.',d:8000},
  {v:'users',shot:'users',h:'Пользователи',p:'Администратор видит зарегистрированные учётки и меняет общую роль, вход и пароль. Заявки остаются в соседнем разделе.',d:8000},
