@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'regs', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.17.3', r['ver']
+            assert r['ver'] == '1.17.4', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             page.evaluate("()=>{setPerm('admin');applyPerms();}")
@@ -522,21 +522,30 @@ def main():
 
         # ---- 10. Support section (docs, no admin guide) ----
         def t_support():
-            page.evaluate("()=>activate('support')"); page.wait_for_timeout(150)
+            page.evaluate("()=>{setPerm('editor');applyPerms();views();activate('support')}"); page.wait_for_timeout(150)
             r = page.evaluate("""()=>{const c=[...document.querySelectorAll('#v_support .sup-card')];
               const titles=c.map(x=>x.querySelector('.sup-t').textContent);
-              const need=['Быстрый старт','Руководство пользователя','Иллюстрированное','Runbook','Матрица ролей','API-справочник','Release Notes','Презентация'];
+              const need=['Быстрый старт','Руководство пользователя','Иллюстрированное','Release Notes','Презентация'];
+              const adminOnly=['Инструкция по развёртыванию','Runbook','Матрица ролей','API-справочник'];
               const hit=need.filter(n=>titles.some(t=>t&&t.indexOf(n)>=0));
+              const leaked=adminOnly.filter(n=>titles.some(t=>t&&t.indexOf(n)>=0));
               const streams=titles.some(t=>/стрим/i.test(t||''))||SUPPORT_DOCS.some(x=>/Управление_стримами/.test(x.f||''));
-              return {titles,hit,n:titles.length,
-                      hasAdmin:titles.some(t=>/администратор/i.test(t||'')),
+              return {titles,hit,leaked,n:titles.length,
+                      hasAdmin:titles.some(t=>/руководство администратора/i.test(t||'')),
                       streams, kit:SUPPORT_DOCS.length,
                       names:SUPPORT_DOCS.map(x=>x.f)};}""")
-            assert r['n'] >= 10 and r['kit'] >= 10, 'Support kit incomplete: ' + str(r)
-            assert len(r['hit']) >= 8, 'Support missing kit cards: ' + str(r)
+            assert r['kit'] >= 10, 'Support kit incomplete: ' + str(r)
+            assert len(r['hit']) >= 5, 'Support missing public kit cards: ' + str(r)
+            assert not r['leaked'], 'Admin Support cards must stay hidden for editor: ' + str(r)
             assert not r['hasAdmin'], 'Admin guide must NOT be in Support'
             assert not r['streams'], 'Support must not list streams leftovers: ' + str(r.get('names'))
-        case('support: documents listed, admin guide excluded', t_support)
+            page.evaluate("()=>{setPerm('admin');applyPerms();views();activate('support')}"); page.wait_for_timeout(150)
+            admin = page.evaluate("""()=>{const titles=[...document.querySelectorAll('#v_support .sup-card .sup-t')].map(x=>x.textContent);
+              const adminOnly=['Инструкция по развёртыванию','Runbook','Матрица ролей','API-справочник'];
+              return {titles, hit:adminOnly.filter(n=>titles.some(t=>t&&t.indexOf(n)>=0))};}""")
+            assert len(admin['hit']) == 4, 'Admin must see deployment, runbook, roles and API cards: ' + str(admin)
+            page.evaluate("()=>{setPerm('viewer');applyPerms();views();activate('conferences');}")
+        case('support: documents listed, admin cards only for admin', t_support)
 
         def t_help_faq():
             r = page.evaluate("""()=>{
