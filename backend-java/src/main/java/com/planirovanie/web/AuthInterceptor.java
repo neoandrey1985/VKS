@@ -20,7 +20,7 @@ import java.util.Optional;
  * Enforces authentication and role-based authorization on every /api request:
  *   - public: login, register, health, CORS preflight, and the HEAD probe on /api/state;
  *   - reads (GET): any authenticated user (VIEWER+);
- *   - writes (POST/PUT/DELETE/PATCH): EDITOR or ADMIN;
+ *   - writes (POST/PUT/DELETE/PATCH): EDITOR or ADMIN, except a signed-in user may write their own meeting rooms;
  *   - /api/auth/me, /api/auth/me/password: any authenticated user (own profile only);
  *   - /api/auth/users**: ADMIN only;
  *   - /api/org: reads — any signed-in user, mutations — ADMIN only (stream documents: stream role);
@@ -115,7 +115,11 @@ public class AuthInterceptor implements HandlerInterceptor {
         String role = org.effectiveRole(s, team.get());
         if (role == null) return deny(res, 403, "forbidden");
         boolean writing = !("GET".equals(method) || "HEAD".equals(method));
-        if (writing && !OrgService.canWrite(role)) return deny(res, 403, "forbidden");
+        String path = req.getRequestURI();
+        // Any signed-in member may host a meeting: own rooms, recording, notes, transcript, protocol.
+        if (writing && !OrgService.canWrite(role) && !path.contains("/api/meetings")) {
+            return deny(res, 403, "forbidden");
+        }
         req.setAttribute("team", team.get().id);
         req.setAttribute("teamRole", role);
         req.setAttribute("teamStreamId", team.get().streamId);
