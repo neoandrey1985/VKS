@@ -1323,6 +1323,7 @@ body.ro .depc button,body.ro .depm select{display:none}
     <div class="ml-avgrid" id="ml_lobby_av" data-free></div>
     <p class="mnote" style="margin:0">Свой файл .vrm хранится только в этом браузере. Камера нужна, чтобы персонаж повторял лицо.</p>
     <label>Камера <select id="ml_pref_camid" data-free></select></label>
+    <button type="button" class="btn" id="ml_lobby_flip" data-free hidden>Сменить камеру</button>
     <label>Микрофон <select id="ml_pref_micid" data-free></select></label>
     <label>Динамик <select id="ml_pref_spkid" data-free></select></label>
     <button type="button" class="btn" id="ml_test_spk" data-free>Тест динамика</button>
@@ -7519,8 +7520,12 @@ function mlMicOpts(){const pref=meetPrefs();const o={echoCancellation:true,noise
  if(pref.noise&&navigator.mediaDevices&&navigator.mediaDevices.getSupportedConstraints){const sc=navigator.mediaDevices.getSupportedConstraints();if(sc.voiceIsolation)o.voiceIsolation=true;}
  if(pref.micId)o.deviceId=pref.micId;return o;}
 function mlCamOpts(){const pref=meetPrefs();if(pref.camId)return {deviceId:pref.camId};if(pref.facing==='environment'||pref.facing==='user')return {facingMode:pref.facing};return undefined;}
-function mlCamFlipPaint(){const b=document.getElementById('ml_cam_flip');if(!b)return;let phone=false;try{phone=window.matchMedia('(max-width:720px), (pointer:coarse)').matches;}catch(e){}
- b.hidden=!phone;const back=meetPrefs().facing==='environment';b.classList.toggle('on',back);b.setAttribute('aria-pressed',back?'true':'false');b.title=back?'Передняя камера':'Задняя камера';}
+function mlCamFlipPaint(){let phone=false;try{phone=window.matchMedia('(max-width:720px), (pointer:coarse)').matches;}catch(e){}
+ const back=meetPrefs().facing==='environment';
+ ['ml_cam_flip','ml_lobby_flip'].forEach(id=>{const b=document.getElementById(id);if(!b)return;
+  b.hidden=!phone;b.classList.toggle('on',back);b.setAttribute('aria-pressed',back?'true':'false');
+  if(id==='ml_cam_flip')b.title=back?'Передняя камера':'Задняя камера';
+  else b.textContent=back?'Передняя камера':'Задняя камера';});}
 async function mlFlipCam(){const pref=meetPrefs();pref.camId='';pref.facing=pref.facing==='environment'?'user':'environment';pref.mirror=pref.facing!=='environment';save();mlCamFlipPaint();
  const p=LIVE.room&&LIVE.room.localParticipant;
  if(p){try{await p.setCameraEnabled(true,mlCamOpts());await mlApplyLookTrack();}catch(e){toast('Не удалось переключить камеру');}}
@@ -8745,6 +8750,7 @@ document.getElementById('ml_cam').onclick=async()=>{const p=LIVE.room&&LIVE.room
 document.getElementById('ml_mic_menu').onclick=()=>{mlOpenDevPop('mic');};
 document.getElementById('ml_cam_menu').onclick=()=>{mlOpenDevPop('cam');};
 document.getElementById('ml_cam_flip').onclick=()=>{mlFlipCam();};
+document.getElementById('ml_lobby_flip').onclick=()=>{mlFlipCam();};
 document.getElementById('ml_devpop_sel').onchange=async e=>{const kind=document.getElementById('ml_devpop').dataset.kind;const v=e.target.value||'';
  if(kind==='cam'){meetPrefs().camId=v;save();const p=LIVE.room&&LIVE.room.localParticipant;if(p){try{await p.setCameraEnabled(true,mlCamOpts());await mlApplyLookTrack();}catch(err){}}else mlPreview();}
  if(kind==='mic'){meetPrefs().micId=v;save();const p=LIVE.room&&LIVE.room.localParticipant;if(p){try{await p.setMicrophoneEnabled(true,mlMicOpts());}catch(err){}}else mlPreview();}
@@ -8895,7 +8901,7 @@ function conferencesView(){meetReminders();if(typeof sdocLoad==='function'&&!(ty
  const roomsPane=document.createElement('div');roomsPane.className='conf-pane';roomsPane.dataset.confPane='rooms';
  const pwaBan=document.createElement('div');pwaBan.id='pwa_banner';pwaBan.className='pwa-banner card';
  pwaBan.innerHTML='<p>Установите «Конференции ВКС» на этот компьютер или телефон: отдельное окно, иконка на экране.</p><button type="button" class="btn primary" id="pwa_banner_go" data-free>Установить</button><button type="button" class="btn" id="pwa_banner_hide" data-free>Позже</button>';
- pwaBan.querySelector('#pwa_banner_go').onclick=()=>{try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','app');}catch(e){}pwaInstall();};
+ pwaBan.querySelector('#pwa_banner_go').onclick=()=>{try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','app');}catch(e){}views();activate('conferences');pwaInstall();};
  pwaBan.querySelector('#pwa_banner_hide').onclick=()=>{lsSetS('pwa_banner_hide','1');pwaPaint();};
  roomsPane.appendChild(pwaBan);
  const settingsPane=document.createElement('div');settingsPane.className='conf-pane';settingsPane.dataset.confPane='settings';

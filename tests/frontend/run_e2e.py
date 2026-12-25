@@ -1099,6 +1099,11 @@ def main():
             assert 'Chrome' in ui['hint'] or 'Домой' in ui['hint'] or 'установ' in ui['hint'].lower(), ui
             assert ui['faq'] and ('Приложение' in ui['ask'] or 'Домой' in ui['ask'] or 'установ' in ui['ask'].lower()), ui
             assert ui['flip'] and ui['wake'] and ui['facing'] in ('user', 'environment'), ui
+            assert page.evaluate("()=>!!document.getElementById('ml_lobby_flip')"), 'lobby camera flip button'
+            page.evaluate("""()=>{try{localStorage.removeItem('pwa_banner_hide');sessionStorage.setItem('confHubTab','rooms');}catch(e){}views();activate('conferences');}""")
+            page.click('#pwa_banner_go')
+            opened = page.evaluate("()=>!!document.getElementById('pwa_install') && !document.querySelector('[data-conf-pane=settings]').hidden")
+            assert opened, 'install banner opens the application settings tab'
             prev = page.viewport_size
             page.set_viewport_size({'width': 390, 'height': 844})
             phone = page.evaluate("""()=>{
