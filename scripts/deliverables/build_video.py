@@ -31,7 +31,7 @@ STREAM_VIEWS = {"org", "stream", "features", "streampi", "roam", "sos", "sysdemo
 SCENES = {
  "conferences": """()=>{setPerm('editor');if(typeof updateRoleBtn==='function')updateRoleBtn();applyPerms();
   ST.rooms=[{id:'cplan01',title:'Планёрка команды',mode:'saved',host:'Анна',sprint:0,allowRec:true,recShare:true,wait:false,exp:0,rec:[]}];
-  try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','reacts');}catch(e){}
+  try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','sound');}catch(e){}
   views();activate('conferences');}""",
  "board": """()=>{setPerm('editor');applyPerms();views();activate('board');
   ST.board.items=[];ST.board.session={};brdHistReset();const c=brdCam();c.x=0;c.y=0;c.z=1;brdInsertTemplate('ssc');

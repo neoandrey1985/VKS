@@ -122,6 +122,16 @@ SHOTS = {
         "const side=document.getElementById('ml_side');if(side)side.hidden=false;"
         "mlAgendaPaint();mlStagePaint();mlLayout();}"
     ],
+    "conf_sound": [
+        "async()=>{setPerm('editor');applyPerms();updateRoleBtn();activate('conferences');"
+        "const hub=document.querySelector('#v_conferences [data-conf-tab=\"settings\"]');"
+        "if(hub)hub.click();"
+        "const tab=document.querySelector('#v_conferences [data-conf-set=\"sound\"]');"
+        "if(tab)tab.click();window.scrollTo(0,0);"
+        "await new Promise(r=>setTimeout(r,500));"
+        "const body=document.querySelector('#v_conferences .conf-set-body');"
+        "if(body){body.scrollIntoView({block:'start'});window.scrollBy(0,-80);}}"
+    ],
     "conf_rights": [
         "async()=>{setPerm('editor');applyPerms();updateRoleBtn();activate('conferences');"
         "const tab=document.querySelector('#v_conferences [data-conf-set=\"rights\"]');"
