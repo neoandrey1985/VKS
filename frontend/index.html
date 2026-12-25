@@ -1229,7 +1229,7 @@ body.ro .depc button,body.ro .depm select{display:none}
   <label>Пользователь или почта</label><input id="lg_user" type="text" autocomplete="username">
   <label>Пароль</label><input id="lg_pass" type="password" autocomplete="current-password">
   <p class="mnote" id="lg_err" style="color:var(--crit);display:none"></p>
-  <div class="mrow"><button class="btn" id="lg_offline">Продолжить офлайн</button><button class="btn" id="lg_spnego" style="display:none" title="Integrated Windows Auth (Kerberos/SPNEGO)">Войти через Windows</button><button class="btn" id="lg_to_reg">Зарегистрироваться</button><button class="btn primary" id="lg_submit">Войти</button></div>
+  <div class="mrow"><button class="btn" id="lg_offline" hidden>Продолжить офлайн</button><button class="btn" id="lg_spnego" style="display:none" title="Integrated Windows Auth (Kerberos/SPNEGO)">Войти через Windows</button><button class="btn" id="lg_to_reg">Зарегистрироваться</button><button class="btn primary" id="lg_submit">Войти</button></div>
  </div>
  <div id="rg_pane" hidden>
   <h3>Регистрация</h3>
@@ -2720,6 +2720,7 @@ function vksFaqSeed(){return [
   {id:'Q-07',category:'Вход и профиль',q:'Где сменить аватар, тему и пароль?',a:'«Аккаунт → Мой профиль»: аватар, мои комнаты, настройки встречи, тема, плотность, стартовая страница и пароль. Тема также переключается кнопкой ◐ в шапке и применяется к лобби и комнате.'},
   {id:'Q-08',category:'Вход и профиль',q:'Чем отличаются роли Просмотр, Редактор и Администратор?',a:'Просмотр — чтение. Редактор создаёт комнаты и ведёт встречу. Администратор — полный доступ, включая пользователей.'},
   {id:'Q-08a',category:'Вход и профиль',q:'Как зарегистрироваться?',a:'На окне входа нажмите «Зарегистрироваться», укажите имя, почту и пароль. Заявка уходит администратору. Войти можно после подтверждения. Гость входит в комнату по имени, без учётной записи.'},
+  {id:'Q-08b',category:'Вход и профиль',q:'Где кнопка «Продолжить офлайн»?',a:'Только если приложение открыто с localhost. На сервере и с телефона вход идёт через учётную запись или гостевую ссылку.'},
   {id:'Q-09',category:'Интерфейс',q:'Как свернуть боковое меню?',a:'Кнопка-гамбургер (☰) в шапке сворачивает список разделов на компьютере; на телефоне она открывает выдвижное меню. Состояние запоминается.'},
   {id:'Q-10',category:'Интерфейс',q:'Где частые вопросы, документы и журнал событий?',a:'«Справка → FAQ» — ответы в приложении. «Справка → Support» — файлы для скачивания. «Справка → Журнал событий» — история изменений; полный журнал сервера видит администратор.'},
   {id:'Q-11',category:'Интерфейс',q:'Следуют ли лобби и комната теме приложения?',a:'Да. Кнопка ◐ в шапке и в окне встречи переключает светлую и тёмную тему. Сцена с видео остаётся тёмной.'},
@@ -9670,13 +9671,15 @@ const NAV=[
  {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟'],['audit','Журнал событий','🧾']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.16.0';const APP_DATE='2026-12-25';
+const APP_VERSION='1.16.1';const APP_DATE='2026-12-25';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.16.1',date:'2026-12-25',items:[
+  'Вход: кнопка «Продолжить офлайн» остаётся только на localhost. На сервере и с телефона её нет.']},
 {v:'1.16.0',date:'2026-12-25',items:[
   'Вход: регистрация по имени, почте и паролю. Заявка ждёт подтверждения администратора, затем можно войти. Гостевой вход в комнату без изменений.']},
 {v:'1.15.0',date:'2026-12-25',items:[
@@ -10231,8 +10234,17 @@ function showLoginPane(reg){
  const err=document.getElementById(reg?'rg_err':'lg_err'); if(err)err.style.display='none';
  const ok=document.getElementById('rg_ok'); if(ok)ok.style.display='none';
 }
+function loginOfflineAllowed(host){
+ const h=String(host==null?location.hostname:host).toLowerCase();
+ return h==='localhost'||h==='127.0.0.1'||h==='::1'||h==='[::1]';
+}
+function syncLoginOfflineButton(){
+ const b=document.getElementById('lg_offline');
+ if(b)b.hidden=!loginOfflineAllowed();
+}
 function openLogin(){const m=document.getElementById('loginmodal');const e=document.getElementById('lg_err');e.style.display='none';document.getElementById('lg_pass').value='';
  showLoginPane(false);
+ syncLoginOfflineButton();
  refreshAuthProviders().then(p=>{
   const note=document.getElementById('lg_note');const sp=document.getElementById('lg_spnego');
   if(sp)sp.style.display=p.kerberos?'':'none';
@@ -10289,7 +10301,7 @@ document.getElementById('lg_spnego').onclick=async()=>{
  catch(err){const e=document.getElementById('lg_err');e.textContent=err;e.style.display='block';}
 };
 document.getElementById('lg_pass').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('lg_submit').click();});
-document.getElementById('lg_offline').onclick=()=>{closeLogin();AUTH.mode='local';updateRoleBtn();setSt('⚪ офлайн (локально)','p-neut');toast('Работаем офлайн — данные хранятся локально');};
+document.getElementById('lg_offline').onclick=()=>{if(!loginOfflineAllowed())return;closeLogin();AUTH.mode='local';updateRoleBtn();setSt('⚪ офлайн (локально)','p-neut');toast('Работаем офлайн — данные хранятся локально');};
 document.getElementById('lg_to_reg').onclick=()=>{showLoginPane(true);setTimeout(()=>document.getElementById('rg_name').focus(),40);};
 document.getElementById('rg_back').onclick=()=>{showLoginPane(false);setTimeout(()=>document.getElementById('lg_user').focus(),40);};
 document.getElementById('rg_submit').onclick=async()=>{

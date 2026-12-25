@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.16.0', r['ver']
+            assert r['ver'] == '1.16.1', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -1196,6 +1196,22 @@ def main():
             assert r.get('open') and r.get('name') and r.get('email') and r.get('pass') and r.get('pass2') and r.get('submit') and r.get('back'), 'register form missing: ' + str(r)
             assert 'почт' in (r.get('loginLabel') or '').lower(), 'login label should mention email: ' + str(r)
         case('auth: sign-in offers registration with name, email and password', t_register_form)
+
+        def t_offline_button_localhost_only():
+            r = page.evaluate("""()=>{
+              openLogin();
+              const b=document.getElementById('lg_offline');
+              const out={
+                fn:typeof loginOfflineAllowed==='function',
+                local:loginOfflineAllowed('localhost') && loginOfflineAllowed('127.0.0.1'),
+                remote:!loginOfflineAllowed('31.207.77.78') && !loginOfflineAllowed('example.com'),
+                shown:!!b && !b.hidden && loginOfflineAllowed()
+              };
+              closeLogin();
+              return out;
+            }""")
+            assert r.get('fn') and r.get('local') and r.get('remote') and r.get('shown'), 'offline button visibility: ' + str(r)
+        case('auth: offline continue is shown only on localhost', t_offline_button_localhost_only)
 
         # ---- 11. Excel export produces a valid workbook ----
         def t_xlsx():
