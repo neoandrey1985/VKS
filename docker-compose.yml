@@ -97,10 +97,18 @@ services:
       # Analytics data endpoints require the same bearer session token as the Java API.
       ANALYTICS_AUTH_ENABLED: ${ANALYTICS_AUTH_ENABLED:-true}
       ANALYTICS_CORS_ORIGINS: ${APP_ALLOWED_ORIGINS:-*}
+      ASR_ENGINE: ${ASR_ENGINE:-gigaam}
+      GIGAAM_MODEL: ${GIGAAM_MODEL:-gigaam-v3-e2e-ctc}
+      GIGAAM_QUANT: ${GIGAAM_QUANT:-int8}
       WHISPER_MODEL: ${WHISPER_MODEL:-base}
       WHISPER_CACHE: /data/whisper
       WHISPER_DEVICE: cpu
       WHISPER_COMPUTE: int8
+      LLM_PROVIDER: ${LLM_PROVIDER:-yandex}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_FOLDER_ID: ${LLM_FOLDER_ID:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
     depends_on:
       db:
         condition: service_healthy

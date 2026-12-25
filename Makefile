@@ -45,6 +45,7 @@ test-python:
 	python analytics-python/tests/test_compute.py
 	python analytics-python/tests/test_org.py
 	python analytics-python/tests/test_transcribe.py
+	python analytics-python/tests/test_protocol.py
 
 test-frontend:
 	python tests/frontend/run_e2e.py

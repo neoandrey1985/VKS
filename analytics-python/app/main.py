@@ -15,6 +15,7 @@ from sqlalchemy import text
 
 from . import db
 from . import compute as C
+from . import protocol as P
 from . import transcribe as T
 
 AUTH_ENABLED = os.getenv("ANALYTICS_AUTH_ENABLED", "true").lower() in ("1", "true", "yes", "on")
@@ -108,3 +109,20 @@ async def transcribe_meeting(request: Request, user=Depends(require_auth)):
     except T.ModelUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     return {"segments": segments, "model": T.model_name()}
+
+
+@app.post("/analytics/protocol")
+async def protocol_meeting(request: Request, user=Depends(require_auth)):
+    """Protocol from the transcript. Cloud model sees text only, and only when a key is set."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="json")
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="json")
+    title = str(body.get("title") or "")[:200]
+    transcript = str(body.get("transcript") or "")
+    draft = str(body.get("draft") or "")
+    if len(transcript) > 400_000 or len(draft) > 80_000:
+        raise HTTPException(status_code=413, detail="too_large")
+    return P.generate(title, transcript, draft)
