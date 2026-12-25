@@ -43,11 +43,13 @@ SHOTS = {
     "conferences": [
         "()=>{setPerm('editor');applyPerms();updateRoleBtn();"
         "try{localStorage.removeItem('pwa_banner_hide');sessionStorage.setItem('confHubTab','rooms');}catch(e){}"
+        "const soon=new Date(Date.now()+40*60*1000);const pad=n=>String(n).padStart(2,'0');"
+        "const at=soon.getFullYear()+'-'+pad(soon.getMonth()+1)+'-'+pad(soon.getDate())+'T'+pad(soon.getHours())+':'+pad(soon.getMinutes());"
         "ST.rooms=[{id:'cplan01',title:'Планёрка команды',mode:'saved',host:'admin',agendaMode:'manual',agenda:['Открыть встречу','Решения'],"
-        "schedule:{at:'2026-12-22T10:00',who:'Анна, Борис',note:'Итоги спринта'},"
+        "schedule:{at:at,who:'Анна, Борис',note:'Итоги спринта'},"
         "protocol:[{at:Date.parse('2026-12-21T09:00:00'),sprint:0,title:'Планёрка команды',durationSec:1500,who:['Анна','Борис'],polls:['Закрыть итоги спринта'],actions:['Анна готовит отчёт'],rec:'',transcript:[{who:'Анна',text:'Открываем планёрку'}],summary:'Договорились закрыть итоги спринта.'}],"
         "chat:[{sprint:0,lines:[{name:'Анна',text:'Спасибо'}]}],rec:[{sprint:0,url:'api/meetings/recordings/demo.webm'}]}];"
-        "views();activate('conferences');const life=document.querySelector('.conf-life');if(life){life.open=true;life.scrollIntoView({block:'start'});window.scrollBy(0,-72);}}"
+        "views();activate('conferences');window.scrollTo(0,0);}"
     ],
     "board": [
         "()=>{setPerm('editor');applyPerms();updateRoleBtn();views();activate('board');window.scrollTo(0,0);}"
@@ -125,8 +127,9 @@ SHOTS = {
         "ST.rooms=[{id:'cplan01',title:'Планёрка команды',mode:'saved',host:'admin',agendaMode:'manual',agenda:['Открыть встречу','Решения','Следующие шаги']}];"
         "const m=document.getElementById('meetlive');"
         "document.getElementById('ml_title').textContent='Планёрка команды';"
-        "LIVE.ritual='cplan01';LIVE.joinedAt=Date.now()-125000;LIVE.agendaIdx=0;LIVE.hideSelf=false;LIVE.canAdmin=true;"
+        "LIVE.ritual='cplan01';LIVE.joinedAt=Date.now()-125000;LIVE.agendaIdx=0;LIVE.hideSelf=false;LIVE.canAdmin=true;LIVE.room={localParticipant:{identity:'me'}};"
         "mlLobby(false);m.classList.add('open');if(typeof mlWinSet==='function')mlWinSet('max');"
+        "if(typeof mlHostBarPaint==='function')mlHostBarPaint();"
         "const chat=document.getElementById('ml_chat');if(chat)chat.hidden=false;"
         "const cin=document.getElementById('ml_chat_in');if(cin)cin.placeholder='Сообщение… · @ассистент · /ai';"
         "const grid=document.getElementById('ml_grid');if(grid){grid.innerHTML='';"
