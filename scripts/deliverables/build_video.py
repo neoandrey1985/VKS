@@ -29,6 +29,12 @@ STREAM_VIEWS = {"org", "stream", "features", "streampi", "roam", "sos", "sysdemo
 
 # Демо-сцены для шагов TOUR с полем shot (встроенный тур их не строит — он не меняет доску пользователя).
 SCENES = {
+ "regs": """()=>{setPerm('admin');if(typeof updateRoleBtn==='function')updateRoleBtn();applyPerms();
+  AUTH.mode='server';AUTH.token='demo';
+  window.fetch=async(url)=>{const u=String(url);
+   if(u.indexOf('/users')>=0)return {ok:true,json:async()=>[{username:'anna@example.com',name:'Анна',email:'anna@example.com',role:'VIEWER',active:false,pending:true}]};
+   return {ok:false,json:async()=>({})};};
+  views();activate('regs');}""",
  "conferences": """()=>{setPerm('editor');if(typeof updateRoleBtn==='function')updateRoleBtn();applyPerms();
   ST.rooms=[{id:'cplan01',title:'Планёрка команды',mode:'saved',host:'Анна',sprint:0,allowRec:true,recShare:true,wait:false,exp:0,rec:[]}];
   try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','sound');}catch(e){}
