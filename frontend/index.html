@@ -10421,6 +10421,9 @@ function pwaBoot(){window.addEventListener('beforeinstallprompt',e=>{e.preventDe
    w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('Доступна новая версия. Обновите страницу.',8000);});});}).catch(()=>{});}
  try{window.pwaInstallState=function(){return {standalone:pwaStandalone(),ios:pwaIos(),canPrompt:!!PWA_EVT,hint:pwaHint()};};}catch(e){}}
 pwaBoot();
+try{const mq=window.matchMedia('(max-width:720px), (pointer:coarse)');const on=()=>mlCamFlipPaint();
+ if(mq.addEventListener)mq.addEventListener('change',on);else if(mq.addListener)mq.addListener(on);
+ window.addEventListener('resize',()=>{clearTimeout(window.__flipT);window.__flipT=setTimeout(mlCamFlipPaint,60);});}catch(e){}
 views();activate(startViewId());
 
 /* ---------- server authentication + multi-user sync ---------- */

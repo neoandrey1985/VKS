@@ -1106,8 +1106,8 @@ def main():
             assert opened, 'install banner opens the application settings tab'
             prev = page.viewport_size
             page.set_viewport_size({'width': 390, 'height': 844})
+            page.wait_for_function("()=>document.getElementById('ml_lobby_flip') && document.getElementById('ml_lobby_flip').hidden===false")
             phone = page.evaluate("""()=>{
-              mlCamFlipPaint();
               const flip=document.getElementById('ml_cam_flip');
               const meet=document.getElementById('meetlive');
               const was=meet.classList.contains('open');
