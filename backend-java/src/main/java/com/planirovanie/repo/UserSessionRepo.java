@@ -20,4 +20,8 @@ public interface UserSessionRepo extends JpaRepository<UserSession, String> {
     @Modifying
     @Query("delete from UserSession s where s.username = :username and s.token <> :token")
     int deleteOthers(@Param("username") String username, @Param("token") String token);
+
+    @Modifying(clearAutomatically = true)
+    @Query("update UserSession s set s.role = :role where s.username = :username")
+    int updateRoleByUsername(@Param("username") String username, @Param("role") String role);
 }

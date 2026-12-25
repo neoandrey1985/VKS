@@ -76,24 +76,26 @@ def main():
             })""")
             assert r['title'] == 'Конференции ВКС', r['title']
             assert 'Конференции ВКС' in r['brand'], r['brand']
-            assert r['ids'] == ['conferences', 'board', 'profile', 'regs', 'faq', 'support', 'audit'], r['ids']
+            assert r['ids'] == ['conferences', 'board', 'profile', 'regs', 'users', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.17.5', r['ver']
+            assert r['ver'] == '1.17.6', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             page.evaluate("()=>{setPerm('admin');applyPerms();}")
             pal_admin = page.evaluate("()=>palItems().map(x=>x.t)")
             assert 'Заявки на регистрацию' in pal_admin, pal_admin
+            assert 'Пользователи' in pal_admin, pal_admin
             page.evaluate("()=>{setPerm('viewer');applyPerms();}")
             pal_view = page.evaluate("()=>palItems().map(x=>x.t)")
             assert 'Заявки на регистрацию' not in pal_view, pal_view
+            assert 'Пользователи' not in pal_view, pal_view
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
             assert r['key'] == 'vksapp:t1', r['key']
         case('product: conferences app, help section, separate storage key', t_product)
 
         # ---- 1. smoke: EVERY NAV section renders (auto-discovered) ----
         sections = page.evaluate("()=>NAV.flatMap(g=>g.items.map(i=>i[0]))")
-        assert sections == ['conferences', 'board', 'profile', 'regs', 'faq', 'support', 'audit'], 'menu is conferences, board, profile, regs, faq, support, audit: ' + str(sections)
+        assert sections == ['conferences', 'board', 'profile', 'regs', 'users', 'faq', 'support', 'audit'], 'menu is conferences, board, profile, regs, users, faq, support, audit: ' + str(sections)
         print(f'  (auto-discovered {len(sections)} sections)')
         for sid in sections:
             def t_sec(sid=sid):
@@ -1387,6 +1389,49 @@ def main():
             assert r['approve'] and r['reject'] and r['hasName'] and r['title'], 'admin request list missing: ' + str(r)
         case('auth: admin menu lists registration requests for approval', t_admin_reg_menu)
 
+        def t_admin_users_menu():
+            r = page.evaluate("""async()=>{
+              const labels=()=>[...document.querySelectorAll('#nav .nav-lbl')].map(x=>x.textContent);
+              setPerm('viewer');applyPerms();
+              const hidden=labels().indexOf('Пользователи')<0;
+              const menuHidden=!!document.getElementById('usersbtn') && document.getElementById('usersbtn').hidden;
+              setPerm('admin');applyPerms();
+              NAVS.mode='compact';buildNav();
+              const shown=labels().indexOf('Пользователи')>=0;
+              const menuShown=!!document.getElementById('usersbtn') && !document.getElementById('usersbtn').hidden;
+              AUTH.mode='server';AUTH.token='demo';
+              const orig=window.fetch;
+              let putBody=null;
+              window.fetch=async(url,opt)=>{
+                const u=String(url);
+                if(u.indexOf('/users')>=0 && (!opt||!opt.method||opt.method==='GET'))
+                  return {ok:true,json:async()=>[
+                    {username:'admin',name:'Администратор',email:'',role:'ADMIN',active:true,pending:false},
+                    {username:'anna@example.com',name:'Анна',email:'anna@example.com',role:'EDITOR',active:true,pending:false}
+                  ]};
+                if(u.indexOf('/users/')>=0 && opt && opt.method==='PUT'){
+                  putBody=JSON.parse(opt.body||'{}');
+                  return {ok:true,json:async()=>({})};
+                }
+                return orig(url,opt);
+              };
+              views();activate('users');
+              await new Promise(res=>setTimeout(res,80));
+              const html=(document.getElementById('v_users')||{}).innerHTML||'';
+              const sel=document.querySelector('#users_table tr[data-u="anna@example.com"] select[data-act="role"]');
+              if(sel){sel.value='VIEWER';sel.dispatchEvent(new Event('change',{bubbles:true}));}
+              await new Promise(res=>setTimeout(res,80));
+              window.fetch=orig;
+              AUTH.mode='local';AUTH.token='';
+              setPerm('viewer');applyPerms();activate('conferences');
+              return {hidden, menuHidden, shown, menuShown, hasAnna:html.indexOf('Анна')>=0, title:/Пользователи/.test(html), role:!!sel, putRole:putBody&&putBody.role};
+            }""")
+            assert r['hidden'] and r['menuHidden'], 'non-admin must not see users: ' + str(r)
+            assert r['shown'] and r['menuShown'], 'admin must see users in the menu: ' + str(r)
+            assert r['hasAnna'] and r['title'] and r['role'], 'admin user list missing: ' + str(r)
+            assert r['putRole'] == 'VIEWER', 'admin must be able to change a registered role: ' + str(r)
+        case('auth: admin menu lists registered users and edits role', t_admin_users_menu)
+
         def t_offline_button_localhost_only():
             r = page.evaluate("""()=>{
               openLogin();
@@ -1631,7 +1676,7 @@ def main():
               ok('deps',typeof depConflictList==='function'&&typeof releaseComp==='function'&&typeof scInRange==='function','deps/releases');
               activate('dash');
               return {n:ids.length,fail};}""")
-            assert r['n'] == 7, 'NAV should be conferences, board, profile, regs, faq, support, audit: ' + str(r['n'])
+            assert r['n'] == 8, 'NAV should be conferences, board, profile, regs, users, faq, support, audit: ' + str(r['n'])
             assert not r['fail'], 'behavioral gaps: ' + ' | '.join(r['fail'][:12])
         case('nav: behavioral checks for every NAV section + automations', t_nav_behavioral)
 
@@ -2814,7 +2859,7 @@ def main():
             assert r['lazyBefore'] > 0 and r['lazyAfter'] == 0, 'hidden sections must build on open: ' + str(r)
             assert r['allTitles'], 'every section keeps its title (assistant/search) without being built'
             assert r['covered'], 'every NAV section must be reachable from the compact menu'
-            assert r['entries'] == 5, 'compact menu should list conferences, board, profile, requests and help, got ' + str(r['entries'])
+            assert r['entries'] == 6, 'compact menu should list conferences, board, profile, requests, users and help, got ' + str(r['entries'])
             assert r['createHidden'], 'planning create button stays hidden'
             assert r['found'] == ['Конференции'], 'search must find conferences: ' + str(r['found'])
             assert r['qcOk'], 'quick create must add a task to the current sprint'

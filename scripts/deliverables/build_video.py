@@ -35,6 +35,16 @@ SCENES = {
    if(u.indexOf('/users')>=0)return {ok:true,json:async()=>[{username:'anna@example.com',name:'Анна',email:'anna@example.com',role:'VIEWER',active:false,pending:true}]};
    return {ok:false,json:async()=>({})};};
   views();activate('regs');}""",
+ "users": """()=>{setPerm('admin');if(typeof updateRoleBtn==='function')updateRoleBtn();applyPerms();
+  AUTH.mode='server';AUTH.token='demo';
+  window.fetch=async(url)=>{const u=String(url);
+   if(u.indexOf('/users')>=0)return {ok:true,json:async()=>[
+    {username:'admin',name:'Администратор',email:'',role:'ADMIN',active:true,pending:false},
+    {username:'anna@example.com',name:'Анна',email:'anna@example.com',role:'EDITOR',active:true,pending:false},
+    {username:'boris@example.com',name:'Борис',email:'boris@example.com',role:'VIEWER',active:true,pending:false}
+   ]};
+   return {ok:false,json:async()=>({})};};
+  views();activate('users');}""",
  "conferences": """()=>{setPerm('editor');if(typeof updateRoleBtn==='function')updateRoleBtn();applyPerms();
   ST.rooms=[{id:'cplan01',title:'Планёрка команды',mode:'saved',host:'Анна',sprint:0,allowRec:true,recShare:true,wait:false,exp:0,rec:[]}];
   try{sessionStorage.setItem('confHubTab','settings');sessionStorage.setItem('confSetTab','sound');}catch(e){}

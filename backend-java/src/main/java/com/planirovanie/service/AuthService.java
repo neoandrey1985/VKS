@@ -161,6 +161,8 @@ public class AuthService {
         if (password != null && !password.isBlank()) {
             u.passHash = hasher.hash(password);
             sessions.deleteByUsername(username);   // force re-login after a password change
+        } else if (role != null && !role.isBlank()) {
+            sessions.updateRoleByUsername(username, u.role);
         }
         if (active != null) {
             u.active = active;
