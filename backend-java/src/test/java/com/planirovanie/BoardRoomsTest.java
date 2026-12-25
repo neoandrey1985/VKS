@@ -49,9 +49,10 @@ class BoardRoomsTest {
         assertFalse(welcome.contains("Eve"));
 
         // ops stay inside the room
-        h.handleTextMessage(a, new TextMessage("{\"type\":\"op\",\"op\":\"upsert\",\"item\":{\"id\":\"x1\",\"t\":\"sticky\"}}"));
-        assertTrue(bob.stream().anyMatch(m -> m.contains("x1")));
-        assertFalse(eve.stream().anyMatch(m -> m.contains("x1")), "another team must not receive the op");
+        // Markers must not appear inside random base36 session ids (contains("x1") flakes).
+        h.handleTextMessage(a, new TextMessage("{\"type\":\"op\",\"op\":\"upsert\",\"item\":{\"id\":\"team-room-probe\",\"t\":\"sticky\"}}"));
+        assertTrue(bob.stream().anyMatch(m -> m.contains("team-room-probe")));
+        assertFalse(eve.stream().anyMatch(m -> m.contains("team-room-probe")), "another team must not receive the op");
 
         // leave reaches only the team mates, even though the session is unregistered first
         h.afterConnectionClosed(a, CloseStatus.NORMAL);
@@ -68,9 +69,9 @@ class BoardRoomsTest {
         b.getAttributes().put("board", "clife01");
         h.afterConnectionEstablished(a);
         h.afterConnectionEstablished(b);
-        h.handleTextMessage(b, new TextMessage("{\"type\":\"op\",\"op\":\"upsert\",\"item\":{\"id\":\"m1\",\"t\":\"sticky\"}}"));
-        assertFalse(team.stream().anyMatch(m -> m.contains("m1")), "team board must not receive a meeting board op");
-        h.handleTextMessage(a, new TextMessage("{\"type\":\"op\",\"op\":\"upsert\",\"item\":{\"id\":\"tboard\",\"t\":\"sticky\"}}"));
-        assertFalse(meet.stream().anyMatch(m -> m.contains("tboard")), "meeting board must not receive a team board op");
+        h.handleTextMessage(b, new TextMessage("{\"type\":\"op\",\"op\":\"upsert\",\"item\":{\"id\":\"meet-board-probe\",\"t\":\"sticky\"}}"));
+        assertFalse(team.stream().anyMatch(m -> m.contains("meet-board-probe")), "team board must not receive a meeting board op");
+        h.handleTextMessage(a, new TextMessage("{\"type\":\"op\",\"op\":\"upsert\",\"item\":{\"id\":\"team-board-probe\",\"t\":\"sticky\"}}"));
+        assertFalse(meet.stream().anyMatch(m -> m.contains("team-board-probe")), "meeting board must not receive a team board op");
     }
 }
