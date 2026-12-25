@@ -1,9 +1,16 @@
 package com.planirovanie.web;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.planirovanie.dto.Dtos.ConfRoomDto;
 import com.planirovanie.entity.UserSession;
 import com.planirovanie.service.MeetingService;
 import com.planirovanie.service.ProtocolService;
+import com.planirovanie.service.StateService;
 import com.planirovanie.service.TranscriptService;
+import com.planirovanie.service.VersionConflictException;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -38,11 +45,39 @@ public class MeetingController {
     private final MeetingService meetings;
     private final TranscriptService transcripts;
     private final ProtocolService protocols;
+    private final StateService state;
+    private final ObjectMapper json = new ObjectMapper();
 
-    public MeetingController(MeetingService meetings, TranscriptService transcripts, ProtocolService protocols) {
+    public MeetingController(MeetingService meetings, TranscriptService transcripts, ProtocolService protocols,
+                             StateService state) {
         this.meetings = meetings;
         this.transcripts = transcripts;
         this.protocols = protocols;
+        this.state = state;
+    }
+
+    /** Any signed-in user saves only the rooms they created. */
+    @PutMapping("/rooms")
+    public ResponseEntity<?> saveRooms(@RequestBody JsonNode body) {
+        try {
+            List<ConfRoomDto> rooms = new ArrayList<>();
+            if (body != null && body.has("rooms") && body.get("rooms").isArray()) {
+                for (JsonNode node : body.get("rooms")) {
+                    if (node != null && node.isObject()) rooms.add(json.convertValue(node, ConfRoomDto.class));
+                }
+            }
+            Long base = null;
+            if (body != null && body.has("baseVersion") && body.get("baseVersion").isNumber()) {
+                base = body.get("baseVersion").asLong();
+            }
+            long version = state.replaceOwnRooms(rooms, base);
+            return ResponseEntity.ok(Map.of("version", version));
+        } catch (VersionConflictException ex) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "error", "version_conflict",
+                    "version", ex.currentVersion,
+                    "rooms", state.ownRooms()));
+        }
     }
 
     @GetMapping("/token")

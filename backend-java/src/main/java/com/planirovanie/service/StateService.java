@@ -7,6 +7,8 @@ import com.planirovanie.entity.*;
 import com.planirovanie.repo.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -295,7 +297,7 @@ public class StateService {
         demo.deleteAllInBatch();       if (s.demo != null)       demo.saveAll(s.demo);
         reviews.deleteAllInBatch();    if (s.reviews != null)    reviews.saveAll(s.reviews);
         replaceMeetings(s.meetings);
-        if (s.rooms != null) replaceRooms(s.rooms);
+        if (s.rooms != null) replaceRooms(s.rooms, currentUsername());
         if (s.meetPrefs != null) replacePrefs(s.meetPrefs);
         daily.deleteAllInBatch();      if (s.daily != null)      daily.saveAll(s.daily);
         vacation.deleteAllInBatch();   if (s.vacation != null)   vacation.saveAll(s.vacation);
@@ -389,12 +391,32 @@ public class StateService {
         }
     }
 
+    /** Rooms of the signed-in user. A blank host stays with the administrator. */
+    public List<ConfRoomDto> ownRooms() {
+        return roomList();
+    }
+
+    @Transactional
+    public long replaceOwnRooms(List<ConfRoomDto> incoming, Long expectedVersion) {
+        AppMeta m = meta.findForUpdate().orElseGet(() -> { AppMeta nm = new AppMeta(); nm.id = 1; nm.version = 0L; return nm; });
+        long current = (m.version == null ? 0L : m.version);
+        if (expectedVersion != null && expectedVersion.longValue() != current) {
+            throw new VersionConflictException(current);
+        }
+        replaceRooms(incoming == null ? List.of() : incoming, currentUsername());
+        m.version = current + 1;
+        meta.save(m);
+        return m.version;
+    }
+
     private List<ConfRoomDto> roomList() {
         long now = System.currentTimeMillis();
+        String user = currentUsername();
         List<ConfRoomDto> out = new ArrayList<>();
         for (ConfRoom row : confRooms.findAllByOrderByOrdAsc()) {
             if (!MeetingService.customId(row.id)) continue;
             if ("instant".equals(row.mode) && row.exp != null && row.exp > 0 && row.exp <= now) continue;
+            if (!ownsRoom(row.host, user)) continue;
             ConfRoomDto room = new ConfRoomDto();
             room.id = row.id;
             room.title = row.title;
@@ -412,13 +434,21 @@ public class StateService {
         return out;
     }
 
-    private void replaceRooms(List<ConfRoomDto> incoming) {
-        confRooms.deleteAllInBatch();
+    private void replaceRooms(List<ConfRoomDto> incoming, String user) {
+        if (user == null || user.isBlank()) {
+            confRooms.deleteAllInBatch();
+        } else {
+            for (ConfRoom row : confRooms.findAllByOrderByOrdAsc()) {
+                if (ownsRoom(row.host, user)) confRooms.delete(row);
+            }
+            confRooms.flush();
+        }
         if (incoming == null) return;
         long now = System.currentTimeMillis();
         int i = 0;
         for (ConfRoomDto room : incoming) {
             if (room == null || !MeetingService.customId(room.id)) continue;
+            if (user != null && !user.isBlank() && confRooms.existsById(room.id)) continue;
             String mode = "instant".equals(room.mode) ? "instant" : "saved";
             if ("instant".equals(mode) && room.exp != null && room.exp > 0 && room.exp <= now) continue;
             String title = clip(room.title, 200);
@@ -427,7 +457,7 @@ public class StateService {
             row.id = room.id;
             row.title = title;
             row.mode = mode;
-            row.host = clip(room.host, 255);
+            row.host = (user == null || user.isBlank()) ? clip(room.host, 255) : clip(user, 255);
             row.sprint = room.sprint;
             row.allowRec = room.allowRec == null ? Boolean.TRUE : room.allowRec;
             row.recShare = room.recShare == null ? Boolean.TRUE : room.recShare;
@@ -439,6 +469,30 @@ public class StateService {
             row.ord = i++;
             confRooms.save(row);
         }
+    }
+
+    private boolean ownsRoom(String host, String user) {
+        if (user == null || user.isBlank()) return true;
+        String owner = host == null ? "" : host.trim();
+        if (owner.isEmpty()) return currentAdmin();
+        return owner.equals(user);
+    }
+
+    private String currentUsername() {
+        UserSession session = currentSession();
+        return session == null || session.username == null ? null : session.username.trim();
+    }
+
+    private boolean currentAdmin() {
+        UserSession session = currentSession();
+        return session != null && "ADMIN".equals(session.role);
+    }
+
+    private UserSession currentSession() {
+        var attrs = RequestContextHolder.getRequestAttributes();
+        if (!(attrs instanceof ServletRequestAttributes servlet)) return null;
+        Object session = servlet.getRequest().getAttribute("session");
+        return session instanceof UserSession us ? us : null;
     }
 
     private MeetPrefs readPrefs() {

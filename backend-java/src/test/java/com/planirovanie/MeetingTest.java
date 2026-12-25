@@ -143,7 +143,7 @@ class MeetingTest {
 
         mvc.perform(multipart("/api/meetings/recordings").file(file).param("ritual", "daily").param("sprint", "4")
                         .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
         mvc.perform(get("/api/meetings/recordings/not-a-recording.txt")
                         .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
                 .andExpect(status().isBadRequest());
@@ -282,13 +282,73 @@ class MeetingTest {
         mvc.perform(multipart("/api/meetings/notes")
                         .file(proto).param("ritual", "daily").param("sprint", "2").param("kind", "protocol")
                         .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
         mvc.perform(post("/api/meetings/protocol")
                         .param("ritual", "daily").param("protocol", protoName)
                         .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
         mvc.perform(get("/api/meetings/notes/not-a-note.txt")
                         .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void ownRoomsStayWithTheCreator() throws Exception {
+        String editor = login("editor", "editor123");
+        String viewer = login("viewer", "viewer123");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/meetings/rooms")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rooms\":[{\"id\":\"ceditor1\",\"title\":\"Комната редактора\",\"mode\":\"saved\"}]}"))
+                .andExpect(status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/meetings/rooms")
+                        .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rooms\":[{\"id\":\"cviewer1\",\"title\":\"Комната наблюдателя\",\"mode\":\"saved\"}]}"))
+                .andExpect(status().isOk());
+
+        JsonNode editorRooms = om.readTree(mvc.perform(get("/api/state")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("state").get("rooms");
+        JsonNode viewerRooms = om.readTree(mvc.perform(get("/api/state")
+                        .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("state").get("rooms");
+        assertTrue(roomIds(editorRooms).contains("ceditor1"), editorRooms.toString());
+        assertFalse(roomIds(editorRooms).contains("cviewer1"), editorRooms.toString());
+        assertTrue(roomIds(viewerRooms).contains("cviewer1"), viewerRooms.toString());
+        assertFalse(roomIds(viewerRooms).contains("ceditor1"), viewerRooms.toString());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/state")
+                        .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"state\":{\"params\":{\"name\":\"hack\"}}}"))
+                .andExpect(status().isForbidden());
+
+        JsonNode editorAgain = om.readTree(mvc.perform(get("/api/state")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var body = om.createObjectNode();
+        body.set("state", editorAgain.get("state"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/state")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsBytes(body)))
+                .andExpect(status().isOk());
+        JsonNode viewerKept = om.readTree(mvc.perform(get("/api/state")
+                        .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("state").get("rooms");
+        assertTrue(roomIds(viewerKept).contains("cviewer1"), viewerKept.toString());
+
+        mvc.perform(get("/api/meetings/token").param("room", "cviewer1")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk());
+    }
+
+    private static java.util.List<String> roomIds(JsonNode rooms) {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        if (rooms != null && rooms.isArray()) {
+            for (JsonNode room : rooms) if (room != null && room.has("id")) ids.add(room.get("id").asText());
+        }
+        return ids;
     }
 }

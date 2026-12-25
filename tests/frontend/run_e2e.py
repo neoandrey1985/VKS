@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'regs', 'users', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.18.0', r['ver']
+            assert r['ver'] == '1.19.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             page.evaluate("()=>{setPerm('admin');applyPerms();}")
@@ -515,12 +515,49 @@ def main():
             assert saved, 'save() did not persist to localStorage for an editor'
         case('data: migrate() idempotent and save() persists', t_migrate)
 
-        # ---- 9b. save() is gated by permission (viewer cannot persist) ----
+        # ---- 9b. viewer save() keeps own rooms and does not write team tasks ----
         def t_perm_gate():
-            blocked = page.evaluate("""()=>{setPerm('viewer');applyPerms();localStorage.removeItem(stKey());
-              save();return localStorage.getItem(stKey())===null;}""")
-            assert blocked, 'viewer must not be able to persist via save()'
-        case('security: save() is gated by edit permission', t_perm_gate)
+            r = page.evaluate("""()=>{setPerm('viewer');applyPerms();
+              const prevTasks=JSON.stringify(ST.tasks||[]);
+              const prevRooms=ST.rooms?ST.rooms.slice():[];
+              localStorage.setItem(stKey(), JSON.stringify({tasks:[{id:'T-KEEP',title:'keep'}], rooms:[]}));
+              ST.rooms=[{id:'cview01',title:'Моя',mode:'saved',host:'viewer',exp:0,rec:[]}];
+              ST.tasks=[{id:'T-HACK',title:'no'}];
+              save();
+              const raw=JSON.parse(localStorage.getItem(stKey())||'{}');
+              ST.rooms=prevRooms; ST.tasks=JSON.parse(prevTasks);
+              return {room:(raw.rooms||[]).some(x=>x&&x.id==='cview01'),
+                      taskKept:JSON.stringify(raw.tasks||[]).indexOf('T-KEEP')>=0,
+                      hacked:JSON.stringify(raw.tasks||[]).indexOf('T-HACK')>=0};}""")
+            assert r['room'], 'viewer must persist own rooms via save(): ' + str(r)
+            assert r['taskKept'] and not r['hacked'], 'viewer save must not rewrite team tasks: ' + str(r)
+        case('security: viewer save keeps own rooms and team tasks', t_perm_gate)
+
+        def t_own_rooms():
+            r = page.evaluate("""()=>{
+              const prev=ST.rooms?ST.rooms.slice():[];
+              const mode=AUTH.mode, token=AUTH.token, user=AUTH.username, name=AUTH.user;
+              setPerm('viewer');applyPerms();
+              AUTH.mode='server';AUTH.token='demo';AUTH.username='viewer';AUTH.user='viewer';
+              ST.rooms=[
+                {id:'cmine01',title:'Моя комната',mode:'saved',host:'viewer',exp:0,rec:[]},
+                {id:'cother1',title:'Чужая комната',mode:'saved',host:'editor',exp:0,rec:[]}
+              ];
+              views();activate('conferences');
+              const text=(document.querySelector('#v_conferences')||{}).textContent||'';
+              const create=!!document.querySelector('#v_conferences [data-conf-create]');
+              const close=!!document.querySelector('#v_conferences .conf-card .btn');
+              const mine=text.indexOf('Моя комната')>=0;
+              const other=text.indexOf('Чужая комната')>=0;
+              const listed=confRooms().map(x=>x.id).join(',');
+              AUTH.mode=mode;AUTH.token=token;AUTH.username=user;AUTH.user=name;
+              ST.rooms=prev;setPerm('editor');applyPerms();views();activate('conferences');
+              return {create, mine, other, listed, close};
+            }""")
+            assert r['create'], 'signed-in viewer must see the create form: ' + str(r)
+            assert r['mine'] and not r['other'], 'room list must show only the creator rooms: ' + str(r)
+            assert r['listed']=='cmine01', r
+        case('conferences: any signed-in user creates rooms visible only to the creator', t_own_rooms)
 
         # ---- 10. Support section (docs, no admin guide) ----
         def t_support():
