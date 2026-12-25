@@ -400,7 +400,7 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .ml-side h4{margin:0;padding:12px 12px 8px;font-size:14px}
 .ml-side .meet-agenda{margin:0 12px 12px;padding-left:18px;font-size:13px}
 .ml-side .meet-agenda li.on{font-weight:700;color:var(--accent)}
-.ml-tile.self-hidden{display:none !important}
+.ml-tile.self-hidden,.ml-tile.nocam-hidden{display:none !important}
 .ml-hand.q{font-weight:700}
 .ml-reactpop{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(460px,94%)}
 .ml-reactgrid{display:grid;grid-template-columns:repeat(8,40px);gap:6px}
@@ -1424,6 +1424,7 @@ body.ro .depc button,body.ro .depm select{display:none}
    <nav class="ml-set-nav" id="ml_set_tabs">
     <button type="button" class="btn on" data-set-tab="sound" data-free>Звук</button>
     <button type="button" class="btn" data-set-tab="video" data-free>Видео</button>
+    <button type="button" class="btn" data-set-tab="meet" data-free>Встреча</button>
     <button type="button" class="btn" data-set-tab="bg" data-free>Фон на встрече</button>
     <button type="button" class="btn" data-set-tab="avatar" data-free>Аватар</button>
     <button type="button" class="btn" data-set-tab="rights" data-free>Права участников</button>
@@ -1436,6 +1437,7 @@ body.ro .depc button,body.ro .depm select{display:none}
       <label>Микрофон <select id="ml_set_micid" data-free></select></label>
       <label>Динамик <select id="ml_set_spkid" data-free></select></label>
       <label><input type="checkbox" id="ml_set_noise" data-free> Шумоподавление</label>
+      <label><input type="checkbox" id="ml_set_joinsound" data-free> Звук при входе и выходе</label>
       <button type="button" class="btn" id="ml_set_test_spk" data-free>Тест динамика</button>
      </div>
      <div class="ml-set-pane" data-set-pane="video" hidden>
@@ -1447,6 +1449,13 @@ body.ro .depc button,body.ro .depm select{display:none}
       <label><input type="checkbox" id="ml_set_shareaudio" data-free> Звук системы при демонстрации экрана</label>
       <label><input type="checkbox" id="ml_set_audioonly" data-free> Запись только звука</label>
       <label>Качество чужого видео <select id="ml_set_vq" data-free><option value="high">Высокое</option><option value="medium">Среднее</option><option value="low">Низкое</option></select></label>
+      <label><input type="checkbox" id="ml_set_hideself" data-free> Скрывать своё видео</label>
+      <label><input type="checkbox" id="ml_set_hidenocam" data-free> Скрывать участников без камеры</label>
+     </div>
+     <div class="ml-set-pane" data-set-pane="meet" hidden>
+      <label>Вид при входе <select id="ml_set_view" data-free><option value="gallery">Галерея</option><option value="speaker">Спикер</option></select></label>
+      <label><input type="checkbox" id="ml_set_capjoin" data-free> Субтитры при входе</label>
+      <label>Запись сохранять <select id="ml_set_recdest" data-free><option value="server">На сервер</option><option value="local">На этот компьютер</option><option value="both">На сервер и на компьютер</option></select></label>
      </div>
      <div class="ml-set-pane" data-set-pane="bg" hidden>
       <p class="ctitle" style="margin:0">Фон на встрече</p>
@@ -2726,7 +2735,8 @@ function vksFaqSeed(){return [
   {id:'Q-11',category:'Интерфейс',q:'Следуют ли лобби и комната теме приложения?',a:'Да. Кнопка ◐ в шапке и в окне встречи переключает светлую и тёмную тему. Сцена с видео остаётся тёмной.'},
   {id:'Q-12',category:'Конференции',q:'Как устроено окно входа в комнату?',a:'Лобби открывается компактным окном: слева камера и основные переключатели, справа фон и устройства. Редкие пункты — в «Дополнительно». После «Войти» комната разворачивается на весь экран.'},
   {id:'Q-13',category:'Конференции',q:'Как включить аватара вместо камеры?',a:'В лобби или во встрече (кнопка «Аватар» у камеры, вкладка «Аватар») выберите готового персонажа или «Свой» и загрузите файл .vrm из VRoid Studio. Камера остаётся включённой, в комнату уходит персонаж. Файл хранится в этом браузере. «Экономия CPU» возвращает обычную камеру.'},
-  {id:'Q-14',category:'Конференции',q:'Где транскрипт, протокол и запись встречи?',a:'Ведущий включает «Транскрипция» и «Протокол» в меню «Ещё». Пока они идут, в шапке комнаты видна отметка. Запись спрашивает, куда сохранить: на сервер, на этот компьютер или туда и туда. После встречи на карточке комнаты три вкладки — транскрипт, протокол и запись, каждую можно скачать. Полная расшифровка считается на сервере ВКС, если запись сохранена там.'}];}
+  {id:'Q-14',category:'Конференции',q:'Где транскрипт, протокол и запись встречи?',a:'Ведущий включает «Транскрипция» и «Протокол» в меню «Ещё». Пока они идут, в шапке комнаты видна отметка. Запись спрашивает, куда сохранить: на сервер, на этот компьютер или туда и туда. После встречи на карточке комнаты три вкладки — транскрипт, протокол и запись, каждую можно скачать. Полная расшифровка считается на сервере ВКС, если запись сохранена там.'},
+  {id:'Q-15',category:'Конференции',q:'Где выбрать микрофон, вид комнаты и место записи?',a:'«Конференции → Настройки»: вкладки «Звук», «Видео» и «Встреча». Там же микрофон, динамик и тест динамика — без входа в комнату. Звук при входе и выходе, скрытие своего видео и участников без камеры, вид галерея или спикер, субтитры при входе и место записи по умолчанию. В комнате то же меню: «Ещё → Настройки».'}];}
 function ensureVksFaq(d){if(!d)return;const seed=vksFaqSeed();
  if(!Array.isArray(d.faq)||!d.faq.length){d.faq=seed;return;}
  const planning=d.faq.some(x=>/RICE|MoSCoW|focus factor|Бэклог|Параметры|ёмкость спринта/i.test(String(x.category||'')+' '+String(x.q||'')+' '+String(x.a||'')));
@@ -7426,11 +7436,13 @@ function mlPaintRoomReacts(){const box=document.getElementById('ml_reacts_box');
  const chk=document.getElementById('ml_set_reactsnd');if(chk)chk.onchange=function(){meetPrefs().reactSound=chk.checked;save();};
  const grid=document.getElementById('ml_set_reacts');if(grid)grid.onclick=function(e){const b=e.target.closest('[data-react]');if(!b)return;mlSendReact(b.getAttribute('data-react'));};}
 function mlSendReact(emoji){if(!emoji||ML_REACTS.indexOf(emoji)<0)return;if(LIVE.room&&!mlCan('react')){toast('Ведущий отключил реакции');return;}mlShowReact(emoji);if(LIVE.room)mlSend({t:'react',emoji:emoji});}
-function meetPrefs(){const p=ST.meetPrefs;if(!p||typeof p!=='object'||Array.isArray(p))ST.meetPrefs={micOn:true,camOn:true,mirror:true,noise:true,lowCpu:false,e2ee:false,e2eeKey:'',camId:'',micId:'',spkId:'',zoom:100,bg:'none',avatar:'none',reactSound:false,bigText:false,rights:mlBlankRights()};const x=ST.meetPrefs;
+function meetPrefs(){const p=ST.meetPrefs;if(!p||typeof p!=='object'||Array.isArray(p))ST.meetPrefs={micOn:true,camOn:true,mirror:true,noise:true,lowCpu:false,e2ee:false,e2eeKey:'',camId:'',micId:'',spkId:'',zoom:100,bg:'none',avatar:'none',reactSound:false,bigText:false,joinSound:false,hideSelf:false,hideNoCam:false,viewMode:'gallery',capOnJoin:false,rights:mlBlankRights()};const x=ST.meetPrefs;
  if(typeof x.micOn!=='boolean')x.micOn=true;if(typeof x.camOn!=='boolean')x.camOn=true;if(typeof x.mirror!=='boolean')x.mirror=true;if(typeof x.noise!=='boolean')x.noise=true;
  if(typeof x.lowCpu!=='boolean')x.lowCpu=false;if(typeof x.e2ee!=='boolean')x.e2ee=false;if(typeof x.e2eeKey!=='string')x.e2eeKey='';
  if(typeof x.spkId!=='string')x.spkId='';if(typeof x.camId!=='string')x.camId='';if(typeof x.micId!=='string')x.micId='';
  if(typeof x.reactSound!=='boolean')x.reactSound=false;if(typeof x.bigText!=='boolean')x.bigText=false;if(typeof x.autoQuality!=='boolean')x.autoQuality=true;if(typeof x.shareAudio!=='boolean')x.shareAudio=true;x.rights=mlNormalizeRights(x.rights);
+ if(typeof x.joinSound!=='boolean')x.joinSound=false;if(typeof x.hideSelf!=='boolean')x.hideSelf=false;if(typeof x.hideNoCam!=='boolean')x.hideNoCam=false;
+ if(x.viewMode!=='speaker')x.viewMode='gallery';if(typeof x.capOnJoin!=='boolean')x.capOnJoin=false;
  x.zoom=Math.min(160,Math.max(100,Math.round(+x.zoom||100)));if(!mlKnownBg(x.bg))x.bg='none';
  if(typeof x.avatar!=='string'||!ML_AVATARS.some(a=>a.id===x.avatar))x.avatar='none';
  if(x.recDest!=='server'&&x.recDest!=='local'&&x.recDest!=='both')x.recDest='server';return x;}
@@ -7744,10 +7756,15 @@ function mlLobby(on){const l=document.getElementById('ml_lobby');const g=documen
  const m=document.getElementById('meetlive');if(m)m.classList.toggle('ml-lobbying',!!on);}
 function mlOrdered(){const me=LIVE.room&&LIVE.room.localParticipant&&LIVE.room.localParticipant.identity;const tiles=mlTiles();
  tiles.sort((a,b)=>(a.dataset.id===me?0:1)-(b.dataset.id===me?0:1));return tiles;}
-function mlVisibleTiles(){const me=mlMeId();return mlOrdered().filter(t=>!(LIVE.hideSelf&&t.dataset.id===me));}
+function mlTileNoCam(t){return !!(t&&t.querySelector('.ml-ph')&&!t.querySelector('.ml-videos video'));}
+function mlVisibleTiles(){const me=mlMeId();const hideNoCam=!!meetPrefs().hideNoCam;return mlOrdered().filter(t=>{
+ if(LIVE.hideSelf&&t.dataset.id===me)return false;
+ if(hideNoCam&&t.dataset.id!==me&&mlTileNoCam(t))return false;
+ return true;});}
 function mlLayout(){const stage=document.getElementById('ml_stage');const grid=document.getElementById('ml_grid');const film=document.getElementById('ml_film');
  if(!stage||!grid||!film)return;
- const me=mlMeId();mlTiles().forEach(t=>t.classList.toggle('self-hidden',!!(LIVE.hideSelf&&me&&t.dataset.id===me)));
+ const me=mlMeId();const hideNoCam=!!meetPrefs().hideNoCam;
+ mlTiles().forEach(t=>{t.classList.toggle('self-hidden',!!(LIVE.hideSelf&&me&&t.dataset.id===me));t.classList.toggle('nocam-hidden',!!(hideNoCam&&t.dataset.id!==me&&mlTileNoCam(t)));});
  const tiles=mlVisibleTiles();const speaker=LIVE.view==='speaker';
  stage.classList.toggle('speaker',speaker);
  const prev=document.getElementById('ml_page_prev');const next=document.getElementById('ml_page_next');const label=document.getElementById('ml_page');
@@ -7944,6 +7961,12 @@ function mlSyncLookControls(){const pref=meetPrefs();const z=document.getElement
  const sa=document.getElementById('ml_set_audioonly');if(sa)sa.checked=!!LIVE.audioOnly;
  const vq=document.getElementById('ml_set_vq');if(vq)vq.value=LIVE.videoQ||'high';
  const sm=document.getElementById('ml_set_mirror');if(sm)sm.checked=!!pref.mirror;
+ const js=document.getElementById('ml_set_joinsound');if(js)js.checked=!!pref.joinSound;
+ const hs=document.getElementById('ml_set_hideself');if(hs)hs.checked=!!pref.hideSelf;
+ const hn=document.getElementById('ml_set_hidenocam');if(hn)hn.checked=!!pref.hideNoCam;
+ const sv=document.getElementById('ml_set_view');if(sv)sv.value=pref.viewMode==='speaker'?'speaker':'gallery';
+ const cj=document.getElementById('ml_set_capjoin');if(cj)cj.checked=!!pref.capOnJoin;
+ const rd=document.getElementById('ml_set_recdest');if(rd)rd.value=(pref.recDest==='local'||pref.recDest==='both')?pref.recDest:'server';
  mlPaintBgGrid(document.getElementById('ml_set_bg'),pref.bg);mlPaintAvGrids();}
 function mlTokenQuery(id,hold){const q=MEET_META[id]?'ritual='+encodeURIComponent(id):'room='+encodeURIComponent(id);
  let s='api/meetings/token?'+q+(hold?'&publish=0':'');
@@ -8055,6 +8078,11 @@ function mlStagePaint(){const bar=document.getElementById('ml_stagebar');const s
 function mlClockStart(){if(LIVE.clockTimer)clearInterval(LIVE.clockTimer);LIVE.clockTimer=setInterval(()=>{if(!LIVE.joinedAt){clearInterval(LIVE.clockTimer);LIVE.clockTimer=0;return;}mlStagePaint();},1000);mlStagePaint();}
 function mlAgendaStep(){const items=LIVE.ritual?meetAgendaItems(LIVE.ritual):[];if(!items.length||!mlIsModNow())return;LIVE.agendaIdx=Math.min(items.length-1,(LIVE.agendaIdx|0)+1);mlSend({t:'agenda',idx:LIVE.agendaIdx});mlAgendaPaint();}
 function mlToggleSelf(){LIVE.hideSelf=!LIVE.hideSelf;mlLayout();mlStagePaint();}
+function mlJoinTone(dir){if(!meetPrefs().joinSound)return;
+ try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx();const o=ctx.createOscillator();const g=ctx.createGain();
+  g.gain.value=0.035;o.frequency.value=dir==='leave'?420:740;o.type='sine';o.connect(g);g.connect(ctx.destination);o.start();
+  setTimeout(()=>{try{o.stop();ctx.close();}catch(e){}},140);}catch(e){}}
+function mlApplyMeetPrefs(){const pref=meetPrefs();LIVE.hideSelf=!!pref.hideSelf;mlSetView(pref.viewMode);mlLayout();mlStagePaint();}
 async function mlPtt(down){const p=LIVE.room&&LIVE.room.localParticipant;if(!p||LIVE.hold)return;
  const on=[...p.audioTrackPublications.values()].some(x=>x.track&&!x.isMuted);
  if(down){if(on||!mlCan('mic'))return;LIVE.ptt=true;try{await p.setMicrophoneEnabled(true,mlMicOpts());LIVE.micDenied=false;}catch(e){LIVE.ptt=false;}}
@@ -8315,6 +8343,8 @@ async function mlFillDevices(stream){if(!navigator.mediaDevices||!navigator.medi
  mlFillDeviceSelect(document.getElementById('ml_set_camid'),list,'videoinput',pref.camId);
  mlFillDeviceSelect(document.getElementById('ml_set_micid'),list,'audioinput',pref.micId);
  mlFillDeviceSelect(document.getElementById('ml_set_spkid'),list,'audiooutput',pref.spkId);
+ mlFillDeviceSelect(document.getElementById('conf_set_micid'),list,'audioinput',pref.micId);
+ mlFillDeviceSelect(document.getElementById('conf_set_spkid'),list,'audiooutput',pref.spkId);
  if(stream){} }
 async function mlPreview(){mlStopPreview();const pref=meetPrefs();const v=document.getElementById('ml_prev');const frame=document.getElementById('ml_frame');
  mlSyncLookControls();mlApplyFrameMode(frame,!mlNeedLook());mlPreviewLoop();
@@ -8368,8 +8398,8 @@ async function mlConnect(){mlStopPreview();mlLobby(false);
  room.on(Ev.TrackMuted,(pub,participant)=>{mlPaint(participant);if(participant===room.localParticipant)mlSyncLocal();});
  room.on(Ev.TrackUnmuted,(pub,participant)=>{mlPaint(participant);if(participant===room.localParticipant)mlSyncLocal();});
  room.on(Ev.ActiveSpeakersChanged,speakers=>{const list=speakers||[];const ids=new Set(list.map(s=>s.identity));if(list[0])LIVE.speakerId=list[0].identity;mlTiles().forEach(t=>t.classList.toggle('speak',ids.has(t.dataset.id)));if(LIVE.view==='speaker')mlLayout();});
- room.on(Ev.ParticipantConnected,p=>{mlPaint(p);mlEvt('join',p.name||p.identity);mlJoinNote(p.name||p.identity,'join');if(LIVE.on)mlPublishFlag(true);if(mlIsModNow())mlSend({t:'rights',rights:LIVE.rights||mlBlankRights()});const av=avGet();if(av.img)send({t:'avatar',img:av.img});mlStatus((data.room||'')+' · '+(1+(LIVE.room&&LIVE.room.remoteParticipants?LIVE.room.remoteParticipants.size:0))+' уч.');});
- room.on(Ev.ParticipantDisconnected,p=>{LIVE.knocks=LIVE.knocks.filter(k=>k.id!==p.identity);mlSetHand(p.identity,false);if(LIVE.pinId===p.identity)LIVE.pinId='';delete (LIVE.netQ||{})[p.identity];delete (LIVE.cohosts||{})[p.identity];mlEvt('leave',p.name||p.identity);mlJoinNote(p.name||p.identity,'leave');const el=mlTiles().find(t=>t.dataset.id===p.identity);if(el)el.remove();mlKnockRender();mlLayout();});
+ room.on(Ev.ParticipantConnected,p=>{mlPaint(p);mlEvt('join',p.name||p.identity);mlJoinNote(p.name||p.identity,'join');mlJoinTone('join');if(LIVE.on)mlPublishFlag(true);if(mlIsModNow())mlSend({t:'rights',rights:LIVE.rights||mlBlankRights()});const av=avGet();if(av.img)send({t:'avatar',img:av.img});mlStatus((data.room||'')+' · '+(1+(LIVE.room&&LIVE.room.remoteParticipants?LIVE.room.remoteParticipants.size:0))+' уч.');});
+ room.on(Ev.ParticipantDisconnected,p=>{LIVE.knocks=LIVE.knocks.filter(k=>k.id!==p.identity);mlSetHand(p.identity,false);if(LIVE.pinId===p.identity)LIVE.pinId='';delete (LIVE.netQ||{})[p.identity];delete (LIVE.cohosts||{})[p.identity];mlEvt('leave',p.name||p.identity);mlJoinNote(p.name||p.identity,'leave');mlJoinTone('leave');const el=mlTiles().find(t=>t.dataset.id===p.identity);if(el)el.remove();mlKnockRender();mlLayout();});
  if(Ev.ConnectionQualityChanged)room.on(Ev.ConnectionQualityChanged,(quality,participant)=>{const id=participant&&participant.identity;if(!id)return;const q=String(quality||'unknown').toLowerCase();LIVE.netQ[id]=q;const tile=mlTiles().find(t=>t.dataset.id===id);if(tile)mlNetBadge(tile,id);mlUpdateNetLab();mlRoster();
   if(id===mlMeId())mlAutoQuality(q);
   if((q==='poor'||q==='lost')&&id===mlMeId()&&!meetPrefs().lowCpu&&Date.now()-(LIVE.netTipAt||0)>60000){LIVE.netTipAt=Date.now();mlEvt('poor',id);mlConnBanner('bad','Слабая сеть — качество можно снизить автоматически');}});
@@ -8437,7 +8467,8 @@ async function mlConnect(){mlStopPreview();mlLobby(false);
   mlApplyLowCpu();mlSyncLocal();mlLayout();mlKnockRender();mlChatRender();mlUpdatePip();
   mlEvt('join',room.localParticipant.name||room.localParticipant.identity);mlJoinNote(room.localParticipant.name||room.localParticipant.identity,'join');mlPollPaint();mlBreakoutPaint();mlTranscriptPaint();
   if(mlIsModNow()){if(LIVE.trOn)mlSend({t:'tron',on:true});mlSend({t:'protoon',on:!!LIVE.protoOn});}
-  if(LIVE.trOn)mlSpeechSync();mlFeatBanner();
+  if(meetPrefs().capOnJoin)LIVE.capOn=true;
+  if(LIVE.trOn||LIVE.capOn)mlSpeechSync();mlFeatBanner();
   const title=document.getElementById('ml_title');if(title){const pol=meetPolicy(LIVE.ritual);title.textContent=(LIVE.parentRitual?'Сессия · ':'')+(pol.title||LIVE.ritual);}
  }catch(e){
   const detail=(e&&e.message)?String(e.message):'';
@@ -8476,14 +8507,14 @@ async function openLiveMeet(id,opts){
  LIVE.avatars={};LIVE.guestName=(opts.name||LIVE.guestName||mlGuestNameGet()||'').trim();LIVE.webinar=!!pol.webinar;LIVE.capOn=false;LIVE.speakers={};LIVE.pins=[];LIVE.pinId='';LIVE.passOk=false;LIVE.passTry=opts.pass||'';LIVE.rights=mlNormalizeRights(pol.rights);
  LIVE.hold=(!!pol.wait&&!!pol.host&&!meetIsHost(pol)&&(PERM.canEdit||LIVE.guest))||!!opts.hold||(!!pol.needHost&&!!pol.host&&!meetIsHost(pol));
  LIVE.trOn=!!pol.transcribeOn;LIVE.protoOn=pol.protocolOn!==false;LIVE.recDest=(pol.recDest==='local'||pol.recDest==='both')?pol.recDest:'server';LIVE.transcriptFile='';LIVE.protocolFile='';LIVE.lastRecName='';LIVE.recStartedAt=0;
- LIVE.view='gallery';LIVE.page=0;LIVE.speakerId='';LIVE.hand=false;LIVE.hands={};LIVE.canAdmin=false;LIVE.netQ={};LIVE.recBy='';LIVE.protocolSaved=false;LIVE.cohosts={};LIVE.poll=null;LIVE.polls=[];LIVE.evtLog=[];LIVE.netTipAt=0;LIVE.breakout=null;LIVE.parentRitual='';LIVE.transcript=[];LIVE.trOn=false;LIVE.recog=null;LIVE.hideSelf=false;LIVE.agendaIdx=0;LIVE.ptt=false;mlConnBanner(false);
+ LIVE.view=meetPrefs().viewMode==='speaker'?'speaker':'gallery';LIVE.page=0;LIVE.speakerId='';LIVE.hand=false;LIVE.hands={};LIVE.canAdmin=false;LIVE.netQ={};LIVE.recBy='';LIVE.protocolSaved=false;LIVE.cohosts={};LIVE.poll=null;LIVE.polls=[];LIVE.evtLog=[];LIVE.netTipAt=0;LIVE.breakout=null;LIVE.parentRitual='';LIVE.transcript=[];LIVE.trOn=false;LIVE.recog=null;LIVE.hideSelf=!!meetPrefs().hideSelf;LIVE.agendaIdx=0;LIVE.ptt=false;mlConnBanner(false);
  const prow=document.getElementById('ml_pass_row');if(prow)prow.hidden=!mlNeedPass(pol);
  const passIn=document.getElementById('ml_pref_pass');if(passIn)passIn.value=LIVE.passTry||'';
  const people=document.getElementById('ml_people');if(people)people.hidden=true;
  const side=document.getElementById('ml_side');if(side)side.hidden=true;
  const pbtn=document.getElementById('ml_people_btn');if(pbtn)pbtn.setAttribute('aria-expanded','false');
  const abtn=document.getElementById('ml_agenda_btn');if(abtn)abtn.setAttribute('aria-expanded','false');
- mlSetView('gallery');
+ mlSetView(meetPrefs().viewMode);
  const modal=document.getElementById('meetlive');
  document.getElementById('ml_title').textContent=pol.title||id;
  mlStatus(LIVE.hold?'Сначала предпросмотр. Камеру включит ведущий.':(LIVE.guest?(LIVE.guestName?'Гостевой вход — нажмите «Войти»':'Гостевой вход — укажите имя и нажмите «Войти»'):'Проверьте камеру и микрофон'));mlRecBanner(false);mlApplyBig();
@@ -8525,7 +8556,7 @@ function mlSideTab(id){id=id||'meet';
 function mlSetSheetTab(id){id=id||'sound';
  document.querySelectorAll('#ml_set_tabs [data-set-tab]').forEach(b=>b.classList.toggle('on',b.getAttribute('data-set-tab')===id));
  document.querySelectorAll('#ml_settings_panel [data-set-pane]').forEach(p=>{p.hidden=p.getAttribute('data-set-pane')!==id;});
- const frame=document.getElementById('ml_set_frame');if(frame)frame.hidden=(id==='rights'||id==='reacts');
+ const frame=document.getElementById('ml_set_frame');if(frame)frame.hidden=(id==='rights'||id==='reacts'||id==='meet');
  if(id==='rights')mlPaintRoomRights();if(id==='reacts')mlPaintRoomReacts();}
 function mlStopSetPreview(){if(LIVE.setRaf){cancelAnimationFrame(LIVE.setRaf);LIVE.setRaf=0;}const s=LIVE.setPreview;LIVE.setPreview=null;if(s)s.getTracks().forEach(t=>{try{t.stop();}catch(e){}});const v=document.getElementById('ml_set_prev');if(v)v.srcObject=null;const frame=document.getElementById('ml_set_frame');if(frame){frame.classList.remove('raw');mlFrameHint(frame,'');}}
 function mlSetPreviewLoop(){const v=document.getElementById('ml_set_prev');const c=document.getElementById('ml_set_c');const frame=document.getElementById('ml_set_frame');
@@ -8662,6 +8693,12 @@ document.getElementById('ml_set_zoom').oninput=e=>{meetPrefs().zoom=+e.target.va
 document.getElementById('ml_set_camid').onchange=async e=>{meetPrefs().camId=e.target.value;save();const p=LIVE.room&&LIVE.room.localParticipant;if(p){try{await p.setCameraEnabled(true,mlCamOpts());await mlApplyLookTrack();}catch(err){}}mlStartSetPreview();};
 document.getElementById('ml_set_micid').onchange=async e=>{meetPrefs().micId=e.target.value;save();const p=LIVE.room&&LIVE.room.localParticipant;if(p){try{await p.setMicrophoneEnabled(true,mlMicOpts());}catch(err){}}};
 document.getElementById('ml_set_spkid').onchange=e=>{meetPrefs().spkId=e.target.value;save();mlApplySink();};
+document.getElementById('ml_set_joinsound').onchange=e=>{meetPrefs().joinSound=e.target.checked;save();};
+document.getElementById('ml_set_hideself').onchange=e=>{meetPrefs().hideSelf=e.target.checked;save();if(LIVE.room){LIVE.hideSelf=e.target.checked;mlLayout();mlStagePaint();}};
+document.getElementById('ml_set_hidenocam').onchange=e=>{meetPrefs().hideNoCam=e.target.checked;save();if(LIVE.room)mlLayout();};
+document.getElementById('ml_set_view').onchange=e=>{meetPrefs().viewMode=e.target.value==='speaker'?'speaker':'gallery';save();if(LIVE.room)mlSetView(meetPrefs().viewMode);};
+document.getElementById('ml_set_capjoin').onchange=e=>{meetPrefs().capOnJoin=e.target.checked;save();};
+document.getElementById('ml_set_recdest').onchange=e=>{const d=e.target.value==='local'||e.target.value==='both'?e.target.value:'server';meetPrefs().recDest=d;if(LIVE.room)mlRememberRecDest(d);else save();};
 document.getElementById('ml_chat_btn').onclick=()=>{const c=document.getElementById('ml_chat');const p=document.getElementById('ml_people');const s=document.getElementById('ml_side');
  if(p)p.hidden=true;document.getElementById('ml_people_btn').setAttribute('aria-expanded','false');
  if(s)s.hidden=true;document.getElementById('ml_agenda_btn').setAttribute('aria-expanded','false');
@@ -8813,27 +8850,45 @@ function conferencesView(){meetReminders();if(typeof sdocLoad==='function'&&!(ty
  roomsPane.appendChild(group('Сохранённые комнаты',saved));roomsPane.appendChild(group('Сейчас',now));
  const set=document.createElement('div');set.className='card';
  let setTab='bg';try{setTab=sessionStorage.getItem('confSetTab')||'bg';}catch(e){}
- if(['sound','video','bg','rights','reacts'].indexOf(setTab)<0)setTab='bg';
- set.innerHTML='<p class="ctitle">Настройки</p><p class="mnote">Звук, видео, фон, права участников и реакции. Тема приложения остаётся в профиле. Свой фон хранится только в этом браузере.</p>';
+ if(['sound','video','meet','bg','rights','reacts'].indexOf(setTab)<0)setTab='bg';
+ set.innerHTML='<p class="ctitle">Настройки</p><p class="mnote">Звук, видео, встреча, фон, права участников и реакции. Тема приложения остаётся в профиле. Свой фон хранится только в этом браузере.</p>';
  const layout=document.createElement('div');layout.className='conf-set';
  const nav=document.createElement('div');nav.className='conf-set-nav';
- [['sound','Звук'],['video','Видео'],['bg','Фон на встрече'],['rights','Права участников'],['reacts','Реакции']].forEach(([id,lab])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.free='1';b.dataset.confSet=id;b.textContent=lab;b.onclick=()=>{setTab=id;try{sessionStorage.setItem('confSetTab',id);}catch(err){}paintSet();};nav.appendChild(b);});
+ [['sound','Звук'],['video','Видео'],['meet','Встреча'],['bg','Фон на встрече'],['rights','Права участников'],['reacts','Реакции']].forEach(([id,lab])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.free='1';b.dataset.confSet=id;b.textContent=lab;b.onclick=()=>{setTab=id;try{sessionStorage.setItem('confSetTab',id);}catch(err){}paintSet();};nav.appendChild(b);});
  const body=document.createElement('div');body.className='conf-set-body';
  layout.appendChild(nav);layout.appendChild(body);set.appendChild(layout);
  function paintSet(){nav.querySelectorAll('[data-conf-set]').forEach(b=>b.classList.toggle('on',b.dataset.confSet===setTab));body.innerHTML='';
   const p=meetPrefs();
   if(setTab==='sound'){const row=document.createElement('div');
-   [['micOn','Входить с микрофоном'],['noise','Шумоподавление']].forEach(([k,lab])=>{const l=document.createElement('label');l.style.cssText='display:flex;gap:6px;margin:6px 0;align-items:center';
+   [['micOn','Входить с микрофоном'],['noise','Шумоподавление'],['joinSound','Звук при входе и выходе']].forEach(([k,lab])=>{const l=document.createElement('label');l.style.cssText='display:flex;gap:6px;margin:6px 0;align-items:center';
     const i=document.createElement('input');i.type='checkbox';i.dataset.free='1';i.checked=!!p[k];i.onchange=()=>{meetPrefs()[k]=i.checked;save();};l.appendChild(i);l.appendChild(document.createTextNode(lab));row.appendChild(l);});
-   body.appendChild(row);const n=document.createElement('p');n.className='mnote';n.textContent='Микрофон и динамик выбираются в комнате: «Ещё → Настройки → Звук».';body.appendChild(n);return;}
+   body.appendChild(row);
+   const ml=document.createElement('label');ml.style.cssText='display:flex;gap:8px;align-items:center;margin:8px 0';ml.appendChild(document.createTextNode('Микрофон'));
+   const ms=document.createElement('select');ms.id='conf_set_micid';ms.dataset.free='1';ms.onchange=()=>{meetPrefs().micId=ms.value;save();};ml.appendChild(ms);body.appendChild(ml);
+   const sl=document.createElement('label');sl.style.cssText='display:flex;gap:8px;align-items:center;margin:8px 0';sl.appendChild(document.createTextNode('Динамик'));
+   const ss=document.createElement('select');ss.id='conf_set_spkid';ss.dataset.free='1';ss.onchange=()=>{meetPrefs().spkId=ss.value;save();mlApplySink();};sl.appendChild(ss);body.appendChild(sl);
+   const tb=document.createElement('button');tb.type='button';tb.className='btn';tb.dataset.free='1';tb.textContent='Тест динамика';tb.onclick=()=>mlTestSpeaker();body.appendChild(tb);
+   const n=document.createElement('p');n.className='mnote';n.textContent='Микрофон и динамик можно выбрать здесь, не входя в комнату. Браузер может спросить доступ к устройствам.';body.appendChild(n);
+   mlFillDevices();return;}
   if(setTab==='video'){const row=document.createElement('div');
-   [['camOn','Входить с камерой'],['mirror','Зеркальный предпросмотр'],['lowCpu','Экономия CPU']].forEach(([k,lab])=>{const l=document.createElement('label');l.style.cssText='display:flex;gap:6px;margin:6px 0;align-items:center';
+   [['camOn','Входить с камерой'],['mirror','Зеркальный предпросмотр'],['lowCpu','Экономия CPU'],['hideSelf','Скрывать своё видео'],['hideNoCam','Скрывать участников без камеры']].forEach(([k,lab])=>{const l=document.createElement('label');l.style.cssText='display:flex;gap:6px;margin:6px 0;align-items:center';
     const i=document.createElement('input');i.type='checkbox';i.dataset.free='1';i.checked=!!p[k];i.onchange=()=>{meetPrefs()[k]=i.checked;save();};l.appendChild(i);l.appendChild(document.createTextNode(lab));row.appendChild(l);});
    body.appendChild(row);
    const zl=document.createElement('label');zl.style.cssText='display:flex;gap:8px;align-items:center;margin:8px 0';zl.appendChild(document.createTextNode('Масштаб'));
    const zr=document.createElement('input');zr.type='range';zr.min='100';zr.max='160';zr.step='5';zr.dataset.free='1';zr.value=String(p.zoom);
    const zv=document.createElement('span');zv.textContent=p.zoom+'%';
    zr.oninput=()=>{meetPrefs().zoom=+zr.value||100;zv.textContent=meetPrefs().zoom+'%';save();};zl.appendChild(zr);zl.appendChild(zv);body.appendChild(zl);return;}
+  if(setTab==='meet'){const vl=document.createElement('label');vl.style.cssText='display:flex;gap:8px;align-items:center;margin:8px 0';vl.appendChild(document.createTextNode('Вид при входе'));
+   const vs=document.createElement('select');vs.dataset.free='1';vs.innerHTML='<option value="gallery">Галерея</option><option value="speaker">Спикер</option>';vs.value=p.viewMode==='speaker'?'speaker':'gallery';
+   vs.onchange=()=>{meetPrefs().viewMode=vs.value==='speaker'?'speaker':'gallery';save();};vl.appendChild(vs);body.appendChild(vl);
+   const cl=document.createElement('label');cl.style.cssText='display:flex;gap:6px;margin:6px 0;align-items:center';
+   const ci=document.createElement('input');ci.type='checkbox';ci.dataset.free='1';ci.checked=!!p.capOnJoin;ci.onchange=()=>{meetPrefs().capOnJoin=ci.checked;save();};
+   cl.appendChild(ci);cl.appendChild(document.createTextNode('Субтитры при входе'));body.appendChild(cl);
+   const rl=document.createElement('label');rl.style.cssText='display:flex;gap:8px;align-items:center;margin:8px 0';rl.appendChild(document.createTextNode('Запись сохранять'));
+   const rs=document.createElement('select');rs.dataset.free='1';rs.innerHTML='<option value="server">На сервер</option><option value="local">На этот компьютер</option><option value="both">На сервер и на компьютер</option>';
+   rs.value=(p.recDest==='local'||p.recDest==='both')?p.recDest:'server';
+   rs.onchange=()=>{meetPrefs().recDest=rs.value==='local'||rs.value==='both'?rs.value:'server';save();};rl.appendChild(rs);body.appendChild(rl);
+   const n=document.createElement('p');n.className='mnote';n.textContent='Эти пункты действуют при следующем входе в комнату. Политика конкретной комнаты может задать своё место записи.';body.appendChild(n);return;}
   if(setTab==='rights'){const box=document.createElement('div');const can=!!PERM.canEdit;mlRightsFields(box,mlNormalizeRights(meetPrefs().rights),can,function(v){mlStoreRights(v);},can?'Участники комнаты. Ведущий и соведущий эти ограничения не затрагивают. Одни права на все комнаты этой команды.':'Меняет редактор. Сейчас для участников действует так:');body.appendChild(box);
    const n=document.createElement('p');n.className='mnote';n.textContent='В комнате то же меню: «Ещё → Настройки → Права участников».';body.appendChild(n);return;}
   if(setTab==='reacts'){const row=document.createElement('div');
@@ -9671,13 +9726,15 @@ const NAV=[
  {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟'],['audit','Журнал событий','🧾']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.16.1';const APP_DATE='2026-12-25';
+const APP_VERSION='1.17.0';const APP_DATE='2026-12-25';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.17.0',date:'2026-12-25',items:[
+  'Настройки конференций: микрофон, динамик и тест динамика без входа в комнату. Звук при входе и выходе, скрытие своего видео и участников без камеры, вид галерея или спикер, субтитры при входе и место записи по умолчанию.']},
 {v:'1.16.1',date:'2026-12-25',items:[
   'Вход: кнопка «Продолжить офлайн» остаётся только на localhost. На сервере и с телефона её нет.']},
 {v:'1.16.0',date:'2026-12-25',items:[
@@ -10110,7 +10167,7 @@ function profileView(){const w=document.createElement('div');w.className='md-wra
   +`<label style="display:flex;gap:6px;margin:6px 0;align-items:center"><input type="checkbox" data-pf="camOn" data-free${pref.camOn?' checked':''}> Входить с камерой</label>`
   +`<label style="display:flex;gap:6px;margin:6px 0;align-items:center"><input type="checkbox" data-pf="mirror" data-free${pref.mirror?' checked':''}> Зеркальный предпросмотр</label>`
   +`<label style="display:flex;gap:6px;margin:6px 0;align-items:center"><input type="checkbox" data-pf="noise" data-free${pref.noise?' checked':''}> Шумоподавление</label>`
-  +`<p class="md-note">Фон и устройства — во вкладке «Настройки» раздела «Конференции». Сейчас фон: <b>${esc((mlBgCatalog().find(x=>x.k===pref.bg)||{}).label||pref.bg)}</b>.</p></div>`;
+  +`<p class="md-note">Микрофон, динамик, вид комнаты и остальные пункты — во вкладке «Настройки» раздела «Конференции». Сейчас фон: <b>${esc((mlBgCatalog().find(x=>x.k===pref.bg)||{}).label||pref.bg)}</b>.</p></div>`;
  const dense=document.body.classList.contains('dense'),dark=(document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark',sv=startViewId();
  h+=`<div class="card"><div class="md-h">Настройки</div><div class="pf-set">`
   +`<button class="btn" data-pf="theme">◐ Тема: ${dark?'тёмная':'светлая'}</button><button class="btn" data-pf="dense">▤ Плотность: ${dense?'компактно':'комфортно'}</button>`
@@ -11320,7 +11377,7 @@ startAnalytics();setInterval(startAnalytics,30000);
   analytics:'аналитика графики velocity сгорание burndown cfd cycle time прогноз распределение sle уровень сервиса класс обслуживания',evm:'освоенный объём earned value cpi spi eac etc',
   dora:'частота деплоев deployment frequency lead time change failure rate mttr',risks:'риски реестр вероятность влияние исикава roam resolved owned accepted mitigated',
   issues:'журнал проблем issue log реестр',incidents:'инциденты постмортем простои',bugs:'баги дефекты качество dre',
-  conferences:'конференции вкс комната созвон видео телемост zoom dion галерея чат фон свой фон загрузить настройки звук видео права участников реакции повестка пароль вебинар опрос сессионный зал протокол саммари конспект транскрипт транскрипция итоги гость таймер рука скрыть видео клавиши пробел расписание приглашение календарь история запись субтитры связь микрофон крупный текст телефон pwa доска встречи свернуть восстановить закрыть окно аватар vrm vroid персонаж свой аватар лицо камера',daily:'дэйли стендап standup планёрка конференция телемост dion zoom созвон видео',grooming:'груминг уточнение бэклога refinement конференция телемост созвон видео',poker:'планинг покер planning poker оценка',
+  conferences:'конференции вкс комната созвон видео телемост zoom dion галерея чат фон свой фон загрузить настройки звук видео встреча динамик тест динамика скрыть участников без камеры права участников реакции повестка пароль вебинар опрос сессионный зал протокол саммари конспект транскрипт транскрипция итоги гость таймер рука скрыть видео клавиши пробел расписание приглашение календарь история запись субтитры связь микрофон крупный текст телефон pwa доска встречи свернуть восстановить закрыть окно аватар vrm vroid персонаж свой аватар лицо камера',daily:'дэйли стендап standup планёрка конференция телемост dion zoom созвон видео',grooming:'груминг уточнение бэклога refinement конференция телемост созвон видео',poker:'планинг покер planning poker оценка',
   demo:'демо обзор спринта sprint review показ приёмка инкремента вердикт принят принятые задачи конференция телемост запись',trace:'прослеживаемость матрица эпик работа релиз дефект решение traceability',retro:'ретроспектива настроение радар улучшения конференция созвон видео',
   healthcheck:'здоровье команды самочувствие spotify squad health check',impediments:'импедименты препятствия блокеры',
   lessons:'уроки извлечённые выводы',decisions:'журнал решений adr архитектурные',agile:'agile зрелость maturity safe оценка практик',
@@ -11536,7 +11593,7 @@ startAnalytics();setInterval(startAnalytics,30000);
 })();
 /* ---------- guided tour (video-style walkthrough) ---------- */
 const TOUR=[
- {v:'conferences',h:'Конференции ВКС',p:'Отдельное приложение видеокомнат на http://localhost:8092. В меню «Конференции», «Доска», «Мой профиль» и «Справка».',d:8000},
+ {v:'conferences',h:'Конференции ВКС',p:'Отдельное приложение видеокомнат на http://localhost:8092. В меню «Конференции», «Доска», «Мой профиль» и «Справка». В настройках — микрофон, динамик, вид комнаты и место записи.',d:8000},
  {v:'board',h:'Доска',p:'Бесконечный холст команды: стикеры, шаблоны, схемы и совместная работа. Из комнаты открывается доска этой встречи.',d:9000},
  {v:'conferences',h:'Комнаты',p:'Сохранённые и мгновенные комнаты. Расписание, приглашение, история, транскрипт, протокол и записи. «Присоединиться», «Войти как гость» или гостевая ссылка.',d:10000},
  {v:'profile',h:'Мой профиль',p:'Аватар, мои комнаты, настройки встречи, тема, плотность, стартовая страница и смена пароля.',d:9000},

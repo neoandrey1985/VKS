@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.16.1', r['ver']
+            assert r['ver'] == '1.17.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             assert 'Экспорт в Excel' not in r['pal'] and 'Стримы и команды' not in r['pal'], r['pal']
@@ -695,11 +695,61 @@ def main():
             assert r['join'] and r['guest'] and r['glink'] and r['agenda'] and r['agendaEmpty'] and r['ai'], r
             assert r['gallery'] and r['chat'] and r['hand'] and r['poll'] and r['halls'] and r['bg'], r
             assert r['add'] and r['kinds']>=24 and r['kitchen'] and r['custom'], r
-            assert 'Звук' in r['sets'] and 'Видео' in r['sets'] and 'Фон на встрече' in r['sets'], r
+            assert 'Звук' in r['sets'] and 'Видео' in r['sets'] and 'Встреча' in r['sets'] and 'Фон на встрече' in r['sets'], r
             assert 'Права участников' in r['sets'] and 'Реакции' in r['sets'], r
-            assert r['sheet']=='Звук|Видео|Фон на встрече|Аватар|Права участников|Реакции', r
+            assert r['sheet']=='Звук|Видео|Встреча|Фон на встрече|Аватар|Права участников|Реакции', r
             assert r['reacts']>=32 and r['rights']['locked'] and r['rights']['mic'] and r['rights']['chat'] and r['rights']['shown']>=32, r
         case('conferences: saved rooms, guest join/link, no ritual cards', t_conferences_section)
+
+        def t_conf_settings_slice():
+            r = page.evaluate("""()=>{
+              activate('conferences');
+              const tabBtn=document.querySelector('#v_conferences [data-conf-tab="settings"]');
+              if(tabBtn)tabBtn.click();
+              document.querySelector('#v_conferences [data-conf-set="sound"]').click();
+              const sound=document.querySelector('#v_conferences .conf-set-body').textContent;
+              const mic=!!document.getElementById('conf_set_micid');
+              const spk=!!document.getElementById('conf_set_spkid');
+              const test=[...document.querySelectorAll('#v_conferences .conf-set-body button')].some(b=>/Тест динамика/.test(b.textContent||''));
+              const join=sound.indexOf('Звук при входе и выходе')>=0;
+              document.querySelector('#v_conferences [data-conf-set="video"]').click();
+              const video=document.querySelector('#v_conferences .conf-set-body').textContent;
+              document.querySelector('#v_conferences [data-conf-set="meet"]').click();
+              const meet=document.querySelector('#v_conferences .conf-set-body').textContent;
+              const prev=JSON.parse(JSON.stringify(meetPrefs()));
+              meetPrefs().joinSound=true; meetPrefs().hideSelf=true; meetPrefs().hideNoCam=true;
+              meetPrefs().viewMode='speaker'; meetPrefs().capOnJoin=true; meetPrefs().recDest='both';
+              const norm=meetPrefs();
+              const grid=document.getElementById('ml_grid');
+              const prevHtml=grid?grid.innerHTML:'';
+              if(grid){
+                grid.innerHTML='';
+                [['me','Вы',true],['ann','Анна',false],['bor','Борис',true]].forEach(([id,name,cam])=>{
+                  const t=document.createElement('div'); t.className='ml-tile'; t.dataset.id=id;
+                  t.innerHTML='<div class="ml-videos">'+(cam?'<video></video>':'<div class="ml-ph">'+name.slice(0,1)+'</div>')+'</div><div class="ml-name">'+name+'</div>';
+                  grid.appendChild(t);
+                });
+              }
+              const prevRoom=LIVE.room, prevHide=LIVE.hideSelf;
+              LIVE.room={localParticipant:{identity:'me'}}; LIVE.hideSelf=true;
+              const vis=mlVisibleTiles().map(t=>t.dataset.id).join(',');
+              LIVE.room=prevRoom; LIVE.hideSelf=prevHide;
+              if(grid)grid.innerHTML=prevHtml;
+              const roomJoin=!!document.getElementById('ml_set_joinsound');
+              const roomHide=!!document.getElementById('ml_set_hideself') && !!document.getElementById('ml_set_hidenocam');
+              const roomMeet=!!document.getElementById('ml_set_view') && !!document.getElementById('ml_set_capjoin') && !!document.getElementById('ml_set_recdest');
+              ST.meetPrefs=prev; meetPrefs();
+              return {mic,spk,test,join,hideSelf:video.indexOf('Скрывать своё видео')>=0,hideNoCam:video.indexOf('Скрывать участников без камеры')>=0,
+                view:meet.indexOf('Вид при входе')>=0,cap:meet.indexOf('Субтитры при входе')>=0,rec:meet.indexOf('Запись сохранять')>=0,
+                joinOn:!!norm.joinSound,hideOn:!!norm.hideSelf,noCam:!!norm.hideNoCam,mode:norm.viewMode,capOn:!!norm.capOnJoin,dest:norm.recDest,
+                vis,roomJoin,roomHide,roomMeet,tone:typeof mlJoinTone==='function'};
+            }""")
+            assert r['mic'] and r['spk'] and r['test'] and r['join'], r
+            assert r['hideSelf'] and r['hideNoCam'] and r['view'] and r['cap'] and r['rec'], r
+            assert r['joinOn'] and r['hideOn'] and r['noCam'] and r['mode']=='speaker' and r['capOn'] and r['dest']=='both', r
+            assert r['vis']=='bor', r
+            assert r['roomJoin'] and r['roomHide'] and r['roomMeet'] and r['tone'], r
+        case('conferences: settings pick devices, view, captions and recording default', t_conf_settings_slice)
 
         def t_meeting_controls():
             r = page.evaluate("""()=>{
