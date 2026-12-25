@@ -2,6 +2,7 @@ package com.planirovanie.web;
 
 import com.planirovanie.entity.UserSession;
 import com.planirovanie.service.MeetingService;
+import com.planirovanie.service.ProtocolService;
 import com.planirovanie.service.TranscriptService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.FileSystemResource;
@@ -36,10 +37,12 @@ public class MeetingController {
 
     private final MeetingService meetings;
     private final TranscriptService transcripts;
+    private final ProtocolService protocols;
 
-    public MeetingController(MeetingService meetings, TranscriptService transcripts) {
+    public MeetingController(MeetingService meetings, TranscriptService transcripts, ProtocolService protocols) {
         this.meetings = meetings;
         this.transcripts = transcripts;
+        this.protocols = protocols;
     }
 
     @GetMapping("/token")
@@ -202,6 +205,9 @@ public class MeetingController {
                         if (name.endsWith("-transcript.txt")) {
                             row.put("status", transcripts.readStatus(dir.resolve(name)));
                         }
+                        if (name.endsWith("-protocol.txt")) {
+                            row.put("status", protocols.readStatus(dir.resolve(name)));
+                        }
                         out.add(row);
                     });
         }
@@ -253,12 +259,15 @@ public class MeetingController {
         if ("transcript".equals(kind)) {
             Files.writeString(transcripts.statusPath(dest), "draft", StandardCharsets.UTF_8);
         }
+        if ("protocol".equals(kind)) {
+            Files.writeString(protocols.statusPath(dest), "draft", StandardCharsets.UTF_8);
+        }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("name", name);
         out.put("path", "api/meetings/notes/" + name);
         out.put("kind", kind);
         out.put("bytes", file.getSize());
-        out.put("status", "transcript".equals(kind) ? "draft" : "final");
+        out.put("status", "draft");
         return out;
     }
 
@@ -320,9 +329,52 @@ public class MeetingController {
         return out;
     }
 
+    /**
+     * After the protocol draft is stored, rebuild it from the transcript.
+     * The cloud model, when a key is set, receives the text. The recording stays on this server.
+     */
+    @PostMapping("/protocol")
+    public Map<String, Object> protocol(@RequestParam String ritual,
+                                        @RequestParam String protocol,
+                                        @RequestParam(defaultValue = "") String transcript,
+                                        @RequestParam(defaultValue = "") String title,
+                                        HttpServletRequest req) throws Exception {
+        try {
+            MeetingService.checkRoomId(ritual);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown ritual");
+        }
+        if (!MeetingService.noteNameOk(protocol) || !protocol.endsWith("-protocol.txt")
+                || !ritual.equals(MeetingService.ritualOfNote(protocol))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "protocol");
+        }
+        Path dir = meetings.scopeDir(scopeOf(ritual, req));
+        Path dest = dir.resolve(protocol).normalize();
+        if (!dest.startsWith(dir) || !Files.isRegularFile(dest)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "missing");
+        }
+        Path tr = null;
+        if (transcript != null && !transcript.isBlank()) {
+            if (!MeetingService.noteNameOk(transcript) || !transcript.endsWith("-transcript.txt")
+                    || !ritual.equals(MeetingService.ritualOfNote(transcript))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "transcript");
+            }
+            tr = dir.resolve(transcript).normalize();
+            if (!tr.startsWith(dir)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "path");
+            }
+        }
+        protocols.start(dest, tr, title, req.getHeader("Authorization"));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("name", protocol);
+        out.put("path", "api/meetings/notes/" + protocol);
+        out.put("status", protocols.readStatus(dest));
+        return out;
+    }
+
     @GetMapping("/notes/{name}/status")
     public Map<String, Object> noteStatus(@PathVariable String name, HttpServletRequest req) throws Exception {
-        if (!MeetingService.noteNameOk(name) || !name.endsWith("-transcript.txt")) {
+        if (!MeetingService.noteNameOk(name)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "name");
         }
         String ritual = MeetingService.ritualOfNote(name);
@@ -331,7 +383,8 @@ public class MeetingController {
         if (!dest.startsWith(dir) || !Files.isRegularFile(dest)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "missing");
         }
-        return Map.of("name", name, "status", transcripts.readStatus(dest), "path", "api/meetings/notes/" + name);
+        String status = name.endsWith("-protocol.txt") ? protocols.readStatus(dest) : transcripts.readStatus(dest);
+        return Map.of("name", name, "status", status, "path", "api/meetings/notes/" + name);
     }
 
     /** Role resolved in the default schema; missing means the caller may watch but not publish. */

@@ -262,8 +262,29 @@ class MeetingTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertEquals("draft", st.get("status").asText());
 
+        JsonNode protoJob = om.readTree(mvc.perform(post("/api/meetings/protocol")
+                        .param("ritual", "daily")
+                        .param("protocol", protoName)
+                        .param("transcript", recording.substring(0, recording.length() - 5) + "-transcript.txt")
+                        .param("title", "Дэйли")
+                        .header("Authorization", "Bearer " + editor).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals("draft", protoJob.get("status").asText());
+        JsonNode protoSt = om.readTree(mvc.perform(get("/api/meetings/notes/" + protoName + "/status")
+                        .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals("draft", protoSt.get("status").asText());
+        String protoKept = mvc.perform(get("/api/meetings/notes/" + protoName)
+                        .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(protoKept.contains("Анна"), protoKept);
+
         mvc.perform(multipart("/api/meetings/notes")
                         .file(proto).param("ritual", "daily").param("sprint", "2").param("kind", "protocol")
+                        .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/meetings/protocol")
+                        .param("ritual", "daily").param("protocol", protoName)
                         .header("Authorization", "Bearer " + viewer).header("X-Team-Id", "t1"))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/meetings/notes/not-a-note.txt")

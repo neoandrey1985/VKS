@@ -7686,16 +7686,20 @@ function confResultsBox(p){const protos=(p.protocol||[]).slice().reverse();const
  const fill=(url,sel)=>{if(!url||String(url).indexOf('api/meetings/notes/')!==0||!(AUTH.mode==='server'&&AUTH.token))return;
   fetch(url,{headers:hdrs(false)}).then(r=>r.ok?r.text():'').then(t=>{const el=box.querySelector(sel);if(el&&t)el.textContent=t;}).catch(()=>{});};
  fill(trFile,'[data-tr-view]');fill(prFile,'[data-pr-view]');
+ const watch=(url,sel,waitText)=>{if(!url||String(url).indexOf('api/meetings/notes/')!==0||!(AUTH.mode==='server'&&AUTH.token))return;
+  const name=String(url).split('/').pop();let n=0;
+  const tick=()=>{fetch('api/meetings/notes/'+name+'/status',{headers:hdrs(false)}).then(r=>r.ok?r.json():null).then(st=>{
+   if(!st)return;
+   if(st.status==='running'&&n<150){n++;const el=box.querySelector(sel);if(el&&waitText&&String(el.textContent||'').indexOf(waitText)<0)el.textContent=(el.textContent||'')+'\n\n'+waitText;setTimeout(tick,5000);return;}
+   if(st.status==='final'||st.status==='template')fill(url,sel);
+  }).catch(()=>{});};
+  tick();};
+ watch(trFile,'[data-tr-view]','Полная расшифровка ещё готовится.');
+ watch(prFile,'[data-pr-view]','Протокол ещё готовится.');
  const trDl=box.querySelector('[data-tr-dl]');if(trDl)trDl.onclick=()=>{if(trFile)meetDownload(trFile);else confSaveFile((p.title||p.id)+'-transcript.txt',(box.querySelector('[data-tr-view]')||{}).textContent||confTranscriptText(last));};
  const prDl=box.querySelector('[data-pr-dl]');if(prDl)prDl.onclick=()=>{if(prFile)meetDownload(prFile);else confSaveFile((p.title||p.id)+'-protocol.txt',confProtoText(p,last||{}));};
  const play=box.querySelector('[data-conf-play]');if(play)play.onclick=()=>{show('recording');meetPlay(recs[recs.length-1].url,box);};
  const dl=box.querySelector('[data-conf-dl]');if(dl)dl.onclick=()=>meetDownload(recs[recs.length-1].url);
- if(trFile&&String(trFile).indexOf('api/meetings/notes/')===0&&AUTH.token){
-  const name=String(trFile).split('/').pop();
-  fetch('api/meetings/notes/'+name+'/status',{headers:hdrs(false)}).then(r=>r.ok?r.json():null).then(st=>{
-   if(st&&st.status==='running'){const el=box.querySelector('[data-tr-view]');if(el)el.textContent=(el.textContent||'')+'\n\nПолная расшифровка ещё готовится.';}
-  }).catch(()=>{});
- }
  return box;}
 function confLifeBox(p){const ro=!PERM.canEdit;const sch=p.schedule||{at:'',who:'',note:''};
  const box=document.createElement('details');box.className='conf-life';box.open=!!(sch.at||(p.protocol||[]).length||(p.rec||[]).length);
@@ -8226,6 +8230,16 @@ async function mlStartServerTranscript(recording){if(!recording||LIVE.guest)retu
   const bag=mlMeetBag();if(bag){bag.transcriptFile=LIVE.transcriptFile;const last=(bag.protocol||[]).slice(-1)[0];if(last)last.transcriptFile=LIVE.transcriptFile;meetTouch(MEET_META[LIVE.ritual]?LIVE.ritual:(LIVE.parentRitual||''));}
   toast(data.status==='running'||data.status==='draft'?'Черновик транскрипта сохранён. Полная расшифровка готовится на сервере.':'Транскрипт сохранён',5000);
  }catch(e){toast('Черновик транскрипта остался в комнате');}}
+async function mlStartServerProtocol(protocolPath){if(!protocolPath||LIVE.guest)return;
+ try{
+  const protocol=String(protocolPath).split('/').pop();
+  const transcript=LIVE.transcriptFile?String(LIVE.transcriptFile).split('/').pop():'';
+  const body=new URLSearchParams();body.set('ritual',LIVE.ritual);body.set('protocol',protocol);
+  if(transcript)body.set('transcript',transcript);
+  body.set('title',(meetPolicy(LIVE.ritual).title||LIVE.ritual));
+  const r=await fetch('api/meetings/protocol',{method:'POST',headers:Object.assign(hdrs(false),{'Content-Type':'application/x-www-form-urlencoded'}),body:body.toString()});
+  if(!r.ok)throw new Error(String(r.status));
+ }catch(e){}}
 async function mlSaveMeetingFiles(){if(LIVE.guest||!LIVE.ritual||!mlIsModNow())return;
  try{
   if(LIVE.trOn||(LIVE.transcript||[]).length){
@@ -8236,6 +8250,7 @@ async function mlSaveMeetingFiles(){if(LIVE.guest||!LIVE.ritual||!mlIsModNow())r
    const bag=mlMeetBag();const last=bag&&Array.isArray(bag.protocol)?bag.protocol[bag.protocol.length-1]:null;
    const path=await mlUploadNote('protocol',confProtoText(bag||{id:LIVE.ritual,title:LIVE.ritual},last||{title:LIVE.ritual,who:[],actions:[],polls:[]}),'');
    LIVE.protocolFile=path;if(last)last.protocolFile=path;if(bag)bag.protocolFile=path;
+   if(path)await mlStartServerProtocol(path);
   }
   if(LIVE.transcriptFile||LIVE.protocolFile)save();
  }catch(e){}}
@@ -9754,13 +9769,16 @@ const NAV=[
  {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟'],['audit','Журнал событий','🧾']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.17.6';const APP_DATE='2026-12-25';
+const APP_VERSION='1.18.0';const APP_DATE='2026-12-25';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.18.0',date:'2026-12-25',items:[
+  'Встреча: полная расшифровка записи считается моделью GigaAM v3 на сервере ВКС. Имена участников по-прежнему берутся из черновика браузера.',
+  'Протокол после встречи собирается по полной расшифровке. Если задан ключ облачной модели, итог пишет она; запись в облако не уходит. Без ключа остаётся протокол по расшифровке на этом сервере.']},
 {v:'1.17.6',date:'2026-12-25',items:[
   'Администратор: в меню раздел «Пользователи». Список зарегистрированных учёток, смена общей роли, отключение входа, пароль и удаление. Заявки остаются отдельным пунктом.']},
 {v:'1.17.5',date:'2026-12-25',items:[

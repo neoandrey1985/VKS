@@ -2,6 +2,7 @@
 """Speech module stays local and fails closed when the model is absent.
 Run: python analytics-python/tests/test_transcribe.py
 """
+import os
 import pathlib
 import sys
 
@@ -12,20 +13,27 @@ from app import transcribe as T  # noqa: E402
 
 
 def main():
-    assert T.model_name()
+    os.environ["ASR_ENGINE"] = "gigaam"
+    assert T.engine_name() == "gigaam"
+    assert T.model_name().startswith("gigaam-v3")
     assert T.transcribe_bytes(b"") == []
     try:
-        import faster_whisper  # noqa: F401
-        installed = True
+        import onnx_asr  # noqa: F401
+        giga = True
     except Exception:
-        installed = False
-    if not installed:
+        giga = False
+    try:
+        import faster_whisper  # noqa: F401
+        whisper = True
+    except Exception:
+        whisper = False
+    if not giga and not whisper:
         try:
             T.transcribe_bytes(b"not-a-recording")
             raise SystemExit("expected ModelUnavailable")
         except T.ModelUnavailable:
             pass
-    print("transcribe module ok", "model" if installed else "no-model")
+    print("transcribe module ok", "gigaam" if giga else ("whisper" if whisper else "no-model"))
 
 
 if __name__ == "__main__":

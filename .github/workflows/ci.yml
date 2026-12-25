@@ -43,6 +43,8 @@ jobs:
         run: python analytics-python/tests/test_org.py
       - name: Local speech module (no model required)
         run: python analytics-python/tests/test_transcribe.py
+      - name: Protocol template (no cloud key)
+        run: python analytics-python/tests/test_protocol.py
       - name: DB integration test (testcontainers + PostgreSQL)
         run: python analytics-python/tests/test_db_integration.py
       - name: Migration is up to date with seed.json

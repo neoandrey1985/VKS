@@ -239,11 +239,11 @@ def main():
             ["api", "./backend-java (Spring Boot)", "db (healthy)", "внутр.", "REST, auth, Flyway, JWT комнат"],
             ["livekit", "livekit/livekit-server", "—", "7893/tcp, 7894/udp, 7895/udp", "Видео и TURN; ключ LIVEKIT_API_KEY"],
             ["db", "postgres:16", "—", "внутр.", "БД vks, pgdata"],
-            ["analytics", "FastAPI, faster-whisper", "—", "внутр.", "Полная расшифровка записи на сервере ВКС"],
+            ["analytics", "FastAPI, GigaAM v3", "—", "внутр.", "Полная расшифровка записи на сервере ВКС и протокол по тексту"],
         ],
     )
     doc.add_paragraph(
-        "Сервис analytics принимает запись от API и строит полный транскрипт локальной моделью. Аудио и текст остаются на сервере ВКС."
+        "Сервис analytics принимает запись от API и строит полный транскрипт моделью GigaAM v3. Аудио остаётся на сервере ВКС. Протокол собирается по тексту расшифровки: облачная модель получает только текст, если задан ключ."
     )
 
     doc.add_heading("3. База данных конференций", level=1)
@@ -303,6 +303,7 @@ def main():
         "SPA ↔ LiveKit: сигналинг /rtc, медиа 7893/tcp и 7894/udp, TURN 7895/udp.",
         "Записи встреч — том api (MEETINGS_RECORDINGS_DIR). Рядом лежат файлы транскрипта и протокола.",
         "API → analytics: POST /analytics/transcribe по записи на сервере, если транскрипция была включена.",
+        "API → analytics: POST /analytics/protocol по тексту расшифровки. Облачная модель, если ключ задан, получает только текст.",
         "API → PostgreSQL БД vks (Flyway).",
     ]:
         doc.add_paragraph(line, style="List Bullet")

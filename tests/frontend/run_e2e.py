@@ -78,7 +78,7 @@ def main():
             assert 'Конференции ВКС' in r['brand'], r['brand']
             assert r['ids'] == ['conferences', 'board', 'profile', 'regs', 'users', 'faq', 'support', 'audit'], r['ids']
             assert r['curv'] == 'conferences', r['curv']
-            assert r['ver'] == '1.17.6', r['ver']
+            assert r['ver'] == '1.18.0', r['ver']
             assert page.evaluate("()=>!document.getElementById('teamsw')"), 'header Stream/Team switcher must be hidden'
             assert 'Конференции' in r['pal'] and 'FAQ' in r['pal'] and 'Support' in r['pal'] and 'Журнал событий' in r['pal'] and 'Бэклог' not in r['pal'] and 'Kanban-доска' not in r['pal'], r['pal']
             page.evaluate("()=>{setPerm('admin');applyPerms();}")
@@ -905,6 +905,15 @@ def main():
             assert r['visible'] and 'транскрип' in r['status'].lower(), r
             assert r['boardOpen'] and r['scoped'] and r['meetHas'] and r['teamSame'] and r['closed'] and r['fullBtn'], r
         case('conferences: transcript panel and meeting board stay on this room', t_notes_and_meet_board)
+
+        def t_protocol_from_server_transcript():
+            r = page.evaluate(r"""()=>{
+              const head=(CHANGELOG[0]&&CHANGELOG[0].items||[]).join(' ');
+              return {giga: /GigaAM/.test(head), cloud: /облачн/.test(head),
+                start: typeof mlStartServerProtocol==='function'};
+            }""")
+            assert r['giga'] and r['cloud'] and r['start'], r
+        case('conferences: protocol is rebuilt from the server transcript', t_protocol_from_server_transcript)
 
         def t_meet_window_and_chat_input():
             r = page.evaluate(r"""()=>{
