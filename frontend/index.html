@@ -197,7 +197,7 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .conf-agenda .conf-ag-modes label{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
 .meet-rec{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .meet-rec input{flex:1;min-width:220px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}
-.ml-box{width:min(1100px,96vw);height:min(760px,92vh);background:var(--panel);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow)}
+.ml-box{position:relative;width:min(1100px,96vw);height:min(760px,92vh);background:var(--panel);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow)}
 #meetlive .ml-box{background:var(--panel);color:var(--ink)}
 #meetlive .ml-head,#meetlive .ml-bar,#meetlive .ml-lobby,#meetlive .ml-side,#meetlive .ml-chat,#meetlive .ml-people,#meetlive .ml-sheet,#meetlive .ml-morepop,#meetlive .ml-pop{background:var(--panel);color:var(--ink);border-color:var(--line)}
 #meetlive .ml-head h3,#meetlive .ml-side h4,#meetlive .ml-chat h4,#meetlive .ml-people h4{color:var(--ink)}
@@ -263,7 +263,7 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 .ml-name{position:absolute;left:8px;bottom:8px;color:#fff;font-size:12px;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:6px}
 .ml-micbadge{position:absolute;right:8px;top:8px;color:#fff;font-size:12px;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:6px}
 .ml-bar{flex:none;display:flex;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:center;padding:10px 14px;border-top:1px solid var(--line);background:var(--panel);position:relative;overflow-x:auto;scrollbar-width:thin}
-.ml-morepop{position:absolute;bottom:58px;left:50%;transform:translateX(-50%);z-index:8;min-width:220px;max-width:min(420px,92%);background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ml-morepop{position:absolute;bottom:var(--ml-bar-space,72px);left:50%;transform:translateX(-50%);z-index:8;min-width:220px;max-width:min(420px,92%);background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .ml-morepop[hidden]{display:none !important}
 .ml-sheet-tabs,.ml-side-tabs,.conf-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
 .ml-sheet-tabs{padding:10px 14px 0}
@@ -294,7 +294,7 @@ details.faq-item[open]>summary{border-bottom:1px solid var(--line)}
 #ml_mic.on,#ml_cam.on{outline:2px solid var(--good)}
 #ml_mic.off,#ml_cam.off,#ml_mic.denied,#ml_cam.denied{outline:2px solid var(--crit);background:#3a2222;color:#ffb4b4}
 #ml_record.rec{background:var(--crit);color:#fff;border-color:var(--crit)}
-.ml-pop{position:absolute;bottom:58px;left:14px;z-index:5;min-width:240px;max-width:min(360px,90%);background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px;display:flex;flex-direction:column;gap:8px}
+.ml-pop{position:absolute;bottom:var(--ml-bar-space,72px);left:14px;z-index:8;min-width:240px;max-width:min(360px,90%);background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px;display:flex;flex-direction:column;gap:8px}
 .ml-pop[hidden]{display:none !important}
 .ml-sheet{position:absolute;top:56px;left:50%;transform:translateX(-50%);width:min(760px,94%);max-height:calc(100% - 120px);z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
 .ml-sheet[hidden]{display:none !important}
@@ -447,7 +447,7 @@ html.vks-big .conf-card h3{font-size:18px}
 .ml-joins{max-height:120px;overflow:auto}
 .ml-diag{margin:6px 0 0;white-space:pre-wrap;font-size:12px}
 #ml_chat_to{max-width:none;font-size:13px;min-height:36px}
-.ml-qrpop{position:absolute;right:16px;bottom:70px;z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:var(--shadow)}
+.ml-qrpop{position:absolute;right:16px;bottom:var(--ml-bar-space,72px);z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:var(--shadow)}
 .ml-chat-form{display:flex;flex-direction:column;gap:8px}
 #meetlive .ml-chat-form input#ml_chat_in{width:100%;flex:none;background:var(--panel2);color:var(--ink);border-color:var(--line)}
 .ml-leave-pop .btn{min-width:120px}
@@ -2737,7 +2737,8 @@ function vksFaqSeed(){return [
   {id:'Q-12',category:'Конференции',q:'Как устроено окно входа в комнату?',a:'Лобби открывается компактным окном: слева камера и основные переключатели, справа фон и устройства. Редкие пункты — в «Дополнительно». После «Войти» комната разворачивается на весь экран.'},
   {id:'Q-13',category:'Конференции',q:'Как включить аватара вместо камеры?',a:'В лобби или во встрече (кнопка «Аватар» у камеры, вкладка «Аватар») выберите готового персонажа или «Свой» и загрузите файл .vrm из VRoid Studio. Камера остаётся включённой, в комнату уходит персонаж. Файл хранится в этом браузере. «Экономия CPU» возвращает обычную камеру.'},
   {id:'Q-14',category:'Конференции',q:'Где транскрипт, протокол и запись встречи?',a:'Ведущий включает «Транскрипция» и «Протокол» в меню «Ещё». Пока они идут, в шапке комнаты видна отметка. Запись спрашивает, куда сохранить: на сервер, на этот компьютер или туда и туда. После встречи на карточке комнаты три вкладки — транскрипт, протокол и запись, каждую можно скачать. Полная расшифровка считается на сервере ВКС, если запись сохранена там.'},
-  {id:'Q-15',category:'Конференции',q:'Где выбрать микрофон, вид комнаты и место записи?',a:'«Конференции → Настройки»: вкладки «Звук», «Видео» и «Встреча». Там же микрофон, динамик и тест динамика — без входа в комнату. Звук при входе и выходе, скрытие своего видео и участников без камеры, вид галерея или спикер, субтитры при входе и место записи по умолчанию. В комнате то же меню: «Ещё → Настройки».'}];}
+  {id:'Q-15',category:'Конференции',q:'Где выбрать микрофон, вид комнаты и место записи?',a:'«Конференции → Настройки»: вкладки «Звук», «Видео» и «Встреча». Там же микрофон, динамик и тест динамика — без входа в комнату. Звук при входе и выходе, скрытие своего видео и участников без камеры, вид галерея или спикер, субтитры при входе и место записи по умолчанию. В комнате то же меню: «Ещё → Настройки».'},
+  {id:'Q-16',category:'Конференции',q:'Почему в комнате открывается только одна панель?',a:'«Ещё», реакции, QR, запись и выход открываются над нижней панелью кнопок. Новая панель закрывает предыдущую, чтобы окна не перекрывали друг друга и кнопки встречи.'}];}
 function ensureVksFaq(d){if(!d)return;const seed=vksFaqSeed();
  if(!Array.isArray(d.faq)||!d.faq.length){d.faq=seed;return;}
  const planning=d.faq.some(x=>/RICE|MoSCoW|focus factor|Бэклог|Параметры|ёмкость спринта/i.test(String(x.category||'')+' '+String(x.q||'')+' '+String(x.a||'')));
@@ -7303,7 +7304,7 @@ function mlGrantSpeak(id,on){if(!mlIsModNow())return;if(on)LIVE.speakers[id]=tru
 async function mlEndAll(){mlSend({t:'end'});await liveLeave();}
 function mlShowQr(){const pop=document.getElementById('ml_qrpop');const img=document.getElementById('ml_qr_img');const lab=document.getElementById('ml_qr_lab');
  const link=mlMeetLink(LIVE.ritual||'daily');if(lab)lab.textContent=link;if(img)img.src='https://api.qrserver.com/v1/create-qr-code/?size=160x160&data='+encodeURIComponent(link);
- if(pop)pop.hidden=!pop.hidden;}
+ if(!pop)return;const open=pop.hidden;mlClosePops();if(open){mlSyncPopAnchor();pop.hidden=false;}}
 function mlDrawToggle(){const c=document.getElementById('ml_draw');if(!c)return;LIVE.drawOn=!LIVE.drawOn;c.hidden=!LIVE.drawOn;c.classList.toggle('on',LIVE.drawOn);
  const b=document.getElementById('ml_annotate');if(b){b.classList.toggle('on',LIVE.drawOn);b.setAttribute('aria-pressed',LIVE.drawOn?'true':'false');}
  if(LIVE.drawOn){const stage=document.getElementById('ml_stage');const main=document.querySelector('#ml_stage .ml-main')||stage;c.width=main.clientWidth||640;c.height=main.clientHeight||360;const ctx=c.getContext('2d');ctx.strokeStyle='#ff5252';ctx.lineWidth=3;ctx.lineCap='round';
@@ -7346,7 +7347,7 @@ function mlRememberRecDest(dest){if(dest!=='server'&&dest!=='local'&&dest!=='bot
  const bag=typeof mlMeetBag==='function'?mlMeetBag():null;if(bag){bag.recDest=dest;if(typeof meetTouch==='function')meetTouch(MEET_META[LIVE.ritual]?LIVE.ritual:(LIVE.parentRitual||''));}save();}
 function mlAskRecDest(){const pop=document.getElementById('ml_recpop');if(!pop){mlStartRec(mlRecDestOf());return;}
  const cur=mlRecDestOf();pop.querySelectorAll('[data-rec-dest]').forEach(b=>b.classList.toggle('primary',b.getAttribute('data-rec-dest')===cur));
- pop.hidden=false;}
+ mlClosePops();mlSyncPopAnchor();pop.hidden=false;}
 function mlDownloadBlob(blob,name){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);}catch(e){}}
 async function mlStopRec(upload){const rec=LIVE.rec;LIVE.on=false;if(LIVE.raf){cancelAnimationFrame(LIVE.raf);LIVE.raf=0;}
  mlRecBanner(false);mlPublishFlag(false);
@@ -7762,8 +7763,11 @@ function mlVisibleTiles(){const me=mlMeId();const hideNoCam=!!meetPrefs().hideNo
  if(LIVE.hideSelf&&t.dataset.id===me)return false;
  if(hideNoCam&&t.dataset.id!==me&&mlTileNoCam(t))return false;
  return true;});}
+function mlSyncPopAnchor(){const box=document.querySelector('#meetlive .ml-box');const bar=document.querySelector('#meetlive .ml-bar');
+ if(!box||!bar)return;const hidden=bar.style.display==='none'||getComputedStyle(bar).display==='none';
+ const h=hidden?72:Math.ceil(bar.getBoundingClientRect().height)+8;box.style.setProperty('--ml-bar-space',h+'px');}
 function mlLayout(){const stage=document.getElementById('ml_stage');const grid=document.getElementById('ml_grid');const film=document.getElementById('ml_film');
- if(!stage||!grid||!film)return;
+ if(!stage||!grid||!film)return;mlSyncPopAnchor();
  const me=mlMeId();const hideNoCam=!!meetPrefs().hideNoCam;
  mlTiles().forEach(t=>{t.classList.toggle('self-hidden',!!(LIVE.hideSelf&&me&&t.dataset.id===me));t.classList.toggle('nocam-hidden',!!(hideNoCam&&t.dataset.id!==me&&mlTileNoCam(t)));});
  const tiles=mlVisibleTiles();const speaker=LIVE.view==='speaker';
@@ -8592,14 +8596,14 @@ function mlChatPush(text,name,mine,fileMsg,to){text=String(text||'').trim().slic
  if(!mine&&chat&&chat.hidden){LIVE.chatUnread=(LIVE.chatUnread||0)+1;const b=document.getElementById('ml_chat_badge');if(b){b.hidden=false;b.textContent=String(LIVE.chatUnread);}}
  if(chat&&!chat.hidden)mlChatRender();}
 async function mlOpenDevPop(kind){const pop=document.getElementById('ml_devpop');const lab=document.getElementById('ml_devpop_lab');const sel=document.getElementById('ml_devpop_sel');
- if(!pop||!sel)return;document.getElementById('ml_settings_panel').hidden=true;mlStopSetPreview();
+ if(!pop||!sel)return;mlClosePops();mlSyncPopAnchor();
  pop.hidden=false;pop.dataset.kind=kind;lab.textContent=kind==='cam'?'Камера':kind==='mic'?'Микрофон':'Динамик';
  await mlFillDevices();
  const list=await navigator.mediaDevices.enumerateDevices();
  const map={cam:['videoinput',meetPrefs().camId],mic:['audioinput',meetPrefs().micId],spk:['audiooutput',meetPrefs().spkId]};
  const [k,cur]=map[kind];mlFillDeviceSelect(sel,list,k,cur);}
 document.getElementById('ml_leave').onclick=()=>{const pop=document.getElementById('ml_leavepop');const all=document.getElementById('ml_leave_all');
- if(all)all.hidden=!mlIsHostNow();if(pop){pop.hidden=!pop.hidden;return;}liveLeave();};
+ if(all)all.hidden=!mlIsHostNow();if(pop){const open=pop.hidden;mlClosePops();if(open){mlSyncPopAnchor();pop.hidden=false;}return;}liveLeave();};
 document.getElementById('ml_theme').onclick=()=>document.getElementById('themebtn').click();
 document.getElementById('ml_win_min').onclick=()=>mlWinMin();
 document.getElementById('ml_win_restore').onclick=()=>mlWinRestore();
@@ -8744,12 +8748,11 @@ document.getElementById('ml_agenda_btn').onclick=()=>{const s=document.getElemen
 document.getElementById('ml_side_tabs').onclick=e=>{const b=e.target.closest('[data-side-tab]');if(!b)return;mlSideTab(b.getAttribute('data-side-tab'));};
 document.getElementById('ml_set_tabs').onclick=e=>{const b=e.target.closest('[data-set-tab]');if(!b)return;mlSetSheetTab(b.getAttribute('data-set-tab'));};
 document.getElementById('ml_more').onclick=()=>{const pop=document.getElementById('ml_morepop');if(!pop)return;
- const sheet=document.getElementById('ml_settings_panel');if(sheet)sheet.hidden=true;mlStopSetPreview();
- const rp=document.getElementById('ml_reactpop');if(rp)rp.hidden=true;const qr=document.getElementById('ml_qrpop');if(qr)qr.hidden=true;
- pop.hidden=!pop.hidden;document.getElementById('ml_more').setAttribute('aria-expanded',pop.hidden?'false':'true');};
+ const open=pop.hidden;mlClosePops();if(open){mlSyncPopAnchor();pop.hidden=false;}
+ document.getElementById('ml_more').setAttribute('aria-expanded',pop.hidden?'false':'true');};
 document.getElementById('ml_set_test_spk').onclick=()=>mlTestSpeaker();
 document.getElementById('ml_hand').onclick=()=>mlToggleHand();
-document.getElementById('ml_react').onclick=()=>{if(!mlCan('react')){toast('Ведущий отключил реакции');return;}const pop=document.getElementById('ml_reactpop');const sheet=document.getElementById('ml_settings_panel');if(sheet)sheet.hidden=true;mlStopSetPreview();if(pop)pop.hidden=!pop.hidden;};
+document.getElementById('ml_react').onclick=()=>{if(!mlCan('react')){toast('Ведущий отключил реакции');return;}const pop=document.getElementById('ml_reactpop');if(!pop)return;const open=pop.hidden;mlClosePops();if(open){mlSyncPopAnchor();pop.hidden=false;}};
 (function(){const g=document.getElementById('ml_reactgrid');if(g)g.innerHTML=mlReactButtons();})();
 document.getElementById('ml_reactpop').addEventListener('click',e=>{const b=e.target.closest('[data-react]');if(!b)return;mlSendReact(b.getAttribute('data-react'));document.getElementById('ml_reactpop').hidden=true;});
 document.getElementById('meetlive').addEventListener('click',e=>{if(e.target.id==='meetlive'){if(mlWinMode()==='min')return;liveLeave();}const pin=e.target.closest('.ml-pinbtn');if(pin)mlPin(pin.getAttribute('data-pin'));});
@@ -9727,13 +9730,15 @@ const NAV=[
  {g:'Справка',items:[['faq','FAQ','❓'],['support','Support','🛟'],['audit','Журнал событий','🧾']]},
 ];
 const APP_NAME='Конференции ВКС';
-const APP_VERSION='1.17.0';const APP_DATE='2026-12-25';
+const APP_VERSION='1.17.1';const APP_DATE='2026-12-25';
 const START_VIEWS=[['conferences','Конференции'],['profile','Мой профиль']];
 function startViewId(){const id=lsGetS('start_view','conferences');return START_VIEWS.some(s=>s[0]===id)?id:'conferences';}
 function startViewName(id){const x=START_VIEWS.find(s=>s[0]===id);return x?x[1]:'Конференции';}
 function nextStartView(id){const i=START_VIEWS.findIndex(s=>s[0]===id);return START_VIEWS[(i<0?0:i+1)%START_VIEWS.length][0];}
 const APP_ABOUT='Конференции ВКС — свои видеокомнаты: вход участником или гостем, аватар в профиле, ассистент в чате комнаты.';
 const CHANGELOG=[
+{v:'1.17.1',date:'2026-12-25',items:[
+  'Встреча: панели «Ещё», реакций, QR, записи и выхода открываются над кнопками комнаты. Новая панель закрывает предыдущую, окна больше не перекрывают друг друга.']},
 {v:'1.17.0',date:'2026-12-25',items:[
   'Настройки конференций: микрофон, динамик и тест динамика без входа в комнату. Звук при входе и выходе, скрытие своего видео и участников без камеры, вид галерея или спикер, субтитры при входе и место записи по умолчанию.']},
 {v:'1.16.1',date:'2026-12-25',items:[
