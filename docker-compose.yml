@@ -4,6 +4,7 @@ name: vks
 
 services:
   db:
+    restart: unless-stopped
     image: postgres:16
     environment:
       POSTGRES_DB: vks
@@ -20,6 +21,7 @@ services:
       retries: 20
 
   api:
+    restart: unless-stopped
     build: ./backend-java
     environment:
       DB_URL: jdbc:postgresql://db:5432/vks
@@ -91,6 +93,7 @@ services:
     # No published port: the Java API is reached only through nginx (web) on the internal network.
 
   analytics:
+    restart: unless-stopped
     build: ./analytics-python
     environment:
       DB_URL_PY: postgresql+psycopg2://vks:${DB_PASSWORD:-vks}@db:5432/vks
@@ -117,6 +120,7 @@ services:
     # No published port: analytics is reached only through nginx (web) on the internal network.
 
   livekit:
+    restart: unless-stopped
     image: livekit/livekit-server:v1.8.4
     command: ["--config", "/etc/livekit.yaml"]
     volumes:
@@ -132,6 +136,7 @@ services:
       - "7894:7894/udp"
 
   web:
+    restart: unless-stopped
     build: ./frontend
     depends_on:
       - api
@@ -144,6 +149,7 @@ services:
     # this file only, so the proxy has to live here.
 
   publish:
+    restart: unless-stopped
     image: nginx:1.27-alpine
     volumes:
       - ./scripts/windows-publish.conf:/etc/nginx/conf.d/default.conf:ro

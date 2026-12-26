@@ -158,6 +158,7 @@ def main():
             assert 'AUDIT_DB_URL: jdbc:postgresql://db:5432/vks' in compose, 'API audit database must use the compose Postgres host'
             assert 'windows-publish.conf' in compose and '"8092:80"' in compose and 'publish:' in compose, 'Default compose must publish port 8092 through the publish proxy'
             assert '"8092:80"' not in compose.split('publish:')[0], 'The web container must not publish host port 8092'
+            assert compose.count('restart: unless-stopped') == 6, 'Every compose service must restart after a host reboot'
         case('deploy: Dropbox conflict copies do not stop the Java image build', t_conflict_copies)
 
         # ---- 3b. assistant knows the whole app (self-training regression) ----
